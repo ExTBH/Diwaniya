@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700;800&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  .ds{
+    --bg:#f4e9d5; --surface:#fbf3e3; --raised:#ffffff;
+    --ink:#3a1812; --ink-soft:#9a5a2e; --ink-mute:#b08a6a;
+    --maroon:#6e1f2a; --maroon-2:#8a2733; --gold:#b07a2a; --gold-bright:#d99a3c; --gold-soft:#e8c79a;
+    --teal:#2e5e55; --terra:#a8331f;
+    --line:rgba(110,31,42,.13); --line-2:rgba(110,31,42,.22);
+    --chip:rgba(176,122,42,.15);
+  }
+  @media print{ .ds{background:#fff!important;} .sheet{box-shadow:none!important;} }
+</style>
+</helmet>
+
+<div class="ds" style="background:#e7ddc9;background-image:radial-gradient(circle at 1px 1px,rgba(110,31,42,.06) 1px,transparent 0);background-size:22px 22px;min-height:100vh;padding:40px 20px 80px;font-family:Tajawal,sans-serif;direction:rtl;color:var(--ink);">
+ <div class="sheet" style="max-width:940px;margin:0 auto;background:var(--bg);border-radius:6px;box-shadow:0 30px 80px rgba(58,24,18,.18);overflow:hidden;">
+
+  <!-- ===================== COVER ===================== -->
+  <div style="position:relative;background:linear-gradient(160deg,#33121a,#250c12);color:#f3e8d2;padding:64px 56px 56px;overflow:hidden;">
+    <div style="position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(201,162,75,.06) 0 12px,transparent 12px 24px),repeating-linear-gradient(-45deg,rgba(201,162,75,.06) 0 12px,transparent 12px 24px);pointer-events:none;"></div>
+    <div style="position:relative;">
+      <div style="display:inline-flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:3px;color:#c8a86e;font-weight:700;">
+        <span style="width:26px;height:1px;background:#c8a86e;"></span>نظام التصميم · ١.٠
+      </div>
+      <div style="font-family:'Aref Ruqaa',serif;font-size:62px;font-weight:700;color:#e7c873;line-height:1.1;margin-top:18px;">الديوانية</div>
+      <div style="font-size:16px;color:#d8b985;margin-top:10px;max-width:560px;line-height:1.9;">دليل الهوية البصرية لتطبيق الديوانية — الألوان، الخطوط، الأيقونات، الزخارف، والمكوّنات. مبني على طابع «مجلس الليل» بنسيج السدو البحراني.</div>
+      <div style="display:flex;gap:10px;margin-top:28px;flex-wrap:wrap;">
+        <span style="font-size:12px;background:rgba(231,200,115,.14);border:1px solid rgba(201,162,75,.3);color:#e7c873;padding:7px 14px;border-radius:30px;">RTL · عربي</span>
+        <span style="font-size:12px;background:rgba(231,200,115,.14);border:1px solid rgba(201,162,75,.3);color:#e7c873;padding:7px 14px;border-radius:30px;">موبايل أولاً</span>
+        <span style="font-size:12px;background:rgba(231,200,115,.14);border:1px solid rgba(201,162,75,.3);color:#e7c873;padding:7px 14px;border-radius:30px;">فاتح + غامق</span>
+        <span style="font-size:12px;background:rgba(231,200,115,.14);border:1px solid rgba(201,162,75,.3);color:#e7c873;padding:7px 14px;border-radius:30px;">د.ب · أرقام عربية</span>
+      </div>
+    </div>
+    <!-- sadu band footer of cover -->
+    <div style="position:absolute;bottom:0;left:0;right:0;height:11px;background:repeating-linear-gradient(90deg,#6e1f2a 0 9px,#a8331f 9px 18px,#b07a2a 18px 22px,#2e5e55 22px 26px);"></div>
+  </div>
+
+  <div style="padding:48px 56px 56px;">
+
+  <!-- ===================== PRINCIPLES ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠١ — المبادئ</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:22px;">روح التصميم</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;">
+        <div style="font-family:'Aref Ruqaa',serif;font-size:20px;color:var(--maroon);">مجلس قبل تطبيق</div>
+        <div style="font-size:13px;line-height:1.9;color:var(--ink-soft);margin-top:8px;">دافئ، شخصي، وفيه طابع الجلسة. مو واجهة بنكية باردة — هذي ديوانية الربع.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;">
+        <div style="font-family:'Aref Ruqaa',serif;font-size:20px;color:var(--maroon);">تراث بلمسة حديثة</div>
+        <div style="font-size:13px;line-height:1.9;color:var(--ink-soft);margin-top:8px;">نسيج السدو والخط العربي يعطون الهوية، والتخطيط نظيف وسهل القراءة.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;">
+        <div style="font-family:'Aref Ruqaa',serif;font-size:20px;color:var(--maroon);">واضح وسريع</div>
+        <div style="font-size:13px;line-height:1.9;color:var(--ink-soft);margin-top:8px;">الأرقام كبيرة، الأزرار صريحة، والتنقّل من الأسفل. كل شي يوصل بإصبع وحدة.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== COLOR ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٢ — الألوان</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:6px;">لوحة الألوان</div>
+    <div style="font-size:13.5px;color:var(--ink-soft);margin-bottom:22px;line-height:1.8;">الأساس عنّابي غامق ونحاس ذهبي على خلفية رملية كريمية، مع ألوان السدو للّمسات.</div>
+
+    <!-- core brand row -->
+    <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:11px;">الألوان الأساسية</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:26px;">
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:84px;background:#6e1f2a;"></div>
+        <div style="padding:11px 12px;background:var(--surface);"><div style="font-size:13px;font-weight:700;">عنّابي</div><div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">الأساسي</div><div style="font-family:'Reem Kufi',sans-serif;font-size:11px;color:var(--ink-mute);margin-top:4px;letter-spacing:.5px;">#6E1F2A</div></div>
+      </div>
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:84px;background:#8a2733;"></div>
+        <div style="padding:11px 12px;background:var(--surface);"><div style="font-size:13px;font-weight:700;">عنّابي فاتح</div><div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">تدرّج</div><div style="font-family:'Reem Kufi',sans-serif;font-size:11px;color:var(--ink-mute);margin-top:4px;letter-spacing:.5px;">#8A2733</div></div>
+      </div>
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:84px;background:#b07a2a;"></div>
+        <div style="padding:11px 12px;background:var(--surface);"><div style="font-size:13px;font-weight:700;">نحاسي</div><div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">ثانوي</div><div style="font-family:'Reem Kufi',sans-serif;font-size:11px;color:var(--ink-mute);margin-top:4px;letter-spacing:.5px;">#B07A2A</div></div>
+      </div>
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:84px;background:#d99a3c;"></div>
+        <div style="padding:11px 12px;background:var(--surface);"><div style="font-size:13px;font-weight:700;">ذهبي لامع</div><div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">إبراز</div><div style="font-family:'Reem Kufi',sans-serif;font-size:11px;color:var(--ink-mute);margin-top:4px;letter-spacing:.5px;">#D99A3C</div></div>
+      </div>
+      <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:84px;background:#e8c79a;"></div>
+        <div style="padding:11px 12px;background:var(--surface);"><div style="font-size:13px;font-weight:700;">ذهبي ناعم</div><div style="font-size:11px;color:var(--ink-soft);margin-top:2px;">نص على عنّابي</div><div style="font-family:'Reem Kufi',sans-serif;font-size:11px;color:var(--ink-mute);margin-top:4px;letter-spacing:.5px;">#E8C79A</div></div>
+      </div>
+    </div>
+
+    <!-- sadu accents + neutrals + semantic in two columns -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:11px;">ألوان السدو واللمسات</div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#a8331f;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">آجري</div><div style="font-size:11px;color:var(--ink-soft);">تنبيه · تأخير دفعة</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#A8331F</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#2e5e55;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">أخضر بحري</div><div style="font-size:11px;color:var(--ink-soft);">لمسة السدو</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#2E5E55</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:rgba(46,158,94,.18);border:1px solid #1f7a4d;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;color:#1f7a4d;">دفع ✓</div><div style="font-size:11px;color:var(--ink-soft);">حالة ناجحة</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#1F7A4D</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:rgba(217,154,60,.20);border:1px solid #b0721f;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;color:#b0721f;">باقي</div><div style="font-size:11px;color:var(--ink-soft);">حالة تحذير</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#B0721F</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:11px;">المحايدة (الوضع الفاتح)</div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#f4e9d5;border:1px solid var(--line-2);flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">رملي</div><div style="font-size:11px;color:var(--ink-soft);">الخلفية</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#F4E9D5</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#fbf3e3;border:1px solid var(--line-2);flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">كريمي</div><div style="font-size:11px;color:var(--ink-soft);">البطاقات والأسطح</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#FBF3E3</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#3a1812;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">بني غامق</div><div style="font-size:11px;color:var(--ink-soft);">النص الأساسي</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#3A1812</span></div>
+          <div style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;"><span style="width:34px;height:34px;border-radius:9px;background:#9a5a2e;flex:none;"></span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">بني</div><div style="font-size:11px;color:var(--ink-soft);">نص ثانوي</div></div><span style="font-family:'Reem Kufi',sans-serif;font-size:11.5px;color:var(--ink-mute);">#9A5A2E</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- dark theme strip -->
+    <div style="margin-top:24px;border-radius:16px;overflow:hidden;border:1px solid var(--line);">
+      <div style="background:#1a0d0a;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+        <div>
+          <div style="font-family:'Aref Ruqaa',serif;font-size:18px;color:#e7c873;">الوضع الليلي · مجلس الليل</div>
+          <div style="font-size:12px;color:#c4a06f;margin-top:3px;">نفس الهوية بخلفية عنّابية غامقة وذهب أكثر إشراقاً.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <span title="#1a0d0a" style="width:34px;height:34px;border-radius:9px;background:#1a0d0a;border:1px solid rgba(203,161,90,.3);"></span>
+          <span title="#271511" style="width:34px;height:34px;border-radius:9px;background:#271511;border:1px solid rgba(203,161,90,.3);"></span>
+          <span title="#7a2330" style="width:34px;height:34px;border-radius:9px;background:#7a2330;border:1px solid rgba(203,161,90,.3);"></span>
+          <span title="#cba15a" style="width:34px;height:34px;border-radius:9px;background:#cba15a;border:1px solid rgba(203,161,90,.3);"></span>
+          <span title="#e7c873" style="width:34px;height:34px;border-radius:9px;background:#e7c873;border:1px solid rgba(203,161,90,.3);"></span>
+          <span title="#f3e7d0" style="width:34px;height:34px;border-radius:9px;background:#f3e7d0;border:1px solid rgba(203,161,90,.3);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TYPOGRAPHY ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٣ — الخطوط</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:22px;">النظام الطباعي</div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Aref Ruqaa -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1px;">العناوين · Aref Ruqaa</div>
+          <div style="font-family:'Aref Ruqaa',serif;font-size:46px;color:var(--maroon);line-height:1.2;margin-top:6px;">الديوانية مجلس الربع</div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);line-height:2;text-align:left;direction:ltr;">
+          خط رقعي تقليدي<br>للعناوين والأرقام البارزة<br><span style="color:var(--ink-mute);">Weights 400 · 700</span>
+        </div>
+      </div>
+      <!-- Tajawal -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1px;">النص · Tajawal</div>
+          <div style="font-size:24px;color:var(--ink);line-height:1.6;margin-top:6px;">نص الواجهة، الأزرار، والقوائم. واضح ومريح للقراءة على الموبايل.</div>
+          <div style="display:flex;gap:14px;margin-top:12px;font-size:13px;color:var(--ink-soft);">
+            <span style="font-weight:400;">عادي</span><span style="font-weight:500;">متوسط</span><span style="font-weight:700;">عريض</span><span style="font-weight:800;">أعرض</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);line-height:2;text-align:left;direction:ltr;">
+          Body & UI<br><span style="color:var(--ink-mute);">400 · 500 · 700 · 800</span>
+        </div>
+      </div>
+      <!-- Reem Kufi -->
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1px;">الأرقام · Reem Kufi</div>
+          <div style="font-family:'Reem Kufi',sans-serif;font-size:44px;font-weight:700;color:var(--maroon);line-height:1.2;margin-top:6px;">٤٥٠ / ٦٠٠ د.ب</div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);line-height:2;text-align:left;direction:ltr;">
+          Numerals & currency<br><span style="color:var(--ink-mute);">Arabic-Indic · ٠١٢٣</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- type scale -->
+    <div style="margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px 22px;">
+      <div style="display:flex;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px dashed var(--line-2);"><span style="font-family:'Reem Kufi',sans-serif;font-size:12px;color:var(--ink-mute);width:58px;">30 / 700</span><span style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);">عنوان الشاشة</span></div>
+      <div style="display:flex;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px dashed var(--line-2);"><span style="font-family:'Reem Kufi',sans-serif;font-size:12px;color:var(--ink-mute);width:58px;">18 / 700</span><span style="font-family:'Aref Ruqaa',serif;font-size:18px;color:var(--maroon);">عنوان قسم</span></div>
+      <div style="display:flex;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px dashed var(--line-2);"><span style="font-family:'Reem Kufi',sans-serif;font-size:12px;color:var(--ink-mute);width:58px;">13 / 600</span><span style="font-size:13px;font-weight:600;">نص أساسي — تفاصيل العنصر</span></div>
+      <div style="display:flex;align-items:baseline;gap:16px;padding:13px 0;"><span style="font-family:'Reem Kufi',sans-serif;font-size:12px;color:var(--ink-mute);width:58px;">11 / 500</span><span style="font-size:11px;color:var(--ink-soft);">نص ثانوي وتسميات صغيرة</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== ICONS ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٤ — الأيقونات</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:6px;">لغة الأيقونات</div>
+    <div style="font-size:13.5px;color:var(--ink-soft);margin-bottom:22px;line-height:1.8;">أيقونات Lucide الخطّية — سُمك ٢ بكسل، أطراف دائرية، تتلوّن بـ currentColor وتتحجّم بالـ font-size.</div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px;display:grid;grid-template-columns:repeat(8,1fr);gap:22px 12px;color:var(--maroon);">
+      <sc-for list="{{ icons }}" as="ic" hint-placeholder-count="16">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:9px;">
+          <div style="font-size:26px;line-height:0;color:var(--maroon);">{{ ic.svg }}</div>
+          <div style="font-size:10.5px;color:var(--ink-soft);text-align:center;">{{ ic.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- ===================== MOTIFS ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٥ — الزخارف</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:22px;">النقوش والملمس</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:96px;background:repeating-linear-gradient(90deg,#6e1f2a 0 9px,#a8331f 9px 18px,#b07a2a 18px 22px,#2e5e55 22px 26px);"></div>
+        <div style="padding:14px 16px;background:var(--surface);"><div style="font-size:13.5px;font-weight:700;">شريط السدو</div><div style="font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.7;">يفصل أعلى الشاشات. مستوحى من نسيج السدو البحراني.</div></div>
+      </div>
+      <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:96px;background:linear-gradient(160deg,#33121a,#250c12);background-image:repeating-linear-gradient(45deg,rgba(201,162,75,.10) 0 11px,transparent 11px 22px),repeating-linear-gradient(-45deg,rgba(201,162,75,.10) 0 11px,transparent 11px 22px);"></div>
+        <div style="padding:14px 16px;background:var(--surface);"><div style="font-size:13.5px;font-weight:700;">تشبيك هندسي</div><div style="font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.7;">طبقة خفيفة على الخلفيات العنّابية الغامقة.</div></div>
+      </div>
+      <div style="border-radius:16px;overflow:hidden;border:1px solid var(--line);">
+        <div style="height:96px;background:var(--maroon);position:relative;overflow:hidden;"><div style="position:absolute;top:-10px;left:-10px;width:120px;height:120px;background-image:repeating-linear-gradient(45deg,rgba(244,233,213,.12) 0 8px,transparent 8px 16px);"></div></div>
+        <div style="padding:14px 16px;background:var(--surface);"><div style="font-size:13.5px;font-weight:700;">زاوية مزخرفة</div><div style="font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.7;">تظهر بزاوية البطاقات العنّابية البارزة.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== COMPONENTS ===================== -->
+  <div style="margin-bottom:40px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٦ — المكوّنات</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:22px;">مكتبة المكوّنات</div>
+
+    <!-- Buttons -->
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">الأزرار</div>
+      <div style="display:flex;gap:11px;flex-wrap:wrap;align-items:center;">
+        <span style="background:var(--maroon);color:#f4e9d5;border-radius:14px;padding:13px 26px;font-size:13.5px;font-weight:700;">أساسي</span>
+        <span style="background:var(--gold-bright);color:#3a1812;border-radius:14px;padding:13px 26px;font-size:13.5px;font-weight:800;">إجراء ذهبي</span>
+        <span style="background:transparent;border:1px solid var(--line-2);color:var(--maroon);border-radius:14px;padding:13px 26px;font-size:13.5px;font-weight:700;">ثانوي</span>
+        <span style="background:var(--chip);color:var(--maroon);border-radius:30px;padding:9px 18px;font-size:12.5px;font-weight:700;">رقاقة</span>
+      </div>
+    </div>
+
+    <!-- Badges + chips -->
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">الشارات والحالات</div>
+      <div style="display:flex;gap:11px;flex-wrap:wrap;">
+        <span style="font-size:11px;font-weight:700;color:#1f7a4d;background:rgba(46,158,94,.14);padding:6px 13px;border-radius:20px;">دفع ✓</span>
+        <span style="font-size:11px;font-weight:700;color:#b0721f;background:rgba(217,154,60,.18);padding:6px 13px;border-radius:20px;">باقي</span>
+        <span style="font-size:11px;font-weight:700;color:#1f7a4d;background:rgba(46,158,94,.14);padding:6px 13px;border-radius:20px;">مفتوح · باقي يومين</span>
+        <span style="font-size:11px;color:var(--ink-soft);background:var(--chip);padding:6px 13px;border-radius:20px;">مغلق</span>
+        <span style="font-size:10.5px;color:var(--gold);font-weight:700;background:var(--chip);padding:6px 13px;border-radius:20px;">🎲 كبير هالشهر</span>
+      </div>
+    </div>
+
+    <!-- two-col: avatars+progress / list row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">الصور الرمزية</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(150deg,var(--maroon),var(--maroon-2));border:2.5px solid var(--gold-bright);display:grid;place-items:center;font-family:'Aref Ruqaa',serif;font-size:21px;color:#f4e9d5;">ع</div>
+          <div style="width:44px;height:44px;border-radius:50%;background:var(--maroon);border:2px solid var(--gold);display:grid;place-items:center;font-family:'Aref Ruqaa',serif;font-size:18px;color:#f4e9d5;">خ</div>
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--maroon);border:1.5px solid var(--gold);display:grid;place-items:center;font-family:'Aref Ruqaa',serif;font-size:15px;color:#f4e9d5;">ح</div>
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--maroon);">+٣</div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin:20px 0 12px;">شريط التقدّم</div>
+        <div style="height:9px;border-radius:20px;background:rgba(0,0,0,.10);overflow:hidden;"><div style="width:72%;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--gold-bright),var(--gold-soft));"></div></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">صف القائمة</div>
+        <div style="display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin-bottom:9px;">
+          <div style="width:38px;height:38px;border-radius:11px;background:var(--chip);display:grid;place-items:center;color:var(--maroon);font-size:18px;line-height:0;">{{ coffeeIcon }}</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:600;">قهوة وكرك</div><div style="font-size:11px;color:var(--ink-soft);margin-top:1px;">أمس · جلسة سياسة</div></div>
+          <div style="font-family:'Reem Kufi',sans-serif;font-size:13.5px;color:var(--maroon);font-weight:700;">١٢ د.ب</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:14px;background:var(--bg);border:1px solid var(--line);">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--maroon);border:1.5px solid var(--gold);display:grid;place-items:center;color:#f4e9d5;font-family:'Aref Ruqaa',serif;font-size:16px;">س</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:600;">سلمان</div><div style="font-size:10.5px;color:var(--ink-soft);">٦٠ د.ب</div></div>
+          <span style="font-size:10.5px;font-weight:700;color:#1f7a4d;background:rgba(46,158,94,.14);padding:5px 11px;border-radius:20px;">دفع ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- pot card + nav -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">البطاقة البارزة</div>
+        <div style="border-radius:20px;padding:18px;background:linear-gradient(155deg,var(--maroon),var(--maroon-2));color:#f4e9d5;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:-10px;left:-10px;width:110px;height:110px;background-image:repeating-linear-gradient(45deg,rgba(244,233,213,.07) 0 8px,transparent 8px 16px);"></div>
+          <div style="font-size:12.5px;color:var(--gold-soft);position:relative;">صندوق الشهر</div>
+          <div style="display:flex;align-items:baseline;gap:6px;margin-top:3px;position:relative;"><span style="font-family:'Reem Kufi',sans-serif;font-size:34px;font-weight:700;">٤٥٠</span><span style="font-size:13px;color:var(--gold-soft);">/ ٦٠٠ د.ب</span></div>
+          <div style="height:8px;border-radius:20px;background:rgba(0,0,0,.22);margin-top:13px;overflow:hidden;position:relative;"><div style="width:75%;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--gold-bright),var(--gold-soft));"></div></div>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:16px;">شريط التنقّل + الزر العائم</div>
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:18px;height:72px;display:flex;align-items:center;justify-content:space-around;padding:0 12px;position:relative;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--maroon);"><div style="font-size:21px;line-height:0;">{{ homeIcon }}</div><div style="font-size:9.5px;font-weight:700;">البيت</div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink-mute);"><div style="font-size:21px;line-height:0;">{{ walletIcon }}</div><div style="font-size:9.5px;font-weight:700;">الدفعات</div></div>
+          <div style="width:50px;height:50px;border-radius:50%;background:var(--maroon);display:grid;place-items:center;margin-top:-26px;box-shadow:0 8px 20px rgba(110,31,42,.25);border:3px solid var(--bg);"><span style="position:relative;width:20px;height:20px;"><span style="position:absolute;left:9px;top:0;width:2.4px;height:20px;background:var(--gold-bright);"></span><span style="position:absolute;top:9px;left:0;height:2.4px;width:20px;background:var(--gold-bright);"></span></span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink-mute);"><div style="font-size:21px;line-height:0;">{{ gridIcon }}</div><div style="font-size:9.5px;font-weight:700;">المزيد</div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink-mute);"><div style="font-size:21px;line-height:0;">{{ userIcon }}</div><div style="font-size:9.5px;font-weight:700;">الملف</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SPACING & RADIUS ===================== -->
+  <div style="margin-bottom:54px;">
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٧ — المقاسات</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:22px;">المسافات والزوايا</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:18px;">انحناء الزوايا</div>
+        <div style="display:flex;align-items:flex-end;gap:14px;">
+          <div style="text-align:center;"><div style="width:54px;height:54px;background:var(--maroon);border-radius:11px;"></div><div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">11 رقاقة</div></div>
+          <div style="text-align:center;"><div style="width:54px;height:54px;background:var(--maroon);border-radius:14px;"></div><div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">14 زر</div></div>
+          <div style="text-align:center;"><div style="width:54px;height:54px;background:var(--maroon);border-radius:18px;"></div><div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">18 بطاقة</div></div>
+          <div style="text-align:center;"><div style="width:54px;height:54px;background:var(--maroon);border-radius:22px;"></div><div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">22 بارزة</div></div>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:18px;">سلّم المسافات · ٤ بكسل</div>
+        <div style="display:flex;align-items:flex-end;gap:12px;">
+          <div style="text-align:center;"><div style="width:9px;height:9px;background:var(--gold);border-radius:3px;margin:0 auto;"></div><div style="font-size:10.5px;color:var(--ink-soft);margin-top:9px;">٩</div></div>
+          <div style="text-align:center;"><div style="width:14px;height:14px;background:var(--gold);border-radius:3px;margin:0 auto;"></div><div style="font-size:10.5px;color:var(--ink-soft);margin-top:9px;">١٤</div></div>
+          <div style="text-align:center;"><div style="width:18px;height:18px;background:var(--gold);border-radius:4px;margin:0 auto;"></div><div style="font-size:10.5px;color:var(--ink-soft);margin-top:9px;">١٨</div></div>
+          <div style="text-align:center;"><div style="width:22px;height:22px;background:var(--gold);border-radius:5px;margin:0 auto;"></div><div style="font-size:10.5px;color:var(--ink-soft);margin-top:9px;">٢٢</div></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-soft);margin-top:18px;line-height:1.8;">حشوة البطاقات ١٨–٢٠، وحشوة الشاشة ١٨ جانبياً، مع مسافة ٩–١٤ بين العناصر.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== VOICE ===================== -->
+  <div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-bottom:4px;">٠٨ — النبرة</div>
+    <div style="font-family:'Aref Ruqaa',serif;font-size:30px;color:var(--maroon);margin-bottom:6px;">صوت ولهجة الديوانية</div>
+    <div style="font-size:13.5px;color:var(--ink-soft);margin-bottom:22px;line-height:1.8;">لهجة بحرانية، ودودة ومرحة. نكلّم الربع مثل ما نكلّمهم بالمجلس — لا رسمية زايدة ولا جفاف.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="background:var(--surface);border:1px solid #1f7a4d33;border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:#1f7a4d;margin-bottom:14px;">✓ نقولها كذا</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <div style="font-size:14px;color:var(--ink);background:var(--bg);border-radius:12px;padding:12px 14px;">«هلا والله، شلونكم 👋»</div>
+          <div style="font-size:14px;color:var(--ink);background:var(--bg);border-radius:12px;padding:12px 14px;">«ناقص ٣ ربع 👀»</div>
+          <div style="font-size:14px;color:var(--ink);background:var(--bg);border-radius:12px;padding:12px 14px;">«لا تخلي السيرفر يطفّي 😅»</div>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid #a8331f33;border-radius:18px;padding:22px;">
+        <div style="font-size:12px;font-weight:700;color:var(--terra);margin-bottom:14px;">✕ نتجنّب</div>
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <div style="font-size:14px;color:var(--ink-mute);background:var(--bg);border-radius:12px;padding:12px 14px;text-decoration:line-through;">«يرجى تسديد الاشتراك الشهري»</div>
+          <div style="font-size:14px;color:var(--ink-mute);background:var(--bg);border-radius:12px;padding:12px 14px;text-decoration:line-through;">«لم يتم استلام الدفعة»</div>
+          <div style="font-size:14px;color:var(--ink-mute);background:var(--bg);border-radius:12px;padding:12px 14px;text-decoration:line-through;">«انقر هنا للمتابعة»</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /padding -->
+
+  <!-- footer sadu -->
+  <div style="height:11px;background:repeating-linear-gradient(90deg,#6e1f2a 0 9px,#a8331f 9px 18px,#b07a2a 18px 22px,#2e5e55 22px 26px);"></div>
+  <div style="background:#250c12;color:#c8a86e;text-align:center;padding:20px;font-size:12px;">نظام تصميم الديوانية · الإصدار ١.٠ · ٢٠٢٦</div>
+
+ </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000}}">
+class Component extends DCLogic {
+  svg(p) {
+    return React.createElement('svg', {
+      xmlns: 'http://www.w3.org/2000/svg', width: '1em', height: '1em',
+      viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
+      dangerouslySetInnerHTML: { __html: p },
+    });
+  }
+  renderVals() {
+    const P = {
+      home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+      wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+      vote: '<path d="m9 12 2 2 4-4"/><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z"/><path d="M22 19H2"/>',
+      calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/>',
+      party: '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L12 10"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+      request: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="12" y1="7" x2="12" y2="13"/>',
+      dices: '<rect x="2" y="10" width="12" height="12" rx="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/>',
+      pie: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/>',
+      bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
+      coffee: '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
+      gamepad: '<line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><rect x="2" y="6" width="20" height="12" rx="2"/>',
+      film: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+      user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    };
+    const labels = {
+      home: 'البيت', wallet: 'الدفعات', vote: 'تصويت', calendar: 'مناسبة',
+      party: 'احتفال', request: 'طلب', dices: 'دوران الكبار', pie: 'ميزانية',
+      users: 'الأعضاء', pin: 'الموقع', bell: 'تذكير', coins: 'صندوق',
+      coffee: 'كرك', gamepad: 'ألعاب', film: 'أفلام', moon: 'وضع ليلي',
+    };
+    const order = ['home','wallet','vote','calendar','party','request','dices','pie','users','pin','bell','coins','coffee','gamepad','film','moon'];
+    return {
+      icons: order.map(k => ({ svg: this.svg(P[k]), label: labels[k] })),
+      coffeeIcon: this.svg(P.coffee),
+      homeIcon: this.svg(P.home),
+      walletIcon: this.svg(P.wallet),
+      gridIcon: this.svg(P.grid),
+      userIcon: this.svg(P.user),
+    };
+  }
+}
+</script>
+</body>
+</html>
