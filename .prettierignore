@@ -1,0 +1,13 @@
+dist
+dev-dist
+node_modules
+
+# vendored agent skills — not our source
+.agents
+
+# design-tool exports (the source of truth is design/design-system.json only)
+design
+pnpm-lock.yaml
+src/routeTree.gen.ts
+src/lib/supabase/types.gen.ts
+supabase/.temp

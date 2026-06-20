@@ -1,0 +1,23 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dev-dist
+
+# env
+.env
+.env.local
+.env.*.local
+
+# supabase local
+supabase/.branches
+supabase/.temp
+
+# logs / os
+*.log
+.DS_Store
+
+# editor
+.vscode/*
+!.vscode/extensions.json

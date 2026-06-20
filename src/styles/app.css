@@ -1,0 +1,132 @@
+@import 'tailwindcss';
+
+/* Self-hosted design-system fonts (Arabic subset). Offline-first, no CDN. */
+@import '@fontsource/aref-ruqaa/arabic-400.css';
+@import '@fontsource/aref-ruqaa/arabic-700.css';
+@import '@fontsource/tajawal/arabic-400.css';
+@import '@fontsource/tajawal/arabic-500.css';
+@import '@fontsource/tajawal/arabic-700.css';
+@import '@fontsource/tajawal/arabic-800.css';
+@import '@fontsource/reem-kufi/arabic-400.css';
+@import '@fontsource/reem-kufi/arabic-500.css';
+@import '@fontsource/reem-kufi/arabic-600.css';
+@import '@fontsource/reem-kufi/arabic-700.css';
+
+/*
+ * Design tokens — derived from design/design-system.json (the single source of truth).
+ * Color tokens map to runtime CSS variables so light/dark switch via [data-theme].
+ * If a token isn't here and in design/design-system.json, it doesn't exist.
+ */
+@theme {
+  --font-heading: 'Aref Ruqaa', serif;
+  --font-body: Tajawal, sans-serif;
+  --font-numeric: 'Reem Kufi', sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-mute: var(--ink-mute);
+  --color-maroon: var(--maroon);
+  --color-maroon2: var(--maroon2);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-soft: var(--gold-soft);
+  --color-teal: var(--teal);
+  --color-terra: var(--terra);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-chip: var(--chip);
+  --color-on-maroon: var(--on-maroon);
+  --color-accent: var(--accent);
+  --color-nav-bg: var(--nav-bg);
+  --color-nav-border: var(--nav-border);
+  --color-nav-muted: var(--nav-muted);
+
+  --radius-chip: 11px;
+  --radius-button: 14px;
+  --radius-card: 18px;
+  --radius-raised: 22px;
+  --radius-sheet: 26px;
+  --radius-pill: 20px;
+}
+
+/* Light theme (نهاري دافئ) — default */
+:root {
+  --bg: #f4e9d5;
+  --surface: #fbf3e3;
+  --raised: #ffffff;
+  --ink: #3a1812;
+  --ink-soft: #9a5a2e;
+  --ink-mute: #b08a6a;
+  --maroon: #6e1f2a;
+  --maroon2: #8a2733;
+  --gold: #b07a2a;
+  --gold-bright: #d99a3c;
+  --gold-soft: #e8c79a;
+  --teal: #2e5e55;
+  --terra: #a8331f;
+  --line: rgba(110, 31, 42, 0.13);
+  --line2: rgba(110, 31, 42, 0.22);
+  --chip: rgba(176, 122, 42, 0.15);
+  --shadow: rgba(110, 31, 42, 0.1);
+  --on-maroon: #f4e9d5;
+  --accent: #6e1f2a;
+  --nav-bg: #fbf3e3;
+  --nav-border: #6e1f2a;
+  --nav-muted: #b08a6a;
+  color-scheme: light;
+}
+
+/* Dark theme (ليلي · مجلس الليل) */
+[data-theme='dark'] {
+  --bg: #1a0d0a;
+  --surface: #271511;
+  --raised: #311a15;
+  --ink: #f3e7d0;
+  --ink-soft: #c4a06f;
+  --ink-mute: #9c7b56;
+  --maroon: #7a2330;
+  --maroon2: #5a1922;
+  --gold: #cba15a;
+  --gold-bright: #e7c873;
+  --gold-soft: #e8c79a;
+  --teal: #3a7468;
+  --terra: #c0492f;
+  --line: rgba(203, 161, 90, 0.16);
+  --line2: rgba(203, 161, 90, 0.26);
+  --chip: rgba(203, 161, 90, 0.13);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --on-maroon: #f4e9d5;
+  --accent: #e7c873;
+  --nav-bg: #221410;
+  --nav-border: rgba(203, 161, 90, 0.22);
+  --nav-muted: #7d6648;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    /* iOS safe areas for the standalone PWA */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Numerals, amounts, dates — Reem Kufi per the design system. */
+  .num {
+    font-family: var(--font-numeric);
+    font-feature-settings: 'tnum' 1;
+  }
+}

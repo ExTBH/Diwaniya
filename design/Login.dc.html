@@ -1,0 +1,526 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700;800&family=Reem+Kufi:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+          }
+          body {
+            margin: 0;
+          }
+          @keyframes dqFloat {
+            0%,
+            100% {
+              transform: translateY(0);
+            }
+            50% {
+              transform: translateY(-7px);
+            }
+          }
+          @keyframes dqRise {
+            from {
+              opacity: 0;
+              transform: translateY(14px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+          @keyframes dqWipe {
+            from {
+              clip-path: inset(0 0 0 100%);
+            }
+            to {
+              clip-path: inset(0 0 0 0);
+            }
+          }
+          @keyframes dqShimmer {
+            0% {
+              background-position: 160% 0;
+            }
+            55%,
+            100% {
+              background-position: -90% 0;
+            }
+          }
+          .dq-in {
+            animation: dqRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+          }
+        </style>
+      </helmet>
+
+      <div
+        style="
+          width: 100%;
+          height: 100dvh;
+          min-height: 600px;
+          background: #f4e9d5;
+          font-family: Tajawal, sans-serif;
+          direction: rtl;
+          color: #3a1812;
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <!-- status bar -->
+        <div
+          style="
+            height: 46px;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 26px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #6e1f2a;
+            position: relative;
+            z-index: 2;
+          "
+        >
+          <span>١١:٤٢</span>
+          <span style="font-size: 11px; letter-spacing: 1px">▮▮▮ ◗</span>
+        </div>
+
+        <!-- sadu band -->
+        <div
+          style="
+            flex: none;
+            height: 11px;
+            background: repeating-linear-gradient(
+              90deg,
+              #6e1f2a 0 9px,
+              #a8331f 9px 18px,
+              #b07a2a 18px 22px,
+              #2e5e55 22px 26px
+            );
+            position: relative;
+            z-index: 2;
+          "
+        ></div>
+        <div
+          style="
+            flex: none;
+            height: 7px;
+            background: repeating-linear-gradient(45deg, #6e1f2a 0 6px, transparent 6px 12px);
+            position: relative;
+            z-index: 2;
+          "
+        ></div>
+
+        <!-- soft warm glow -->
+        <div
+          style="
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(217, 154, 60, 0.14), transparent 65%);
+            pointer-events: none;
+          "
+        ></div>
+
+        <!-- ===== HERO ===== -->
+        <div
+          style="
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 34px;
+            position: relative;
+          "
+        >
+          <!-- LOGO: the word itself · solid maroon base + gold glint overlay -->
+          <div class="dq-in" style="animation-delay: 0.1s; position: relative">
+            <div
+              style="
+                position: relative;
+                animation: dqWipe 1s cubic-bezier(0.6, 0, 0.2, 1) both;
+                animation-delay: 0.15s;
+              "
+            >
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-weight: 700;
+                  font-size: 58px;
+                  line-height: 1.15;
+                  color: #6e1f2a;
+                  letter-spacing: -1px;
+                "
+              >
+                الديوانية
+              </div>
+              <div
+                aria-hidden="true"
+                style="
+                  position: absolute;
+                  inset: 0;
+                  font-family: 'Aref Ruqaa', serif;
+                  font-weight: 700;
+                  font-size: 58px;
+                  line-height: 1.15;
+                  letter-spacing: -1px;
+                  background: linear-gradient(
+                    110deg,
+                    transparent 0%,
+                    transparent 42%,
+                    #f0d488 50%,
+                    transparent 58%,
+                    transparent 100%
+                  );
+                  background-size: 250% 100%;
+                  -webkit-background-clip: text;
+                  background-clip: text;
+                  -webkit-text-fill-color: transparent;
+                  color: transparent;
+                  animation: dqShimmer 2.4s ease-in-out both;
+                  animation-delay: 1s;
+                  pointer-events: none;
+                "
+              >
+                الديوانية
+              </div>
+            </div>
+          </div>
+
+          <!-- sadu divider -->
+          <div
+            class="dq-in"
+            style="
+              animation-delay: 0.25s;
+              display: flex;
+              align-items: center;
+              gap: 11px;
+              margin: 16px 0 14px;
+            "
+          >
+            <span
+              style="
+                width: 34px;
+                height: 4px;
+                border-radius: 3px;
+                background: repeating-linear-gradient(
+                  90deg,
+                  #a8331f 0 6px,
+                  #b07a2a 6px 9px,
+                  #2e5e55 9px 12px
+                );
+              "
+            ></span>
+            <span
+              style="width: 7px; height: 7px; background: #b07a2a; transform: rotate(45deg)"
+            ></span>
+            <span
+              style="
+                width: 34px;
+                height: 4px;
+                border-radius: 3px;
+                background: repeating-linear-gradient(
+                  90deg,
+                  #2e5e55 0 3px,
+                  #b07a2a 3px 6px,
+                  #a8331f 6px 12px
+                );
+              "
+            ></span>
+          </div>
+
+          <div
+            class="dq-in"
+            style="
+              animation-delay: 0.3s;
+              font-size: 15.5px;
+              color: #9a5a2e;
+              line-height: 2;
+              max-width: 300px;
+            "
+          >
+            مجلس الربع في جيبك — الدفعات، المصروفات، الجلسات والتصاويت، كلها بمكان واحد.
+          </div>
+        </div>
+
+        <!-- ===== ACTION CARD ===== -->
+        <div
+          class="dq-in"
+          style="
+            animation-delay: 0.4s;
+            flex: none;
+            position: relative;
+            background: #fbf3e3;
+            border-top: 2px solid #6e1f2a;
+            border-radius: 30px 30px 0 0;
+            padding: 26px 26px calc(26px + env(safe-area-inset-bottom));
+            box-shadow: 0 -12px 36px rgba(110, 31, 42, 0.12);
+          "
+        >
+          <sc-if value="{{ stepPhone }}" hint-placeholder-val="{{ true }}">
+            <div>
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 22px;
+                  color: #6e1f2a;
+                  margin-bottom: 4px;
+                "
+              >
+                هلا بالربع 👋
+              </div>
+              <div style="font-size: 13px; color: #9a5a2e; margin-bottom: 20px">
+                دخّل رقمك ونرسل لك رمز تأكيد
+              </div>
+
+              <div style="display: flex; gap: 10px; margin-bottom: 14px">
+                <div
+                  style="
+                    flex: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 7px;
+                    background: #f4e9d5;
+                    border: 1px solid rgba(110, 31, 42, 0.2);
+                    border-radius: 15px;
+                    padding: 0 14px;
+                    height: 56px;
+                  "
+                >
+                  <span style="font-size: 20px; line-height: 0">🇧🇭</span>
+                  <span
+                    style="font-family: 'Reem Kufi', sans-serif; font-size: 15px; color: #6e1f2a"
+                    >٩٧٣+</span
+                  >
+                </div>
+                <div
+                  style="flex:1;display:flex;align-items:center;background:#f4e9d5;border:1px solid {{ phoneBorder }};border-radius:15px;padding:0 16px;height:56px;transition:border-color .2s;"
+                >
+                  <input
+                    value="{{ phone }}"
+                    onInput="{{ onPhone }}"
+                    inputmode="numeric"
+                    placeholder="٣٣ ١٢ ٣٤ ٥٦"
+                    style="
+                      width: 100%;
+                      background: transparent;
+                      border: none;
+                      outline: none;
+                      color: #3a1812;
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 18px;
+                      letter-spacing: 1px;
+                      direction: rtl;
+                      text-align: right;
+                    "
+                  />
+                </div>
+              </div>
+
+              <div
+                onClick="{{ sendCode }}"
+                style="height:56px;border-radius:16px;background:{{ sendBg }};color:{{ sendColor }};display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:800;cursor:pointer;transition:.2s;box-shadow:{{ sendShadow }};"
+              >
+                أرسل الرمز
+                <span style="font-size: 18px; line-height: 0; transform: scaleX(-1)"
+                  >{{ arrowIcon }}</span
+                >
+              </div>
+
+              <div
+                style="
+                  text-align: center;
+                  font-size: 11.5px;
+                  color: #b08a6a;
+                  margin-top: 16px;
+                  line-height: 1.7;
+                "
+              >
+                بالدخول أنت موافق على
+                <span style="color: #6e1f2a; font-weight: 700; text-decoration: underline"
+                  >شروط الديوانية</span
+                >
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ stepCode }}" hint-placeholder-val="{{ false }}">
+            <div>
+              <div
+                onClick="{{ backToPhone }}"
+                style="font-size: 12.5px; color: #9a5a2e; cursor: pointer; margin-bottom: 12px"
+              >
+                ‹ تغيير الرقم
+              </div>
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 22px;
+                  color: #6e1f2a;
+                  margin-bottom: 4px;
+                "
+              >
+                رمز التأكيد
+              </div>
+              <div style="font-size: 13px; color: #9a5a2e; margin-bottom: 20px">
+                أرسلنا رمز من ٤ أرقام إلى ٩٧٣ {{ phoneMasked }}
+              </div>
+
+              <div
+                style="
+                  display: flex;
+                  gap: 11px;
+                  justify-content: center;
+                  margin-bottom: 22px;
+                  direction: ltr;
+                "
+              >
+                <div
+                  style="
+                    width: 62px;
+                    height: 68px;
+                    border-radius: 16px;
+                    background: #f4e9d5;
+                    border: 1.5px solid rgba(110, 31, 42, 0.3);
+                    display: grid;
+                    place-items: center;
+                    font-family: 'Reem Kufi', sans-serif;
+                    font-size: 30px;
+                    color: #3a1812;
+                  "
+                >
+                  ٤
+                </div>
+                <div
+                  style="
+                    width: 62px;
+                    height: 68px;
+                    border-radius: 16px;
+                    background: #f4e9d5;
+                    border: 1.5px solid rgba(110, 31, 42, 0.3);
+                    display: grid;
+                    place-items: center;
+                    font-family: 'Reem Kufi', sans-serif;
+                    font-size: 30px;
+                    color: #3a1812;
+                  "
+                >
+                  ٢
+                </div>
+                <div
+                  style="
+                    width: 62px;
+                    height: 68px;
+                    border-radius: 16px;
+                    background: #f4e9d5;
+                    border: 1.5px solid #d99a3c;
+                    display: grid;
+                    place-items: center;
+                    font-family: 'Reem Kufi', sans-serif;
+                    font-size: 30px;
+                    color: #3a1812;
+                    box-shadow: 0 0 0 3px rgba(217, 154, 60, 0.18);
+                  "
+                >
+                  _
+                </div>
+                <div
+                  style="
+                    width: 62px;
+                    height: 68px;
+                    border-radius: 16px;
+                    background: #f4e9d5;
+                    border: 1.5px solid rgba(110, 31, 42, 0.18);
+                    display: grid;
+                    place-items: center;
+                    font-family: 'Reem Kufi', sans-serif;
+                    font-size: 30px;
+                    color: #b08a6a;
+                  "
+                ></div>
+              </div>
+
+              <div
+                onClick="{{ verify }}"
+                style="
+                  height: 56px;
+                  border-radius: 16px;
+                  background: #6e1f2a;
+                  color: #f4e9d5;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-size: 15px;
+                  font-weight: 800;
+                  cursor: pointer;
+                  box-shadow: 0 10px 24px rgba(110, 31, 42, 0.25);
+                "
+              >
+                دخول الديوانية
+              </div>
+
+              <div style="text-align: center; font-size: 12px; color: #b08a6a; margin-top: 16px">
+                ما وصلك الرمز؟
+                <span style="color: #6e1f2a; font-weight: 700">أعد الإرسال خلال ٢٩ ثانية</span>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+      class Component extends DCLogic {
+        state = { step: 'phone', phone: '' };
+
+        arrow() {
+          return React.createElement('svg', {
+            xmlns:'http://www.w3.org/2000/svg', width:'1em', height:'1em', viewBox:'0 0 24 24',
+            fill:'none', stroke:'currentColor', strokeWidth:2.4, strokeLinecap:'round', strokeLinejoin:'round',
+            dangerouslySetInnerHTML:{ __html:'<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>' },
+          });
+        }
+
+        renderVals() {
+          const { step, phone } = this.state;
+          const ready = phone.replace(/\D/g,'').length >= 6;
+          const masked = phone ? '••• ' + phone.slice(-2) : '••• ••';
+          return {
+            stepPhone: step === 'phone',
+            stepCode: step === 'code',
+            phone,
+            phoneMasked: masked,
+            phoneBorder: phone ? '#d99a3c' : 'rgba(110,31,42,.2)',
+            sendBg: ready ? '#6e1f2a' : 'rgba(110,31,42,.12)',
+            sendColor: ready ? '#f4e9d5' : '#b08a6a',
+            sendShadow: ready ? '0 10px 24px rgba(110,31,42,.25)' : 'none',
+            arrowIcon: this.arrow(),
+            onPhone: (e) => this.setState({ phone: e.target.value }),
+            sendCode: () => { if (ready) this.setState({ step: 'code' }); },
+            backToPhone: () => this.setState({ step: 'phone' }),
+            verify: () => { window.location.href = 'Diwaniya.dc.html'; },
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

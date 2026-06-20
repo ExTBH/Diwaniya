@@ -25,38 +25,40 @@ SolidJS is a declarative JavaScript library for building user interfaces with fi
 ### Signals — Basic State
 
 ```tsx
-import { createSignal } from "solid-js";
+import { createSignal } from 'solid-js'
 
-const [count, setCount] = createSignal(0);
+const [count, setCount] = createSignal(0)
 
 // Read value (getter)
-console.log(count()); // 0
+console.log(count()) // 0
 
 // Update value (setter)
-setCount(1);
-setCount(prev => prev + 1); // Functional update
+setCount(1)
+setCount((prev) => prev + 1) // Functional update
 ```
 
 **Options:**
+
 ```tsx
 const [value, setValue] = createSignal(initialValue, {
   equals: false, // Always trigger updates, even if value unchanged
-  name: "debugName" // For devtools
-});
+  name: 'debugName', // For devtools
+})
 ```
 
 ### Effects — Side Effects
 
 ```tsx
-import { createEffect } from "solid-js";
+import { createEffect } from 'solid-js'
 
 createEffect(() => {
-  console.log("Count changed:", count());
+  console.log('Count changed:', count())
   // Runs after render, re-runs when dependencies change
-});
+})
 ```
 
 **Key behaviors:**
+
 - Initial run: after render, before browser paint
 - Subsequent runs: when tracked dependencies change
 - Never runs during SSR or hydration
@@ -65,15 +67,16 @@ createEffect(() => {
 ### Memos — Derived/Cached Values
 
 ```tsx
-import { createMemo } from "solid-js";
+import { createMemo } from 'solid-js'
 
-const doubled = createMemo(() => count() * 2);
+const doubled = createMemo(() => count() * 2)
 
 // Access like signal
-console.log(doubled()); // Cached, only recalculates when count changes
+console.log(doubled()) // Cached, only recalculates when count changes
 ```
 
 Use memos when:
+
 - Derived value is expensive to compute
 - Derived value is accessed multiple times
 - You want to prevent downstream updates when result unchanged
@@ -81,20 +84,20 @@ Use memos when:
 ### Resources — Async Data
 
 ```tsx
-import { createResource } from "solid-js";
+import { createResource } from 'solid-js'
 
-const [user, { mutate, refetch }] = createResource(userId, fetchUser);
+const [user, { mutate, refetch }] = createResource(userId, fetchUser)
 
 // In JSX
-<Show when={!user.loading} fallback={<Loading />}>
+;<Show when={!user.loading} fallback={<Loading />}>
   <div>{user()?.name}</div>
 </Show>
 
 // Resource properties
-user.loading   // boolean
-user.error     // error if failed
-user.state     // "unresolved" | "pending" | "ready" | "refreshing" | "errored"
-user.latest    // last successful value
+user.loading // boolean
+user.error // error if failed
+user.state // "unresolved" | "pending" | "ready" | "refreshing" | "errored"
+user.latest // last successful value
 ```
 
 ## Stores — Complex State
@@ -102,27 +105,30 @@ user.latest    // last successful value
 For nested objects/arrays with fine-grained updates:
 
 ```tsx
-import { createStore } from "solid-js/store";
+import { createStore } from 'solid-js/store'
 
 const [state, setState] = createStore({
-  user: { name: "John", age: 30 },
-  todos: []
-});
+  user: { name: 'John', age: 30 },
+  todos: [],
+})
 
 // Path syntax updates
-setState("user", "name", "Jane");
-setState("todos", todos => [...todos, newTodo]);
-setState("todos", 0, "completed", true);
+setState('user', 'name', 'Jane')
+setState('todos', (todos) => [...todos, newTodo])
+setState('todos', 0, 'completed', true)
 
 // Produce for immer-like updates
-import { produce } from "solid-js/store";
-setState(produce(s => {
-  s.user.age++;
-  s.todos.push(newTodo);
-}));
+import { produce } from 'solid-js/store'
+setState(
+  produce((s) => {
+    s.user.age++
+    s.todos.push(newTodo)
+  }),
+)
 ```
 
 **Store utilities:**
+
 - `produce` — Immer-like mutations
 - `reconcile` — Diff and patch data (for API responses)
 - `unwrap` — Get raw non-reactive object
@@ -132,44 +138,45 @@ setState(produce(s => {
 ### Basic Component
 
 ```tsx
-import { Component } from "solid-js";
+import { Component } from 'solid-js'
 
 const MyComponent: Component<{ name: string }> = (props) => {
-  return <div>Hello, {props.name}</div>;
-};
+  return <div>Hello, {props.name}</div>
+}
 ```
 
 ### Props Handling
 
 ```tsx
-import { splitProps, mergeProps } from "solid-js";
+import { splitProps, mergeProps } from 'solid-js'
 
 // Default props
-const merged = mergeProps({ size: "medium" }, props);
+const merged = mergeProps({ size: 'medium' }, props)
 
 // Split props (for spreading)
-const [local, others] = splitProps(props, ["class", "onClick"]);
-return <button class={local.class} {...others} />;
+const [local, others] = splitProps(props, ['class', 'onClick'])
+return <button class={local.class} {...others} />
 ```
 
 **Props rules:**
+
 - Props are reactive getters — don't destructure at top level
 - Use `props.value` in JSX, not `const { value } = props`
 
 ### Children Helper
 
 ```tsx
-import { children } from "solid-js";
+import { children } from 'solid-js'
 
 const Wrapper: Component = (props) => {
-  const resolved = children(() => props.children);
-  
+  const resolved = children(() => props.children)
+
   createEffect(() => {
-    console.log("Children:", resolved());
-  });
-  
-  return <div>{resolved()}</div>;
-};
+    console.log('Children:', resolved())
+  })
+
+  return <div>{resolved()}</div>
+}
 ```
 
 ## Control Flow Components
@@ -177,9 +184,9 @@ const Wrapper: Component = (props) => {
 ### Show — Conditional Rendering
 
 ```tsx
-import { Show } from "solid-js";
+import { Show } from 'solid-js'
 
-<Show when={user()} fallback={<Login />}>
+;<Show when={user()} fallback={<Login />}>
   {(user) => <Profile user={user()} />}
 </Show>
 ```
@@ -187,11 +194,13 @@ import { Show } from "solid-js";
 ### For — List Rendering (keyed by reference)
 
 ```tsx
-import { For } from "solid-js";
+import { For } from 'solid-js'
 
-<For each={items()} fallback={<Empty />}>
+;<For each={items()} fallback={<Empty />}>
   {(item, index) => (
-    <div>{index()}: {item.name}</div>
+    <div>
+      {index()}: {item.name}
+    </div>
   )}
 </For>
 ```
@@ -201,13 +210,9 @@ import { For } from "solid-js";
 ### Index — List Rendering (keyed by index)
 
 ```tsx
-import { Index } from "solid-js";
+import { Index } from 'solid-js'
 
-<Index each={items()}>
-  {(item, index) => (
-    <input value={item().text} />
-  )}
-</Index>
+;<Index each={items()}>{(item, index) => <input value={item().text} />}</Index>
 ```
 
 **Note:** `item` is a signal, `index` is the value. Better for primitive arrays or inputs.
@@ -215,16 +220,16 @@ import { Index } from "solid-js";
 ### Switch/Match — Multiple Conditions
 
 ```tsx
-import { Switch, Match } from "solid-js";
+import { Switch, Match } from 'solid-js'
 
-<Switch fallback={<Default />}>
-  <Match when={state() === "loading"}>
+;<Switch fallback={<Default />}>
+  <Match when={state() === 'loading'}>
     <Loading />
   </Match>
-  <Match when={state() === "error"}>
+  <Match when={state() === 'error'}>
     <Error />
   </Match>
-  <Match when={state() === "success"}>
+  <Match when={state() === 'success'}>
     <Success />
   </Match>
 </Switch>
@@ -233,17 +238,17 @@ import { Switch, Match } from "solid-js";
 ### Dynamic — Dynamic Component
 
 ```tsx
-import { Dynamic } from "solid-js/web";
+import { Dynamic } from 'solid-js/web'
 
-<Dynamic component={selected()} someProp="value" />
+;<Dynamic component={selected()} someProp="value" />
 ```
 
 ### Portal — Render Outside DOM Hierarchy
 
 ```tsx
-import { Portal } from "solid-js/web";
+import { Portal } from 'solid-js/web'
 
-<Portal mount={document.body}>
+;<Portal mount={document.body}>
   <Modal />
 </Portal>
 ```
@@ -251,14 +256,16 @@ import { Portal } from "solid-js/web";
 ### ErrorBoundary — Error Handling
 
 ```tsx
-import { ErrorBoundary } from "solid-js";
+import { ErrorBoundary } from 'solid-js'
 
-<ErrorBoundary fallback={(err, reset) => (
-  <div>
-    Error: {err.message}
-    <button onClick={reset}>Retry</button>
-  </div>
-)}>
+;<ErrorBoundary
+  fallback={(err, reset) => (
+    <div>
+      Error: {err.message}
+      <button onClick={reset}>Retry</button>
+    </div>
+  )}
+>
   <RiskyComponent />
 </ErrorBoundary>
 ```
@@ -266,9 +273,9 @@ import { ErrorBoundary } from "solid-js";
 ### Suspense — Async Loading
 
 ```tsx
-import { Suspense } from "solid-js";
+import { Suspense } from 'solid-js'
 
-<Suspense fallback={<Loading />}>
+;<Suspense fallback={<Loading />}>
   <AsyncComponent />
 </Suspense>
 ```
@@ -276,53 +283,55 @@ import { Suspense } from "solid-js";
 ## Context API
 
 ```tsx
-import { createContext, useContext } from "solid-js";
+import { createContext, useContext } from 'solid-js'
 
 // Create context
 const CounterContext = createContext<{
-  count: () => number;
-  increment: () => void;
-}>();
+  count: () => number
+  increment: () => void
+}>()
 
 // Provider component
 export function CounterProvider(props) {
-  const [count, setCount] = createSignal(0);
-  
+  const [count, setCount] = createSignal(0)
+
   return (
-    <CounterContext.Provider value={{
-      count,
-      increment: () => setCount(c => c + 1)
-    }}>
+    <CounterContext.Provider
+      value={{
+        count,
+        increment: () => setCount((c) => c + 1),
+      }}
+    >
       {props.children}
     </CounterContext.Provider>
-  );
+  )
 }
 
 // Consumer hook
 export function useCounter() {
-  const ctx = useContext(CounterContext);
-  if (!ctx) throw new Error("useCounter must be used within CounterProvider");
-  return ctx;
+  const ctx = useContext(CounterContext)
+  if (!ctx) throw new Error('useCounter must be used within CounterProvider')
+  return ctx
 }
 ```
 
 ## Lifecycle
 
 ```tsx
-import { onMount, onCleanup } from "solid-js";
+import { onMount, onCleanup } from 'solid-js'
 
 function MyComponent() {
   onMount(() => {
-    console.log("Mounted");
-    const handler = () => {};
-    window.addEventListener("resize", handler);
-    
+    console.log('Mounted')
+    const handler = () => {}
+    window.addEventListener('resize', handler)
+
     onCleanup(() => {
-      window.removeEventListener("resize", handler);
-    });
-  });
-  
-  return <div>Content</div>;
+      window.removeEventListener('resize', handler)
+    })
+  })
+
+  return <div>Content</div>
 }
 ```
 
@@ -354,10 +363,11 @@ let inputRef: HTMLInputElement;
 See [references/routing.md](references/routing.md) for complete routing guide.
 
 Quick setup:
-```tsx
-import { Router, Route } from "@solidjs/router";
 
-<Router>
+```tsx
+import { Router, Route } from '@solidjs/router'
+
+;<Router>
   <Route path="/" component={Home} />
   <Route path="/users/:id" component={User} />
   <Route path="*404" component={NotFound} />
@@ -369,6 +379,7 @@ import { Router, Route } from "@solidjs/router";
 See [references/solidstart.md](references/solidstart.md) for full-stack development guide.
 
 Quick setup:
+
 ```bash
 npm create solid@latest my-app
 cd my-app && npm install && npm run dev
@@ -388,35 +399,33 @@ import { clsx } from "clsx"; // or classList
 ### Batch Updates
 
 ```tsx
-import { batch } from "solid-js";
+import { batch } from 'solid-js'
 
 batch(() => {
-  setName("John");
-  setAge(30);
+  setName('John')
+  setAge(30)
   // Effects run once after batch completes
-});
+})
 ```
 
 ### Untrack
 
 ```tsx
-import { untrack } from "solid-js";
+import { untrack } from 'solid-js'
 
 createEffect(() => {
-  console.log(count()); // tracked
-  console.log(untrack(() => other())); // not tracked
-});
+  console.log(count()) // tracked
+  console.log(untrack(() => other())) // not tracked
+})
 ```
 
 ## TypeScript
 
 ```tsx
-import type { Component, ParentComponent, JSX } from "solid-js";
+import type { Component, ParentComponent, JSX } from 'solid-js'
 
 // Basic component
-const Button: Component<{ label: string }> = (props) => (
-  <button>{props.label}</button>
-);
+const Button: Component<{ label: string }> = (props) => <button>{props.label}</button>
 
 // With children
 const Layout: ParentComponent<{ title: string }> = (props) => (
@@ -424,12 +433,12 @@ const Layout: ParentComponent<{ title: string }> = (props) => (
     <h1>{props.title}</h1>
     {props.children}
   </div>
-);
+)
 
 // Event handler types
 const handleClick: JSX.EventHandler<HTMLButtonElement, MouseEvent> = (e) => {
-  console.log(e.currentTarget);
-};
+  console.log(e.currentTarget)
+}
 ```
 
 ## Project Setup
@@ -446,40 +455,44 @@ npm create solid@latest my-app -- --template solidstart
 ```
 
 **vite.config.ts:**
+
 ```ts
-import { defineConfig } from "vite";
-import solid from "vite-plugin-solid";
+import { defineConfig } from 'vite'
+import solid from 'vite-plugin-solid'
 
 export default defineConfig({
-  plugins: [solid()]
-});
+  plugins: [solid()],
+})
 ```
 
 ## Anti-Patterns to Avoid
 
 1. **Destructuring props** — Breaks reactivity
+
    ```tsx
    // ❌ Bad
-   const { name } = props;
-   
+   const { name } = props
+
    // ✅ Good
    props.name
    ```
 
 2. **Accessing signals outside tracking scope**
+
    ```tsx
    // ❌ Won't update
-   console.log(count());
-   
+   console.log(count())
+
    // ✅ Will update
-   createEffect(() => console.log(count()));
+   createEffect(() => console.log(count()))
    ```
 
 3. **Forgetting to call signal getters**
+
    ```tsx
    // ❌ Passes the function
    <div>{count}</div>
-   
+
    // ✅ Passes the value
    <div>{count()}</div>
    ```

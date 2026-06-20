@@ -3,12 +3,11 @@ name: pwa-development
 description: Progressive Web Apps - service workers, caching strategies, offline, Workbox
 when-to-use: When building PWA features - service workers, caching, offline support
 user-invocable: false
-paths: ["**/sw.*", "**/service-worker.*", "**/workbox-config.*", "**/manifest.json"]
+paths: ['**/sw.*', '**/service-worker.*', '**/workbox-config.*', '**/manifest.json']
 effort: medium
 ---
 
 # PWA Development Skill
-
 
 **Purpose:** Build Progressive Web Apps that work offline, install like native apps, and deliver fast, reliable experiences across all devices.
 
@@ -104,7 +103,12 @@ effort: medium
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-384.png", "sizes": "384x384", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
 
   "screenshots": [
@@ -182,45 +186,40 @@ effort: medium
 
 ```javascript
 // sw.js
-const CACHE_NAME = 'app-cache-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/styles/main.css',
-  '/scripts/app.js',
-  '/offline.html'
-];
+const CACHE_NAME = 'app-cache-v1'
+const STATIC_ASSETS = ['/', '/index.html', '/styles/main.css', '/scripts/app.js', '/offline.html']
 
 // Install: Cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    caches
+      .open(CACHE_NAME)
       .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-  );
-});
+      .then(() => self.skipWaiting()),
+  )
+})
 
 // Activate: Clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      )
+      .then(() => self.clients.claim()),
+  )
+})
 
 // Fetch: Serve from cache, fall back to network
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request)
+    caches
+      .match(event.request)
       .then((cached) => cached || fetch(event.request))
-      .catch(() => caches.match('/offline.html'))
-  );
-});
+      .catch(() => caches.match('/offline.html')),
+  )
+})
 ```
 
 ### Registration
@@ -231,13 +230,13 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/'
-      });
-      console.log('SW registered:', registration.scope);
+        scope: '/',
+      })
+      console.log('SW registered:', registration.scope)
     } catch (error) {
-      console.error('SW registration failed:', error);
+      console.error('SW registration failed:', error)
     }
-  });
+  })
 }
 ```
 
@@ -247,37 +246,38 @@ if ('serviceWorker' in navigator) {
 
 ### Strategy Selection Guide
 
-| Strategy | Use Case | Description |
-|----------|----------|-------------|
-| **Cache First** | Static assets (CSS, JS, images) | Check cache, fall back to network |
-| **Network First** | API responses, dynamic content | Try network, fall back to cache |
+| Strategy                   | Use Case                                | Description                                   |
+| -------------------------- | --------------------------------------- | --------------------------------------------- |
+| **Cache First**            | Static assets (CSS, JS, images)         | Check cache, fall back to network             |
+| **Network First**          | API responses, dynamic content          | Try network, fall back to cache               |
 | **Stale While Revalidate** | Semi-static content (avatars, articles) | Serve cache immediately, update in background |
-| **Network Only** | Non-cacheable requests (analytics) | Always use network |
-| **Cache Only** | Offline-only assets | Only serve from cache |
+| **Network Only**           | Non-cacheable requests (analytics)      | Always use network                            |
+| **Cache Only**             | Offline-only assets                     | Only serve from cache                         |
 
 ### Cache First (Offline First)
 
 ```javascript
 // Best for: Static assets that rarely change
 self.addEventListener('fetch', (event) => {
-  if (event.request.destination === 'image' ||
-      event.request.destination === 'style' ||
-      event.request.destination === 'script') {
+  if (
+    event.request.destination === 'image' ||
+    event.request.destination === 'style' ||
+    event.request.destination === 'script'
+  ) {
     event.respondWith(
-      caches.match(event.request)
-        .then((cached) => {
-          if (cached) return cached;
-          return fetch(event.request).then((response) => {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, clone);
-            });
-            return response;
-          });
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached
+        return fetch(event.request).then((response) => {
+          const clone = response.clone()
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, clone)
+          })
+          return response
         })
-    );
+      }),
+    )
   }
-});
+})
 ```
 
 ### Network First (Fresh First)
@@ -289,16 +289,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const clone = response.clone();
+          const clone = response.clone()
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clone);
-          });
-          return response;
+            cache.put(event.request, clone)
+          })
+          return response
         })
-        .catch(() => caches.match(event.request))
-    );
+        .catch(() => caches.match(event.request)),
+    )
   }
-});
+})
 ```
 
 ### Stale While Revalidate
@@ -311,15 +311,15 @@ self.addEventListener('fetch', (event) => {
       caches.open(CACHE_NAME).then((cache) => {
         return cache.match(event.request).then((cached) => {
           const fetchPromise = fetch(event.request).then((response) => {
-            cache.put(event.request, response.clone());
-            return response;
-          });
-          return cached || fetchPromise;
-        });
-      })
-    );
+            cache.put(event.request, response.clone())
+            return response
+          })
+          return cached || fetchPromise
+        })
+      }),
+    )
   }
-});
+})
 ```
 
 ---
@@ -345,7 +345,7 @@ npm install @vite-pwa/vite-plugin   # Vite
 
 ```javascript
 // vite.config.js
-import { VitePWA } from 'vite-plugin-pwa';
+import { VitePWA } from 'vite-plugin-pwa'
 
 export default {
   plugins: [
@@ -358,8 +358,8 @@ export default {
         theme_color: '#ffffff',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-        ]
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
@@ -371,9 +371,9 @@ export default {
               cacheName: 'api-cache',
               expiration: {
                 maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 // 24 hours
-              }
-            }
+                maxAgeSeconds: 60 * 60 * 24, // 24 hours
+              },
+            },
           },
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif)$/,
@@ -382,29 +382,29 @@ export default {
               cacheName: 'image-cache',
               expiration: {
                 maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
-              }
-            }
-          }
-        ]
-      }
-    })
-  ]
-};
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ],
+}
 ```
 
 ### Workbox Manual Service Worker
 
 ```javascript
 // sw.js
-import { precacheAndRoute } from 'workbox-precaching';
-import { registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
-import { ExpirationPlugin } from 'workbox-expiration';
-import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { precacheAndRoute } from 'workbox-precaching'
+import { registerRoute } from 'workbox-routing'
+import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies'
+import { ExpirationPlugin } from 'workbox-expiration'
+import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 
 // Precache static assets (generated by build tool)
-precacheAndRoute(self.__WB_MANIFEST);
+precacheAndRoute(self.__WB_MANIFEST)
 
 // Cache images
 registerRoute(
@@ -415,11 +415,11 @@ registerRoute(
       new CacheableResponsePlugin({ statuses: [0, 200] }),
       new ExpirationPlugin({
         maxEntries: 60,
-        maxAgeSeconds: 30 * 24 * 60 * 60 // 30 days
-      })
-    ]
-  })
-);
+        maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+      }),
+    ],
+  }),
+)
 
 // Cache API responses
 registerRoute(
@@ -430,22 +430,20 @@ registerRoute(
       new CacheableResponsePlugin({ statuses: [0, 200] }),
       new ExpirationPlugin({
         maxEntries: 100,
-        maxAgeSeconds: 24 * 60 * 60 // 24 hours
-      })
-    ]
-  })
-);
+        maxAgeSeconds: 24 * 60 * 60, // 24 hours
+      }),
+    ],
+  }),
+)
 
 // Cache page navigations
 registerRoute(
   ({ request }) => request.mode === 'navigate',
   new NetworkFirst({
     cacheName: 'pages',
-    plugins: [
-      new CacheableResponsePlugin({ statuses: [0, 200] })
-    ]
-  })
-);
+    plugins: [new CacheableResponsePlugin({ statuses: [0, 200] })],
+  }),
+)
 ```
 
 ---
@@ -458,46 +456,52 @@ registerRoute(
 <!-- offline.html -->
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Offline - App Name</title>
-  <style>
-    body {
-      font-family: system-ui, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      background: #f5f5f5;
-    }
-    .offline-content {
-      text-align: center;
-      padding: 2rem;
-    }
-    .offline-icon { font-size: 4rem; }
-    h1 { color: #333; }
-    p { color: #666; }
-    button {
-      background: #3367D6;
-      color: white;
-      border: none;
-      padding: 0.75rem 1.5rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-  </style>
-</head>
-<body>
-  <div class="offline-content">
-    <div class="offline-icon">📡</div>
-    <h1>You're offline</h1>
-    <p>Check your connection and try again.</p>
-    <button onclick="location.reload()">Retry</button>
-  </div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline - App Name</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        background: #f5f5f5;
+      }
+      .offline-content {
+        text-align: center;
+        padding: 2rem;
+      }
+      .offline-icon {
+        font-size: 4rem;
+      }
+      h1 {
+        color: #333;
+      }
+      p {
+        color: #666;
+      }
+      button {
+        background: #3367d6;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="offline-content">
+      <div class="offline-icon">📡</div>
+      <h1>You're offline</h1>
+      <p>Check your connection and try again.</p>
+      <button onclick="location.reload()">Retry</button>
+    </div>
+  </body>
 </html>
 ```
 
@@ -506,38 +510,38 @@ registerRoute(
 ```javascript
 // Online/offline status handling
 function updateOnlineStatus() {
-  const status = navigator.onLine ? 'online' : 'offline';
-  document.body.dataset.connectionStatus = status;
+  const status = navigator.onLine ? 'online' : 'offline'
+  document.body.dataset.connectionStatus = status
 
   if (!navigator.onLine) {
-    showNotification('You are offline. Some features may be unavailable.');
+    showNotification('You are offline. Some features may be unavailable.')
   }
 }
 
-window.addEventListener('online', updateOnlineStatus);
-window.addEventListener('offline', updateOnlineStatus);
-updateOnlineStatus();
+window.addEventListener('online', updateOnlineStatus)
+window.addEventListener('offline', updateOnlineStatus)
+updateOnlineStatus()
 ```
 
 ### Background Sync (Queue Offline Actions)
 
 ```javascript
 // sw.js with Workbox
-import { BackgroundSyncPlugin } from 'workbox-background-sync';
-import { registerRoute } from 'workbox-routing';
-import { NetworkOnly } from 'workbox-strategies';
+import { BackgroundSyncPlugin } from 'workbox-background-sync'
+import { registerRoute } from 'workbox-routing'
+import { NetworkOnly } from 'workbox-strategies'
 
 const bgSyncPlugin = new BackgroundSyncPlugin('formQueue', {
-  maxRetentionTime: 24 * 60 // Retry for 24 hours
-});
+  maxRetentionTime: 24 * 60, // Retry for 24 hours
+})
 
 registerRoute(
   ({ url }) => url.pathname === '/api/submit',
   new NetworkOnly({
-    plugins: [bgSyncPlugin]
+    plugins: [bgSyncPlugin],
   }),
-  'POST'
-);
+  'POST',
+)
 ```
 
 ```javascript
@@ -547,12 +551,12 @@ async function submitForm(data) {
     const response = await fetch('/api/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    return response.json();
+      body: JSON.stringify(data),
+    })
+    return response.json()
   } catch (error) {
     // Will be retried by background sync when online
-    showNotification('Saved offline. Will sync when connected.');
+    showNotification('Saved offline. Will sync when connected.')
   }
 }
 ```
@@ -564,29 +568,29 @@ async function submitForm(data) {
 ### Install Prompt
 
 ```javascript
-let deferredPrompt;
+let deferredPrompt
 
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  showInstallButton();
-});
+  e.preventDefault()
+  deferredPrompt = e
+  showInstallButton()
+})
 
 async function installApp() {
-  if (!deferredPrompt) return;
+  if (!deferredPrompt) return
 
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt.prompt()
+  const { outcome } = await deferredPrompt.userChoice
 
-  console.log(`User ${outcome === 'accepted' ? 'accepted' : 'dismissed'} install`);
-  deferredPrompt = null;
-  hideInstallButton();
+  console.log(`User ${outcome === 'accepted' ? 'accepted' : 'dismissed'} install`)
+  deferredPrompt = null
+  hideInstallButton()
 }
 
 window.addEventListener('appinstalled', () => {
-  console.log('App installed');
-  deferredPrompt = null;
-});
+  console.log('App installed')
+  deferredPrompt = null
+})
 ```
 
 ### Detecting Standalone Mode
@@ -594,15 +598,15 @@ window.addEventListener('appinstalled', () => {
 ```javascript
 // Check if running as installed PWA
 function isInstalledPWA() {
-  return window.matchMedia('(display-mode: standalone)').matches ||
-         window.navigator.standalone === true; // iOS
+  return (
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
+  ) // iOS
 }
 
 // Listen for display mode changes
-window.matchMedia('(display-mode: standalone)')
-  .addEventListener('change', (e) => {
-    console.log('Display mode:', e.matches ? 'standalone' : 'browser');
-  });
+window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+  console.log('Display mode:', e.matches ? 'standalone' : 'browser')
+})
 ```
 
 ### Push Notifications
@@ -610,49 +614,47 @@ window.matchMedia('(display-mode: standalone)')
 ```javascript
 // Request permission
 async function requestNotificationPermission() {
-  const permission = await Notification.requestPermission();
+  const permission = await Notification.requestPermission()
   if (permission === 'granted') {
-    await subscribeToPush();
+    await subscribeToPush()
   }
-  return permission;
+  return permission
 }
 
 // Subscribe to push
 async function subscribeToPush() {
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.ready
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-  });
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+  })
 
   // Send subscription to server
   await fetch('/api/push/subscribe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(subscription)
-  });
+    body: JSON.stringify(subscription),
+  })
 }
 
 // sw.js - Handle push events
 self.addEventListener('push', (event) => {
-  const data = event.data.json();
+  const data = event.data.json()
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-72.png',
-      data: { url: data.url }
-    })
-  );
-});
+      data: { url: data.url },
+    }),
+  )
+})
 
 // Handle notification click
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil(
-    clients.openWindow(event.notification.data.url)
-  );
-});
+  event.notification.close()
+  event.waitUntil(clients.openWindow(event.notification.data.url))
+})
 ```
 
 ### Share Target
@@ -660,20 +662,21 @@ self.addEventListener('notificationclick', (event) => {
 ```javascript
 // sw.js - Handle share target
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.endsWith('/share') &&
-      event.request.method === 'POST') {
-    event.respondWith((async () => {
-      const formData = await event.request.formData();
-      const title = formData.get('title');
-      const text = formData.get('text');
-      const url = formData.get('url');
+  if (event.request.url.endsWith('/share') && event.request.method === 'POST') {
+    event.respondWith(
+      (async () => {
+        const formData = await event.request.formData()
+        const title = formData.get('title')
+        const text = formData.get('text')
+        const url = formData.get('url')
 
-      // Store or process shared content
-      // Redirect to app with shared data
-      return Response.redirect(`/?shared=true&title=${encodeURIComponent(title)}`);
-    })());
+        // Store or process shared content
+        // Redirect to app with shared data
+        return Response.redirect(`/?shared=true&title=${encodeURIComponent(title)}`)
+      })(),
+    )
   }
-});
+})
 ```
 
 ---
@@ -689,12 +692,12 @@ self.addEventListener('fetch', (event) => {
 </style>
 
 <!-- Preload important resources -->
-<link rel="preload" href="/fonts/main.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/scripts/app.js" as="script">
+<link rel="preload" href="/fonts/main.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/scripts/app.js" as="script" />
 
 <!-- Defer non-critical CSS -->
-<link rel="stylesheet" href="/styles/main.css" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="/styles/main.css"></noscript>
+<link rel="stylesheet" href="/styles/main.css" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="/styles/main.css" /></noscript>
 ```
 
 ### Image Optimization
@@ -703,22 +706,18 @@ self.addEventListener('fetch', (event) => {
 <!-- Responsive images -->
 <img
   src="/images/hero-800.webp"
-  srcset="
-    /images/hero-400.webp 400w,
-    /images/hero-800.webp 800w,
-    /images/hero-1200.webp 1200w
-  "
+  srcset="/images/hero-400.webp 400w, /images/hero-800.webp 800w, /images/hero-1200.webp 1200w"
   sizes="(max-width: 600px) 400px, (max-width: 1200px) 800px, 1200px"
   alt="Hero image"
   loading="lazy"
   decoding="async"
->
+/>
 
 <!-- Modern formats with fallback -->
 <picture>
-  <source srcset="/images/hero.avif" type="image/avif">
-  <source srcset="/images/hero.webp" type="image/webp">
-  <img src="/images/hero.jpg" alt="Hero image" loading="lazy">
+  <source srcset="/images/hero.avif" type="image/avif" />
+  <source srcset="/images/hero.webp" type="image/webp" />
+  <img src="/images/hero.jpg" alt="Hero image" loading="lazy" />
 </picture>
 ```
 
@@ -729,14 +728,14 @@ self.addEventListener('fetch', (event) => {
 const routes = {
   '/': () => import('./pages/Home.js'),
   '/about': () => import('./pages/About.js'),
-  '/settings': () => import('./pages/Settings.js')
-};
+  '/settings': () => import('./pages/Settings.js'),
+}
 
 async function loadPage(path) {
-  const loader = routes[path];
+  const loader = routes[path]
   if (loader) {
-    const module = await loader();
-    return module.default;
+    const module = await loader()
+    return module.default
   }
 }
 ```
@@ -795,15 +794,15 @@ npx lighthouse https://your-app.com --view
 // Force update check
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.ready.then((registration) => {
-    registration.update();
-  });
+    registration.update()
+  })
 }
 
 // Listen for updates
 navigator.serviceWorker.addEventListener('controllerchange', () => {
   // New service worker activated
-  window.location.reload();
-});
+  window.location.reload()
+})
 ```
 
 ---
@@ -847,18 +846,18 @@ project/
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Missing maskable icon | Add icon with `"purpose": "maskable"` |
-| No offline fallback | Create `offline.html` and cache it |
-| Cache never expires | Use `ExpirationPlugin` with Workbox |
+| Mistake                    | Fix                                          |
+| -------------------------- | -------------------------------------------- |
+| Missing maskable icon      | Add icon with `"purpose": "maskable"`        |
+| No offline fallback        | Create `offline.html` and cache it           |
+| Cache never expires        | Use `ExpirationPlugin` with Workbox          |
 | SW caches too aggressively | Use appropriate strategies per resource type |
-| No update mechanism | Implement `skipWaiting()` + reload prompt |
-| Broken install prompt | Ensure manifest meets all criteria |
-| No HTTPS in production | Configure SSL certificate |
-| Large cache size | Set `maxEntries` and `maxAgeSeconds` |
-| Stale API responses | Use `NetworkFirst` for dynamic data |
-| Missing start_url tracking | Add query param: `/?source=pwa` |
+| No update mechanism        | Implement `skipWaiting()` + reload prompt    |
+| Broken install prompt      | Ensure manifest meets all criteria           |
+| No HTTPS in production     | Configure SSL certificate                    |
+| Large cache size           | Set `maxEntries` and `maxAgeSeconds`         |
+| Stale API responses        | Use `NetworkFirst` for dynamic data          |
+| Missing start_url tracking | Add query param: `/?source=pwa`              |
 
 ---
 
@@ -898,12 +897,12 @@ npm install next-pwa
 // next.config.js
 const withPWA = require('next-pwa')({
   dest: 'public',
-  disable: process.env.NODE_ENV === 'development'
-});
+  disable: process.env.NODE_ENV === 'development',
+})
 
 module.exports = withPWA({
   // Your Next.js config
-});
+})
 ```
 
 ### Create React App

@@ -1,0 +1,5086 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700;800&family=Reem+Kufi:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+          }
+          body {
+            margin: 0;
+          }
+          .dq-scroll::-webkit-scrollbar {
+            display: none;
+          }
+          .dq-scroll {
+            scrollbar-width: none;
+          }
+          :root {
+            --bg: #f4e9d5;
+            --surface: #fbf3e3;
+            --raised: #ffffff;
+            --ink: #3a1812;
+            --ink-soft: #9a5a2e;
+            --ink-mute: #b08a6a;
+            --maroon: #6e1f2a;
+            --maroon-2: #8a2733;
+            --gold: #b07a2a;
+            --gold-bright: #d99a3c;
+            --gold-soft: #e8c79a;
+            --teal: #2e5e55;
+            --terra: #a8331f;
+            --line: rgba(110, 31, 42, 0.13);
+            --line-2: rgba(110, 31, 42, 0.2);
+            --on-maroon: #f4e9d5;
+            --accent: #6e1f2a;
+            --nav-muted: #b08a6a;
+            --nav-bg: #fbf3e3;
+            --nav-border: #6e1f2a;
+            --chip: rgba(176, 122, 42, 0.15);
+            --shadow: rgba(110, 31, 42, 0.1);
+          }
+          [data-theme='dark'] {
+            --bg: #1a0d0a;
+            --surface: #271511;
+            --raised: #311a15;
+            --ink: #f3e7d0;
+            --ink-soft: #c4a06f;
+            --ink-mute: #9c7b56;
+            --maroon: #7a2330;
+            --maroon-2: #5a1922;
+            --gold: #cba15a;
+            --gold-bright: #e7c873;
+            --gold-soft: #e8c79a;
+            --teal: #3a7468;
+            --terra: #c0492f;
+            --line: rgba(203, 161, 90, 0.16);
+            --line-2: rgba(203, 161, 90, 0.26);
+            --on-maroon: #f4e9d5;
+            --accent: #e7c873;
+            --nav-muted: #7d6648;
+            --nav-bg: #221410;
+            --nav-border: rgba(203, 161, 90, 0.22);
+            --chip: rgba(203, 161, 90, 0.13);
+            --shadow: rgba(0, 0, 0, 0.45);
+          }
+          @keyframes dqSheet {
+            from {
+              transform: translateY(100%);
+            }
+            to {
+              transform: translateY(0);
+            }
+          }
+          @keyframes dqFade {
+            from {
+              opacity: 0;
+            }
+            to {
+              opacity: 1;
+            }
+          }
+          @keyframes dqWipe {
+            from {
+              clip-path: inset(0 0 0 100%);
+            }
+            to {
+              clip-path: inset(0 0 0 0);
+            }
+          }
+          @keyframes dqShimmer {
+            0% {
+              background-position: 160% 0;
+            }
+            55%,
+            100% {
+              background-position: -90% 0;
+            }
+          }
+        </style>
+      </helmet>
+
+      <div
+        data-theme="{{ theme }}"
+        style="
+          width: 100%;
+          height: 100dvh;
+          min-height: 560px;
+          background: var(--bg);
+          font-family: Tajawal, sans-serif;
+          direction: rtl;
+          color: var(--ink);
+          display: flex;
+          flex-direction: column;
+          position: relative;
+          overflow: hidden;
+          transition: background 0.35s ease;
+        "
+      >
+        <!-- status bar -->
+        <div
+          style="
+            height: 42px;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink-soft);
+          "
+        >
+          <span>١١:٤٢</span>
+          <span style="font-size: 11px; letter-spacing: 1px">▮▮▮ ◗</span>
+        </div>
+
+        <!-- sadu band -->
+        <div
+          style="
+            flex: none;
+            height: 11px;
+            background: repeating-linear-gradient(
+              90deg,
+              #6e1f2a 0 9px,
+              #a8331f 9px 18px,
+              #b07a2a 18px 22px,
+              #2e5e55 22px 26px
+            );
+          "
+        ></div>
+        <div
+          style="
+            flex: none;
+            height: 7px;
+            background: repeating-linear-gradient(45deg, #6e1f2a 0 6px, transparent 6px 12px);
+          "
+        ></div>
+
+        <!-- ============ SCROLL CONTENT ============ -->
+        <div
+          class="dq-scroll"
+          style="flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 0 100px"
+        >
+          <!-- ===== HOME ===== -->
+          <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  margin-bottom: 16px;
+                "
+              >
+                <div>
+                  <div style="font-size: 13px; color: var(--ink-soft); font-weight: 600">
+                    هلا والله، شلونكم
+                  </div>
+                  <div style="position: relative; margin-top: 2px">
+                    <div
+                      style="
+                        font-family: 'Aref Ruqaa', serif;
+                        font-size: 30px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        line-height: 1.15;
+                        animation: dqWipe 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+                      "
+                    >
+                      الديوانية
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      style="
+                        position: absolute;
+                        inset: 0;
+                        font-family: 'Aref Ruqaa', serif;
+                        font-size: 30px;
+                        font-weight: 700;
+                        line-height: 1.15;
+                        background: linear-gradient(
+                          110deg,
+                          transparent 0%,
+                          transparent 42%,
+                          #f0d488 50%,
+                          transparent 58%,
+                          transparent 100%
+                        );
+                        background-size: 250% 100%;
+                        -webkit-background-clip: text;
+                        background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        color: transparent;
+                        animation: dqShimmer 2.4s ease-in-out both;
+                        animation-delay: 0.8s;
+                        pointer-events: none;
+                      "
+                    >
+                      الديوانية
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goNotifications }}"
+                  style="
+                    position: relative;
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: var(--surface);
+                    border: 1px solid var(--line-2);
+                    display: grid;
+                    place-items: center;
+                    font-size: 19px;
+                    cursor: pointer;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg
+                  ><span
+                    style="
+                      position: absolute;
+                      top: 8px;
+                      left: 9px;
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 50%;
+                      background: var(--terra);
+                      border: 1.5px solid var(--surface);
+                    "
+                  ></span>
+                </div>
+              </div>
+
+              <!-- pot card -->
+              <div
+                style="
+                  border-radius: 22px;
+                  padding: 20px;
+                  background: linear-gradient(155deg, var(--maroon), var(--maroon-2));
+                  color: var(--on-maroon);
+                  position: relative;
+                  overflow: hidden;
+                  box-shadow: 0 12px 30px var(--shadow);
+                "
+              >
+                <div
+                  style="
+                    position: absolute;
+                    top: -10px;
+                    left: -10px;
+                    width: 130px;
+                    height: 130px;
+                    background-image: repeating-linear-gradient(
+                      45deg,
+                      rgba(244, 233, 213, 0.07) 0 8px,
+                      transparent 8px 16px
+                    );
+                  "
+                ></div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 12px;
+                    position: relative;
+                  "
+                >
+                  <div style="font-size: 13.5px; color: var(--gold-soft); font-weight: 500">
+                    صندوق الشهر · يونيو
+                  </div>
+                  <div
+                    style="
+                      font-size: 11px;
+                      background: rgba(244, 233, 213, 0.16);
+                      padding: 4px 10px;
+                      border-radius: 20px;
+                    "
+                  >
+                    باقي ٦ أيام
+                  </div>
+                </div>
+                <div style="display: flex; align-items: baseline; gap: 7px; position: relative">
+                  <span
+                    style="font-family: 'Reem Kufi', sans-serif; font-size: 40px; font-weight: 700"
+                    >٤٥٠</span
+                  ><span style="font-size: 15px; color: var(--gold-soft)">/ ٦٠٠ د.ب</span>
+                </div>
+                <div
+                  style="
+                    height: 9px;
+                    border-radius: 20px;
+                    background: rgba(0, 0, 0, 0.22);
+                    margin-top: 14px;
+                    overflow: hidden;
+                    position: relative;
+                  "
+                >
+                  <div
+                    style="
+                      width: 75%;
+                      height: 100%;
+                      border-radius: 20px;
+                      background: linear-gradient(90deg, var(--gold-bright), var(--gold-soft));
+                    "
+                  ></div>
+                </div>
+                <div
+                  style="
+                    font-size: 11.5px;
+                    color: var(--gold-soft);
+                    margin-top: 9px;
+                    position: relative;
+                  "
+                >
+                  ٧ من ١٠ دفعوا · ناقص ٣ ربع
+                </div>
+              </div>
+
+              <!-- quick actions -->
+              <div style="display: flex; gap: 9px; margin-top: 14px">
+                <div
+                  onClick="{{ goPayments }}"
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 13px 4px;
+                    text-align: center;
+                    background: var(--maroon);
+                    color: var(--on-maroon);
+                    cursor: pointer;
+                    font-size: 12.5px;
+                    font-weight: 700;
+                  "
+                >
+                  ادفع
+                </div>
+                <div
+                  onClick="{{ goVotes }}"
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 13px 4px;
+                    text-align: center;
+                    background: var(--surface);
+                    border: 1px solid var(--line-2);
+                    color: var(--maroon);
+                    cursor: pointer;
+                    font-size: 12.5px;
+                    font-weight: 700;
+                  "
+                >
+                  صوّت
+                </div>
+                <div
+                  onClick="{{ goRequests }}"
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 13px 4px;
+                    text-align: center;
+                    background: var(--surface);
+                    border: 1px solid var(--line-2);
+                    color: var(--maroon);
+                    cursor: pointer;
+                    font-size: 12.5px;
+                    font-weight: 700;
+                  "
+                >
+                  اطلب
+                </div>
+                <div
+                  onClick="{{ goEvents }}"
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 13px 4px;
+                    text-align: center;
+                    background: var(--surface);
+                    border: 1px solid var(--line-2);
+                    color: var(--maroon);
+                    cursor: pointer;
+                    font-size: 12.5px;
+                    font-weight: 700;
+                  "
+                >
+                  مناسبة
+                </div>
+              </div>
+
+              <!-- major split -->
+              <div
+                style="
+                  border-radius: 22px;
+                  padding: 17px 18px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  margin-top: 14px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 14px;
+                  "
+                >
+                  <div
+                    style="font-family: 'Aref Ruqaa', serif; font-size: 18px; color: var(--maroon)"
+                  >
+                    الكبار هالشهر
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      color: var(--ink-soft);
+                      background: var(--chip);
+                      padding: 4px 9px;
+                      border-radius: 20px;
+                    "
+                  >
+                    عشوائي · الموظفين بس
+                  </div>
+                </div>
+                <div style="display: flex; gap: 11px">
+                  <div style="flex: 1; text-align: center">
+                    <div
+                      style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        margin: 0 auto 7px;
+                        background: linear-gradient(150deg, var(--maroon), var(--maroon-2));
+                        border: 2.5px solid var(--gold-bright);
+                        display: grid;
+                        place-items: center;
+                        font-family: 'Aref Ruqaa', serif;
+                        font-size: 21px;
+                        color: var(--on-maroon);
+                      "
+                    >
+                      ع
+                    </div>
+                    <div style="font-size: 12.5px; font-weight: 700">عبدالله</div>
+                    <div
+                      style="
+                        font-size: 11px;
+                        color: var(--ink-soft);
+                        font-weight: 700;
+                        margin-top: 1px;
+                      "
+                    >
+                      +٣٠ د.ب
+                    </div>
+                  </div>
+                  <div style="flex: 1; text-align: center">
+                    <div
+                      style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        margin: 0 auto 7px;
+                        background: linear-gradient(150deg, var(--maroon), var(--maroon-2));
+                        border: 2.5px solid var(--gold-bright);
+                        display: grid;
+                        place-items: center;
+                        font-family: 'Aref Ruqaa', serif;
+                        font-size: 21px;
+                        color: var(--on-maroon);
+                      "
+                    >
+                      ح
+                    </div>
+                    <div style="font-size: 12.5px; font-weight: 700">حسين</div>
+                    <div
+                      style="
+                        font-size: 11px;
+                        color: var(--ink-soft);
+                        font-weight: 700;
+                        margin-top: 1px;
+                      "
+                    >
+                      +٣٠ د.ب
+                    </div>
+                  </div>
+                  <div style="flex: 1; text-align: center">
+                    <div
+                      style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        margin: 0 auto 7px;
+                        background: linear-gradient(150deg, var(--maroon), var(--maroon-2));
+                        border: 2.5px solid var(--gold-bright);
+                        display: grid;
+                        place-items: center;
+                        font-family: 'Aref Ruqaa', serif;
+                        font-size: 21px;
+                        color: var(--on-maroon);
+                      "
+                    >
+                      ج
+                    </div>
+                    <div style="font-size: 12.5px; font-weight: 700">جاسم</div>
+                    <div
+                      style="
+                        font-size: 11px;
+                        color: var(--ink-soft);
+                        font-weight: 700;
+                        margin-top: 1px;
+                      "
+                    >
+                      +٣٠ د.ب
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goRotation }}"
+                  style="
+                    text-align: center;
+                    font-size: 11.5px;
+                    color: var(--ink-soft);
+                    margin-top: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  شوف دوران الكبار كامل ‹
+                </div>
+              </div>
+
+              <!-- upcoming event -->
+              <div
+                onClick="{{ goEvents }}"
+                style="
+                  border-radius: 18px;
+                  padding: 15px 16px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  display: flex;
+                  align-items: center;
+                  gap: 13px;
+                  margin-top: 14px;
+                  cursor: pointer;
+                "
+              >
+                <div
+                  style="
+                    width: 50px;
+                    height: 54px;
+                    border-radius: 12px;
+                    background: var(--maroon);
+                    color: var(--on-maroon);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    flex: none;
+                  "
+                >
+                  <span
+                    style="font-size: 19px; font-weight: 800; font-family: 'Reem Kufi', sans-serif"
+                    >٢٧</span
+                  ><span style="font-size: 9.5px; color: var(--gold-soft)">يونيو</span>
+                </div>
+                <div style="flex: 1">
+                  <div style="font-size: 13.5px; font-weight: 700">عشاء بيت خالد</div>
+                  <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                    الجمعة ٩ المسا · أكّدوا ٦
+                  </div>
+                </div>
+                <div
+                  style="
+                    font-size: 11px;
+                    color: var(--maroon);
+                    font-weight: 700;
+                    background: var(--chip);
+                    padding: 6px 11px;
+                    border-radius: 20px;
+                  "
+                >
+                  جاي
+                </div>
+              </div>
+
+              <!-- recent spending -->
+              <div style="margin-top: 18px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin: 0 2px 11px;
+                  "
+                >
+                  <div
+                    style="font-family: 'Aref Ruqaa', serif; font-size: 18px; color: var(--maroon)"
+                  >
+                    آخر المصروفات
+                  </div>
+                  <div
+                    onClick="{{ goSpending }}"
+                    style="font-size: 11.5px; color: var(--ink-soft); cursor: pointer"
+                  >
+                    الكل ‹
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 9px">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 11px;
+                      padding: 12px 13px;
+                      border-radius: 14px;
+                      background: var(--surface);
+                      border: 1px solid var(--line);
+                    "
+                  >
+                    <div
+                      style="
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 11px;
+                        background: var(--chip);
+                        display: grid;
+                        place-items: center;
+                        font-size: 17px;
+                        flex: none;
+                      "
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <rect x="2" y="2" width="20" height="8" rx="2" />
+                        <rect x="2" y="14" width="20" height="8" rx="2" />
+                        <line x1="6" y1="6" x2="6.01" y2="6" />
+                        <line x1="6" y1="18" x2="6.01" y2="18" />
+                      </svg>
+                    </div>
+                    <div style="flex: 1">
+                      <div style="font-size: 13px; font-weight: 600">اشتراك السيرفر</div>
+                      <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                        اليوم · السيرفر ما يدفّع روحه
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 13.5px;
+                        color: var(--maroon);
+                        font-weight: 700;
+                        font-family: 'Reem Kufi', sans-serif;
+                      "
+                    >
+                      ٥ د.ب
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 11px;
+                      padding: 12px 13px;
+                      border-radius: 14px;
+                      background: var(--surface);
+                      border: 1px solid var(--line);
+                    "
+                  >
+                    <div
+                      style="
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 11px;
+                        background: var(--chip);
+                        display: grid;
+                        place-items: center;
+                        font-size: 17px;
+                        flex: none;
+                      "
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                        <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                        <line x1="6" y1="1" x2="6" y2="4" />
+                        <line x1="10" y1="1" x2="10" y2="4" />
+                        <line x1="14" y1="1" x2="14" y2="4" />
+                      </svg>
+                    </div>
+                    <div style="flex: 1">
+                      <div style="font-size: 13px; font-weight: 600">قهوة وكرك</div>
+                      <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                        أمس · جلسة سياسة
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 13.5px;
+                        color: var(--maroon);
+                        font-weight: 700;
+                        font-family: 'Reem Kufi', sans-serif;
+                      "
+                    >
+                      ١٢ د.ب
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 11px;
+                      padding: 12px 13px;
+                      border-radius: 14px;
+                      background: var(--surface);
+                      border: 1px solid var(--line);
+                    "
+                  >
+                    <div
+                      style="
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 11px;
+                        background: var(--chip);
+                        display: grid;
+                        place-items: center;
+                        font-size: 17px;
+                        flex: none;
+                      "
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2" />
+                        <path d="M7 2v20" />
+                        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                      </svg>
+                    </div>
+                    <div style="flex: 1">
+                      <div style="font-size: 13px; font-weight: 600">عشاء الخميس</div>
+                      <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                        الخميس · مشاوي
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 13.5px;
+                        color: var(--maroon);
+                        font-weight: 700;
+                        font-family: 'Reem Kufi', sans-serif;
+                      "
+                    >
+                      ٤٨ د.ب
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== PAYMENTS ===== -->
+          <sc-if value="{{ isPayments }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                  margin-bottom: 4px;
+                "
+              >
+                الدفعات والتقسيم
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-soft); margin-bottom: 16px">
+                شهر يونيو · القسمة على الكل بالتساوي + زيادة الكبار
+              </div>
+
+              <!-- your dues -->
+              <div
+                style="
+                  border-radius: 22px;
+                  padding: 20px;
+                  background: linear-gradient(155deg, var(--maroon), var(--maroon-2));
+                  color: var(--on-maroon);
+                  box-shadow: 0 12px 30px var(--shadow);
+                "
+              >
+                <div style="font-size: 13px; color: var(--gold-soft)">نصيبك هالشهر</div>
+                <div style="display: flex; align-items: baseline; gap: 7px; margin-top: 4px">
+                  <span
+                    style="font-family: 'Reem Kufi', sans-serif; font-size: 42px; font-weight: 700"
+                    >٦٠</span
+                  ><span style="font-size: 15px; color: var(--gold-soft)">د.ب · القسط العادي</span>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 16px">
+                  <div
+                    onClick="{{ openCreate }}"
+                    style="
+                      flex: 1;
+                      text-align: center;
+                      background: var(--gold-bright);
+                      color: #3a1812;
+                      border-radius: 13px;
+                      padding: 13px;
+                      font-weight: 800;
+                      font-size: 13.5px;
+                      cursor: pointer;
+                    "
+                  >
+                    ادفع الحين
+                  </div>
+                  <div
+                    style="
+                      width: 52px;
+                      display: grid;
+                      place-items: center;
+                      background: rgba(244, 233, 213, 0.14);
+                      border-radius: 13px;
+                      font-size: 18px;
+                      cursor: pointer;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <circle cx="12" cy="13" r="8" />
+                      <path d="M12 9v4l2 2" />
+                      <path d="M5 3 2 6" />
+                      <path d="m22 6-3-3" />
+                      <path d="M6.38 18.7 4 21" />
+                      <path d="M17.64 18.67 20 21" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- split breakdown -->
+              <div
+                style="
+                  border-radius: 18px;
+                  padding: 16px 17px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  margin-top: 14px;
+                "
+              >
+                <div
+                  style="
+                    font-family: 'Aref Ruqaa', serif;
+                    font-size: 17px;
+                    color: var(--maroon);
+                    margin-bottom: 13px;
+                  "
+                >
+                  كيف تطلع القسمة
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 9px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                  "
+                >
+                  <span style="font-size: 13px">القسط العادي للكل</span
+                  ><span
+                    style="
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                      color: var(--ink);
+                    "
+                    >٦٠ د.ب</span
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 9px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                  "
+                >
+                  <span style="font-size: 13px">زيادة الكبار (٣ موظفين)</span
+                  ><span
+                    style="
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                      color: var(--gold);
+                    "
+                    >+٣٠ د.ب</span
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 9px 0 0;
+                  "
+                >
+                  <span style="font-size: 13px; color: var(--ink-soft)">مجموع الصندوق المتوقع</span
+                  ><span
+                    style="
+                      font-weight: 800;
+                      font-family: 'Reem Kufi', sans-serif;
+                      color: var(--maroon);
+                    "
+                    >٦٩٠ د.ب</span
+                  >
+                </div>
+              </div>
+
+              <!-- members status -->
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin: 20px 2px 11px;
+                "
+              >
+                <div
+                  style="font-family: 'Aref Ruqaa', serif; font-size: 18px; color: var(--maroon)"
+                >
+                  حالة الربع
+                </div>
+                <div style="font-size: 11.5px; color: var(--ink-soft)">٧ دفعوا · ٣ باقين</div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 9px">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    ع
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">
+                      عبدالله
+                      <span style="font-size: 10px; color: var(--gold); font-weight: 700"
+                        >· كبير</span
+                      >
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٩٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #1f7a4d;
+                      background: rgba(46, 158, 94, 0.14);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    دفع ✓
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    ح
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">
+                      حسين
+                      <span style="font-size: 10px; color: var(--gold); font-weight: 700"
+                        >· كبير</span
+                      >
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٩٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #1f7a4d;
+                      background: rgba(46, 158, 94, 0.14);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    دفع ✓
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    ج
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">
+                      جاسم
+                      <span style="font-size: 10px; color: var(--gold); font-weight: 700"
+                        >· كبير</span
+                      >
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٩٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #b0721f;
+                      background: rgba(217, 154, 60, 0.18);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    باقي
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    خ
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">
+                      خالد
+                      <span style="font-size: 10px; color: var(--ink-mute); font-weight: 600"
+                        >· أنت</span
+                      >
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٦٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #b0721f;
+                      background: rgba(217, 154, 60, 0.18);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    باقي
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    ف
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">فهد</div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٦٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #b0721f;
+                      background: rgba(217, 154, 60, 0.18);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    باقي
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 11px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 50%;
+                      background: var(--maroon);
+                      border: 1.5px solid var(--gold);
+                      display: grid;
+                      place-items: center;
+                      color: var(--on-maroon);
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 16px;
+                      flex: none;
+                    "
+                  >
+                    س
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">سلمان</div>
+                    <div style="font-size: 10.5px; color: var(--ink-soft)">٦٠ د.ب</div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #1f7a4d;
+                      background: rgba(46, 158, 94, 0.14);
+                      padding: 5px 11px;
+                      border-radius: 20px;
+                    "
+                  >
+                    دفع ✓
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== SPENDING ===== -->
+          <sc-if value="{{ isSpending }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start">
+                <div>
+                  <div
+                    style="
+                      font-family: 'Aref Ruqaa', serif;
+                      font-size: 26px;
+                      font-weight: 700;
+                      color: var(--maroon);
+                    "
+                  >
+                    المصروفات
+                  </div>
+                  <div style="font-size: 12.5px; color: var(--ink-soft); margin-top: 2px">
+                    وين راحت الفلوس · يونيو
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 6px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                    border-radius: 11px;
+                    padding: 3px;
+                  "
+                >
+                  <span
+                    style="
+                      font-size: 11.5px;
+                      font-weight: 700;
+                      background: var(--maroon);
+                      color: var(--on-maroon);
+                      padding: 5px 11px;
+                      border-radius: 8px;
+                    "
+                    >صرف</span
+                  >
+                  <span
+                    onClick="{{ goPlanned }}"
+                    style="
+                      font-size: 11.5px;
+                      font-weight: 600;
+                      color: var(--ink-soft);
+                      padding: 5px 11px;
+                      cursor: pointer;
+                    "
+                    >مخطط</span
+                  >
+                </div>
+              </div>
+
+              <!-- total + bars -->
+              <div
+                style="
+                  border-radius: 22px;
+                  padding: 18px 18px 14px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  margin-top: 14px;
+                "
+              >
+                <div style="font-size: 12.5px; color: var(--ink-soft)">صرفنا هالشهر</div>
+                <div style="display: flex; align-items: baseline; gap: 7px; margin-top: 2px">
+                  <span
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 34px;
+                      font-weight: 700;
+                      color: var(--maroon);
+                    "
+                    >٣٨٢</span
+                  ><span style="font-size: 14px; color: var(--ink-soft)">/ ٦٠٠ د.ب ميزانية</span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 8px;
+                    height: 74px;
+                    margin-top: 16px;
+                  "
+                >
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 34px;
+                        background: var(--gold);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--ink-soft)">يناير</span>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 52px;
+                        background: var(--gold);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--ink-soft)">فبراير</span>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 44px;
+                        background: var(--gold);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--ink-soft)">مارس</span>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 62px;
+                        background: var(--gold);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--ink-soft)">أبريل</span>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 40px;
+                        background: var(--gold);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--ink-soft)">مايو</span>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <div
+                      style="
+                        width: 100%;
+                        height: 58px;
+                        background: var(--maroon);
+                        border-radius: 6px 6px 0 0;
+                      "
+                    ></div>
+                    <span style="font-size: 9px; color: var(--maroon); font-weight: 700"
+                      >يونيو</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- categories -->
+              <div style="display: flex; gap: 10px; margin-top: 14px">
+                <div
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div style="font-size: 18px">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2" />
+                      <path d="M7 2v20" />
+                      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                    </svg>
+                  </div>
+                  <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 6px">
+                    أكل وعشاوي
+                  </div>
+                  <div
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 18px;
+                      font-weight: 700;
+                      color: var(--ink);
+                      margin-top: 2px;
+                    "
+                  >
+                    ٢١٠ د.ب
+                  </div>
+                </div>
+                <div
+                  style="
+                    flex: 1;
+                    border-radius: 16px;
+                    padding: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div style="font-size: 18px">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <rect x="2" y="2" width="20" height="8" rx="2" />
+                      <rect x="2" y="14" width="20" height="8" rx="2" />
+                      <line x1="6" y1="6" x2="6.01" y2="6" />
+                      <line x1="6" y1="18" x2="6.01" y2="18" />
+                    </svg>
+                  </div>
+                  <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 6px">
+                    سيرفرات وأدوات
+                  </div>
+                  <div
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 18px;
+                      font-weight: 700;
+                      color: var(--ink);
+                      margin-top: 2px;
+                    "
+                  >
+                    ٩٥ د.ب
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin: 20px 2px 11px;
+                "
+              >
+                <div
+                  style="font-family: 'Aref Ruqaa', serif; font-size: 18px; color: var(--maroon)"
+                >
+                  كل الحركات
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 9px">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 12px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 17px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <rect x="2" y="2" width="20" height="8" rx="2" />
+                      <rect x="2" y="14" width="20" height="8" rx="2" />
+                      <line x1="6" y1="6" x2="6.01" y2="6" />
+                      <line x1="6" y1="18" x2="6.01" y2="18" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">اشتراك السيرفر</div>
+                    <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                      دفعها سلمان · اليوم
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 13.5px;
+                      color: var(--maroon);
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                    "
+                  >
+                    ٥ د.ب
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 12px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 17px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2" />
+                      <path d="M7 2v20" />
+                      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">عشاء الخميس</div>
+                    <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                      دفعها خالد · الخميس
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 13.5px;
+                      color: var(--maroon);
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                    "
+                  >
+                    ٤٨ د.ب
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 12px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 17px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                      <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                      <line x1="6" y1="1" x2="6" y2="4" />
+                      <line x1="10" y1="1" x2="10" y2="4" />
+                      <line x1="14" y1="1" x2="14" y2="4" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">قهوة وكرك</div>
+                    <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                      دفعها فهد · أمس
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 13.5px;
+                      color: var(--maroon);
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                    "
+                  >
+                    ١٢ د.ب
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 11px;
+                    padding: 12px 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 38px;
+                      height: 38px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 17px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <line x1="6" y1="11" x2="10" y2="11" />
+                      <line x1="8" y1="9" x2="8" y2="13" />
+                      <line x1="15" y1="12" x2="15.01" y2="12" />
+                      <line x1="18" y1="10" x2="18.01" y2="10" />
+                      <rect x="2" y="6" width="20" height="12" rx="2" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">لعبة الـ PS الجديدة</div>
+                    <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                      دفعها جاسم · قبل ٣ أيام
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      font-size: 13.5px;
+                      color: var(--maroon);
+                      font-weight: 700;
+                      font-family: 'Reem Kufi', sans-serif;
+                    "
+                  >
+                    ٢٢ د.ب
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== EVENTS ===== -->
+          <sc-if value="{{ isEvents }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                "
+              >
+                المناسبات
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 16px">
+                جلساتنا وعشاويننا الجاية
+              </div>
+
+              <!-- hero next -->
+              <div
+                style="
+                  border-radius: 22px;
+                  padding: 20px;
+                  background: linear-gradient(155deg, var(--maroon), var(--maroon-2));
+                  color: var(--on-maroon);
+                  position: relative;
+                  overflow: hidden;
+                  box-shadow: 0 12px 30px var(--shadow);
+                "
+              >
+                <div
+                  style="
+                    position: absolute;
+                    bottom: -20px;
+                    left: -20px;
+                    width: 150px;
+                    height: 150px;
+                    background-image: repeating-linear-gradient(
+                      45deg,
+                      rgba(244, 233, 213, 0.06) 0 8px,
+                      transparent 8px 16px
+                    );
+                  "
+                ></div>
+                <div
+                  style="
+                    font-size: 11px;
+                    background: rgba(244, 233, 213, 0.16);
+                    padding: 4px 10px;
+                    border-radius: 20px;
+                    display: inline-block;
+                    position: relative;
+                  "
+                >
+                  الجاي
+                </div>
+                <div
+                  style="
+                    font-family: 'Aref Ruqaa', serif;
+                    font-size: 24px;
+                    margin-top: 10px;
+                    position: relative;
+                  "
+                >
+                  عشاء بيت خالد
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2" />
+                    <path d="M7 2v20" />
+                    <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                  </svg>
+                </div>
+                <div
+                  style="
+                    font-size: 13px;
+                    color: var(--gold-soft);
+                    margin-top: 6px;
+                    position: relative;
+                  "
+                >
+                  الجمعة ٢٧ يونيو · ٩ المسا
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin-top: 16px;
+                    position: relative;
+                  "
+                >
+                  <div style="display: flex">
+                    <div
+                      style="
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: var(--gold);
+                        border: 2px solid var(--maroon);
+                        display: grid;
+                        place-items: center;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                      "
+                    >
+                      ع
+                    </div>
+                    <div
+                      style="
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: var(--gold);
+                        border: 2px solid var(--maroon);
+                        display: grid;
+                        place-items: center;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        margin-right: -9px;
+                      "
+                    >
+                      ح
+                    </div>
+                    <div
+                      style="
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: var(--gold);
+                        border: 2px solid var(--maroon);
+                        display: grid;
+                        place-items: center;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        margin-right: -9px;
+                      "
+                    >
+                      ج
+                    </div>
+                    <div
+                      style="
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        background: rgba(244, 233, 213, 0.2);
+                        border: 2px solid var(--maroon);
+                        display: grid;
+                        place-items: center;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: var(--on-maroon);
+                        margin-right: -9px;
+                      "
+                    >
+                      +٣
+                    </div>
+                  </div>
+                  <span style="font-size: 12px; color: var(--gold-soft)">أكّدوا ٦ من ١٠</span>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 16px; position: relative">
+                  <div
+                    style="
+                      flex: 1;
+                      text-align: center;
+                      background: var(--gold-bright);
+                      color: #3a1812;
+                      border-radius: 13px;
+                      padding: 12px;
+                      font-weight: 800;
+                      font-size: 13px;
+                      cursor: pointer;
+                    "
+                  >
+                    أنا جاي ✓
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      text-align: center;
+                      background: rgba(244, 233, 213, 0.14);
+                      color: var(--on-maroon);
+                      border-radius: 13px;
+                      padding: 12px;
+                      font-weight: 700;
+                      font-size: 13px;
+                      cursor: pointer;
+                    "
+                  >
+                    معتذر
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 14px;
+                    border-radius: 16px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 48px;
+                      height: 52px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      color: var(--maroon);
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      justify-content: center;
+                      flex: none;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 18px;
+                        font-weight: 800;
+                        font-family: 'Reem Kufi', sans-serif;
+                      "
+                      >٣</span
+                    ><span style="font-size: 9px">يوليو</span>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 14px; font-weight: 700">
+                      ليلة أفلام
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M7 3v18" />
+                        <path d="M3 7.5h4" />
+                        <path d="M3 12h18" />
+                        <path d="M3 16.5h4" />
+                        <path d="M17 3v18" />
+                        <path d="M17 7.5h4" />
+                        <path d="M17 16.5h4" />
+                      </svg>
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      الخميس · بيت الديوانية
+                    </div>
+                  </div>
+                  <div style="font-size: 11px; color: var(--ink-soft)">أكّدوا ٤</div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 14px;
+                    border-radius: 16px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 48px;
+                      height: 52px;
+                      border-radius: 11px;
+                      background: var(--chip);
+                      color: var(--maroon);
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      justify-content: center;
+                      flex: none;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 18px;
+                        font-weight: 800;
+                        font-family: 'Reem Kufi', sans-serif;
+                      "
+                      >١٠</span
+                    ><span style="font-size: 9px">يوليو</span>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 14px; font-weight: 700">
+                      جلسة سياسة وكرك
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="m9 12 2 2 4-4" />
+                        <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z" />
+                        <path d="M22 19H2" />
+                      </svg>
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      الخميس · بعد العشا
+                    </div>
+                  </div>
+                  <div style="font-size: 11px; color: var(--ink-soft)">أكّدوا ٢</div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== VOTES ===== -->
+          <sc-if value="{{ isVotes }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                "
+              >
+                التصاويت
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 16px">
+                قرارات الربع بالأغلبية
+              </div>
+
+              <!-- active vote -->
+              <div
+                style="
+                  border-radius: 20px;
+                  padding: 18px;
+                  background: var(--surface);
+                  border: 1px solid var(--line-2);
+                  box-shadow: 0 8px 22px var(--shadow);
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 11px;
+                  "
+                >
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #1f7a4d;
+                      background: rgba(46, 158, 94, 0.14);
+                      padding: 4px 10px;
+                      border-radius: 20px;
+                    "
+                  >
+                    مفتوح · باقي يومين
+                  </div>
+                  <div style="font-size: 11px; color: var(--ink-soft)">صوّت ٦ من ١٠</div>
+                </div>
+                <div
+                  style="font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 15px"
+                >
+                  وين نطلع الخميس؟
+                </div>
+
+                <div
+                  style="
+                    position: relative;
+                    border-radius: 13px;
+                    overflow: hidden;
+                    margin-bottom: 9px;
+                    cursor: pointer;
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="position: absolute; inset: 0; width: 40%; background: var(--chip)"
+                  ></div>
+                  <div
+                    style="
+                      position: relative;
+                      display: flex;
+                      justify-content: space-between;
+                      padding: 12px 14px;
+                    "
+                  >
+                    <span style="font-size: 13px; font-weight: 600"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M7 3v18" />
+                        <path d="M3 7.5h4" />
+                        <path d="M3 12h18" />
+                        <path d="M3 16.5h4" />
+                        <path d="M17 3v18" />
+                        <path d="M17 7.5h4" />
+                        <path d="M17 16.5h4" />
+                      </svg>
+                      سينما السيتي</span
+                    ><span style="font-size: 13px; font-weight: 700; color: var(--maroon)"
+                      >٤٠٪</span
+                    >
+                  </div>
+                </div>
+                <div
+                  style="
+                    position: relative;
+                    border-radius: 13px;
+                    overflow: hidden;
+                    margin-bottom: 9px;
+                    cursor: pointer;
+                    border: 1.5px solid var(--gold);
+                  "
+                >
+                  <div
+                    style="
+                      position: absolute;
+                      inset: 0;
+                      width: 50%;
+                      background: rgba(217, 154, 60, 0.22);
+                    "
+                  ></div>
+                  <div
+                    style="
+                      position: relative;
+                      display: flex;
+                      justify-content: space-between;
+                      padding: 12px 14px;
+                    "
+                  >
+                    <span style="font-size: 13px; font-weight: 700"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                      جلسة بيت + بلايستيشن
+                      <span style="font-size: 10px; color: var(--gold)">· صوتك</span></span
+                    ><span style="font-size: 13px; font-weight: 700; color: var(--maroon)"
+                      >٥٠٪</span
+                    >
+                  </div>
+                </div>
+                <div
+                  style="
+                    position: relative;
+                    border-radius: 13px;
+                    overflow: hidden;
+                    cursor: pointer;
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="position: absolute; inset: 0; width: 10%; background: var(--chip)"
+                  ></div>
+                  <div
+                    style="
+                      position: relative;
+                      display: flex;
+                      justify-content: space-between;
+                      padding: 12px 14px;
+                    "
+                  >
+                    <span style="font-size: 13px; font-weight: 600"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2" />
+                        <path d="M7 2v20" />
+                        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                      </svg>
+                      عشاء برّه</span
+                    ><span style="font-size: 13px; font-weight: 700; color: var(--maroon)"
+                      >١٠٪</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- another vote -->
+              <div
+                style="
+                  border-radius: 20px;
+                  padding: 18px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  margin-top: 13px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 11px;
+                  "
+                >
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: #1f7a4d;
+                      background: rgba(46, 158, 94, 0.14);
+                      padding: 4px 10px;
+                      border-radius: 20px;
+                    "
+                  >
+                    مفتوح · باقي ٤ أيام
+                  </div>
+                  <div style="font-size: 11px; color: var(--ink-soft)">صوّت ٣ من ١٠</div>
+                </div>
+                <div
+                  style="font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px"
+                >
+                  نرفع القسط لـ ٧٠ د.ب؟
+                </div>
+                <div style="font-size: 12px; color: var(--ink-soft); margin-bottom: 14px">
+                  عشان نكبّر العشاوي شوي
+                </div>
+                <div style="display: flex; gap: 10px">
+                  <div
+                    style="
+                      flex: 1;
+                      text-align: center;
+                      background: var(--maroon);
+                      color: var(--on-maroon);
+                      border-radius: 12px;
+                      padding: 12px;
+                      font-weight: 700;
+                      font-size: 13px;
+                      cursor: pointer;
+                    "
+                  >
+                    إيه ✓
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      text-align: center;
+                      background: transparent;
+                      border: 1.5px solid var(--line-2);
+                      color: var(--ink);
+                      border-radius: 12px;
+                      padding: 12px;
+                      font-weight: 700;
+                      font-size: 13px;
+                      cursor: pointer;
+                    "
+                  >
+                    لا
+                  </div>
+                </div>
+              </div>
+
+              <!-- closed vote -->
+              <div
+                style="
+                  border-radius: 20px;
+                  padding: 16px 18px;
+                  background: transparent;
+                  border: 1px dashed var(--line-2);
+                  margin-top: 13px;
+                  opacity: 0.78;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 8px;
+                  "
+                >
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      font-weight: 700;
+                      color: var(--ink-soft);
+                      background: var(--chip);
+                      padding: 4px 10px;
+                      border-radius: 20px;
+                    "
+                  >
+                    مغلق
+                  </div>
+                  <div style="font-size: 11px; color: var(--ink-soft)">١٠ صوّتوا</div>
+                </div>
+                <div style="font-size: 14.5px; font-weight: 700; color: var(--ink)">
+                  فيلم الخميس اللي طاف؟
+                  <span style="font-size: 12px; color: var(--gold); font-weight: 700"
+                    >→ فاز «ديون»</span
+                  >
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== REQUESTS ===== -->
+          <sc-if value="{{ isRequests }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                "
+              >
+                الطلبات
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 14px">
+                اقترح شي نشتريه · لو وافق الربع يتحوّل لمخطط
+              </div>
+
+              <div
+                onClick="{{ openCreate }}"
+                style="
+                  border-radius: 16px;
+                  padding: 14px 16px;
+                  background: var(--surface);
+                  border: 1.5px dashed var(--line-2);
+                  display: flex;
+                  align-items: center;
+                  gap: 11px;
+                  cursor: pointer;
+                  margin-bottom: 16px;
+                "
+              >
+                <div
+                  style="
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 50%;
+                    background: var(--maroon);
+                    color: var(--gold-bright);
+                    display: grid;
+                    place-items: center;
+                    font-size: 20px;
+                    font-weight: 300;
+                    flex: none;
+                  "
+                >
+                  +
+                </div>
+                <div style="font-size: 13px; color: var(--ink-soft)">
+                  عندك فكرة شي نشتريه للديوانية؟ اطلبها
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 11px">
+                <!-- approved -->
+                <div
+                  style="
+                    border-radius: 18px;
+                    padding: 15px 16px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: flex-start;
+                      gap: 10px;
+                    "
+                  >
+                    <div style="flex: 1">
+                      <div style="font-size: 14.5px; font-weight: 700">
+                        كرسي قيمنق جديد
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em; flex: none"
+                        >
+                          <line x1="6" y1="11" x2="10" y2="11" />
+                          <line x1="8" y1="9" x2="8" y2="13" />
+                          <line x1="15" y1="12" x2="15.01" y2="12" />
+                          <line x1="18" y1="10" x2="18.01" y2="10" />
+                          <rect x="2" y="6" width="20" height="12" rx="2" />
+                        </svg>
+                      </div>
+                      <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 3px">
+                        طلبه جاسم · «اللي عندنا تكسّر من السهرات»
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 10px;
+                        font-weight: 700;
+                        color: #1f7a4d;
+                        background: rgba(46, 158, 94, 0.14);
+                        padding: 5px 9px;
+                        border-radius: 20px;
+                        white-space: nowrap;
+                      "
+                    >
+                      موافَق ✓
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      margin-top: 13px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 7px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        background: var(--chip);
+                        padding: 6px 12px;
+                        border-radius: 20px;
+                        cursor: pointer;
+                      "
+                    >
+                      ▲ ٨ مؤيد
+                    </div>
+                    <div
+                      onClick="{{ goPlanned }}"
+                      style="
+                        font-size: 11.5px;
+                        font-weight: 700;
+                        color: var(--gold);
+                        cursor: pointer;
+                      "
+                    >
+                      حوّله لمخطط ‹
+                    </div>
+                  </div>
+                </div>
+
+                <!-- proposed -->
+                <div
+                  style="
+                    border-radius: 18px;
+                    padding: 15px 16px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: flex-start;
+                      gap: 10px;
+                    "
+                  >
+                    <div style="flex: 1">
+                      <div style="font-size: 14.5px; font-weight: 700">
+                        شاشة بروجكتر للأفلام
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em; flex: none"
+                        >
+                          <rect x="2" y="3" width="20" height="14" rx="2" />
+                          <line x1="8" y1="21" x2="16" y2="21" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                      </div>
+                      <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 3px">
+                        طلبه فهد · «ليلة الأفلام تستاهل»
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 10px;
+                        font-weight: 700;
+                        color: #b0721f;
+                        background: rgba(217, 154, 60, 0.18);
+                        padding: 5px 9px;
+                        border-radius: 20px;
+                        white-space: nowrap;
+                      "
+                    >
+                      تصويت
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      margin-top: 13px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 7px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        background: var(--chip);
+                        padding: 6px 12px;
+                        border-radius: 20px;
+                        cursor: pointer;
+                      "
+                    >
+                      ▲ ٥ مؤيد
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft)">يحتاج ٧ عشان يوافق</div>
+                  </div>
+                </div>
+
+                <!-- proposed 2 -->
+                <div
+                  style="
+                    border-radius: 18px;
+                    padding: 15px 16px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: flex-start;
+                      gap: 10px;
+                    "
+                  >
+                    <div style="flex: 1">
+                      <div style="font-size: 14.5px; font-weight: 700">
+                        ماكينة كرك أوتوماتيك
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em; flex: none"
+                        >
+                          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                          <line x1="6" y1="1" x2="6" y2="4" />
+                          <line x1="10" y1="1" x2="10" y2="4" />
+                          <line x1="14" y1="1" x2="14" y2="4" />
+                        </svg>
+                      </div>
+                      <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 3px">
+                        طلبه سلمان · «بسكون نسوي بأنفسنا»
+                      </div>
+                    </div>
+                    <div
+                      style="
+                        font-size: 10px;
+                        font-weight: 700;
+                        color: #b0721f;
+                        background: rgba(217, 154, 60, 0.18);
+                        padding: 5px 9px;
+                        border-radius: 20px;
+                        white-space: nowrap;
+                      "
+                    >
+                      تصويت
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      margin-top: 13px;
+                    "
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 7px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: var(--maroon);
+                        background: var(--chip);
+                        padding: 6px 12px;
+                        border-radius: 20px;
+                        cursor: pointer;
+                      "
+                    >
+                      ▲ ٣ مؤيد
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft)">يحتاج ٧ عشان يوافق</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== MORE ===== -->
+          <sc-if value="{{ isMore }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 24px">
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                  margin-bottom: 4px;
+                "
+              >
+                المزيد
+              </div>
+
+              <div
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: var(--ink-soft);
+                  margin: 22px 6px 8px;
+                "
+              >
+                الفلوس
+              </div>
+              <div
+                style="
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  border-radius: 14px;
+                  overflow: hidden;
+                "
+              >
+                <div
+                  onClick="{{ goSpending }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--maroon);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+                      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+                      <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >المصروفات</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goPlanned }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--gold);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M8 2v4" />
+                      <path d="M16 2v4" />
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <path d="M3 10h18" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >الإنفاق المخطط</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goBudget }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--teal);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                      <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >الميزانية</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goRotation }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--terra);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <rect x="2" y="10" width="12" height="12" rx="2" />
+                      <path
+                        d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"
+                      />
+                      <path d="M6 18h.01" />
+                      <path d="M10 14h.01" />
+                      <path d="M15 6h.01" />
+                      <path d="M18 9h.01" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >دوران الكبار</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span style="font-size: 13px; color: var(--ink-soft)">يونيو</span
+                      ><span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: var(--ink-soft);
+                  margin: 22px 6px 8px;
+                "
+              >
+                الديوانية
+              </div>
+              <div
+                style="
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  border-radius: 14px;
+                  overflow: hidden;
+                "
+              >
+                <div
+                  onClick="{{ goEvents }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--gold-bright);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M5.8 11.3 2 22l10.7-3.79" />
+                      <path d="M4 3h.01" />
+                      <path d="M22 8h.01" />
+                      <path d="M15 2h.01" />
+                      <path d="M22 20h.01" />
+                      <path
+                        d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L12 10"
+                      />
+                      <path
+                        d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"
+                      />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >المناسبات</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goRequests }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--teal);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                      <line x1="9" y1="10" x2="15" y2="10" />
+                      <line x1="12" y1="7" x2="12" y2="13" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >الطلبات</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ goVotes }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--maroon);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="m9 12 2 2 4-4" />
+                      <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z" />
+                      <path d="M22 19H2" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >التصاويت</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--gold);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >الأعضاء</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span style="font-size: 13px; color: var(--ink-soft)">١٠</span
+                      ><span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  font-size: 12px;
+                  font-weight: 600;
+                  color: var(--ink-soft);
+                  margin: 22px 6px 8px;
+                "
+              >
+                أخرى
+              </div>
+              <div
+                style="
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  border-radius: 14px;
+                  overflow: hidden;
+                "
+              >
+                <div
+                  onClick="{{ goReminders }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--terra);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                      border-bottom: 1px solid var(--line);
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >التذكيرات</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  onClick="{{ openLocation }}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 13px;
+                    padding: 0 14px;
+                    cursor: pointer;
+                  "
+                >
+                  <div
+                    style="
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 8px;
+                      background: var(--teal);
+                      color: #fff;
+                      display: grid;
+                      place-items: center;
+                      font-size: 16px;
+                      line-height: 0;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em"
+                    >
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      align-items: center;
+                      justify-content: space-between;
+                      padding: 12px 0;
+                    "
+                  >
+                    <span
+                      style="
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: var(--ink);
+                        white-space: nowrap;
+                      "
+                      >الموقع</span
+                    >
+                    <div
+                      style="display: flex; align-items: center; gap: 7px; color: var(--ink-mute)"
+                    >
+                      <span
+                        style="width: 18px; height: 18px; line-height: 0; color: var(--ink-mute)"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="1em"
+                          height="1em"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          style="vertical-align: -0.14em"
+                        >
+                          <polyline points="15 18 9 12 15 6" /></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== NOTIFICATIONS ===== -->
+          <sc-if value="{{ isNotifications }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin-bottom: 6px;
+                "
+              >
+                <div
+                  onClick="{{ goHome }}"
+                  style="font-size: 12.5px; color: var(--ink-soft); cursor: pointer"
+                >
+                  ‹ البيت
+                </div>
+                <div
+                  style="font-size: 11.5px; color: var(--gold); font-weight: 700; cursor: pointer"
+                >
+                  علّم الكل مقروء
+                </div>
+              </div>
+              <div
+                style="
+                  font-family: 'Aref Ruqaa', serif;
+                  font-size: 26px;
+                  font-weight: 700;
+                  color: var(--maroon);
+                "
+              >
+                التذكيرات
+              </div>
+              <div style="font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 16px">
+                دفعات، تصاويت ومناسبات
+              </div>
+
+              <div
+                style="font-size: 11px; font-weight: 700; color: var(--ink-soft); margin: 0 2px 9px"
+              >
+                اليوم
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 9px">
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 13px;
+                    border-radius: 14px;
+                    background: var(--chip);
+                    border: 1px solid var(--line-2);
+                  "
+                >
+                  <div
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border-radius: 12px;
+                      background: var(--maroon);
+                      color: var(--gold-soft);
+                      display: grid;
+                      place-items: center;
+                      font-size: 18px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <circle cx="8" cy="8" r="6" />
+                      <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+                      <path d="M7 6h1v4" />
+                      <path d="m16.71 13.88.7.71-2.82 2.82" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 700">نصيبك هالشهر ٦٠ د.ب</div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      باقي ٦ أيام · لا تخلي السيرفر يطفّي
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 50%;
+                      background: var(--terra);
+                      flex: none;
+                      margin-top: 4px;
+                    "
+                  ></div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 13px;
+                    border-radius: 14px;
+                    background: var(--chip);
+                    border: 1px solid var(--line-2);
+                  "
+                >
+                  <div
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border-radius: 12px;
+                      background: var(--maroon);
+                      color: var(--gold-soft);
+                      display: grid;
+                      place-items: center;
+                      font-size: 18px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <path d="m9 12 2 2 4-4" />
+                      <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z" />
+                      <path d="M22 19H2" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 700">تصويت «وين نطلع الخميس؟»</div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      يسكّر بعد يومين · صوّت قبل لا يفوتك
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 50%;
+                      background: var(--terra);
+                      flex: none;
+                      margin-top: 4px;
+                    "
+                  ></div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  font-size: 11px;
+                  font-weight: 700;
+                  color: var(--ink-soft);
+                  margin: 18px 2px 9px;
+                "
+              >
+                قبل
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 9px">
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border-radius: 12px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 18px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <path d="M5.8 11.3 2 22l10.7-3.79" />
+                      <path d="M4 3h.01" />
+                      <path d="M22 8h.01" />
+                      <path d="M15 2h.01" />
+                      <path d="M22 20h.01" />
+                      <path
+                        d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L12 10"
+                      />
+                      <path
+                        d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"
+                      />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">عشاء بيت خالد بكرة</div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      الجمعة ٩ المسا · أكّدوا ٦
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border-radius: 12px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 18px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">طلبك «كرسي قيمنق» انوافق</div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      ٨ مؤيدين · تحوّل لمخطط الشراء
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 13px;
+                    border-radius: 14px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border-radius: 12px;
+                      background: var(--chip);
+                      display: grid;
+                      place-items: center;
+                      font-size: 18px;
+                      flex: none;
+                    "
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="vertical-align: -0.14em; flex: none"
+                    >
+                      <rect x="2" y="10" width="12" height="12" rx="2" />
+                      <path
+                        d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"
+                      />
+                      <path d="M6 18h.01" />
+                      <path d="M10 14h.01" />
+                      <path d="M15 6h.01" />
+                      <path d="M18 9h.01" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 13px; font-weight: 600">سُحبت أسماء الكبار ليونيو</div>
+                    <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 2px">
+                      عبدالله · حسين · جاسم
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- ===== PROFILE ===== -->
+          <sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 18px 6px">
+              <div
+                onClick="{{ goHome }}"
+                style="
+                  font-size: 12.5px;
+                  color: var(--ink-soft);
+                  cursor: pointer;
+                  margin-bottom: 10px;
+                "
+              >
+                ‹ البيت
+              </div>
+
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  text-align: center;
+                  padding: 4px 0 18px;
+                "
+              >
+                <div
+                  style="
+                    width: 84px;
+                    height: 84px;
+                    border-radius: 50%;
+                    background: linear-gradient(150deg, var(--maroon), var(--maroon-2));
+                    border: 3px solid var(--gold-bright);
+                    display: grid;
+                    place-items: center;
+                    font-family: 'Aref Ruqaa', serif;
+                    font-size: 38px;
+                    color: var(--on-maroon);
+                  "
+                >
+                  خ
+                </div>
+                <div
+                  style="
+                    font-family: 'Aref Ruqaa', serif;
+                    font-size: 24px;
+                    color: var(--maroon);
+                    margin-top: 12px;
+                  "
+                >
+                  خالد
+                </div>
+                <div style="font-size: 12px; color: var(--ink-soft); margin-top: 3px">
+                  موظف · من ربع التأسيس ٢٠٢٢
+                </div>
+                <div
+                  style="
+                    font-size: 10.5px;
+                    font-weight: 700;
+                    color: var(--gold);
+                    background: var(--chip);
+                    padding: 5px 12px;
+                    border-radius: 20px;
+                    margin-top: 10px;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <rect x="2" y="10" width="12" height="12" rx="2" />
+                    <path
+                      d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"
+                    />
+                    <path d="M6 18h.01" />
+                    <path d="M10 14h.01" />
+                    <path d="M15 6h.01" />
+                    <path d="M18 9h.01" />
+                  </svg>
+                  كبير هالشهر
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 10px; margin-bottom: 16px">
+                <div
+                  style="
+                    flex: 1;
+                    text-align: center;
+                    border-radius: 14px;
+                    padding: 13px 6px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 19px;
+                      font-weight: 700;
+                      color: var(--maroon);
+                    "
+                  >
+                    ٤٨٠
+                  </div>
+                  <div style="font-size: 10.5px; color: var(--ink-soft); margin-top: 2px">
+                    د.ب دفعتها
+                  </div>
+                </div>
+                <div
+                  style="
+                    flex: 1;
+                    text-align: center;
+                    border-radius: 14px;
+                    padding: 13px 6px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 19px;
+                      font-weight: 700;
+                      color: var(--maroon);
+                    "
+                  >
+                    ١٢
+                  </div>
+                  <div style="font-size: 10.5px; color: var(--ink-soft); margin-top: 2px">
+                    جلسة حضرتها
+                  </div>
+                </div>
+                <div
+                  style="
+                    flex: 1;
+                    text-align: center;
+                    border-radius: 14px;
+                    padding: 13px 6px;
+                    background: var(--surface);
+                    border: 1px solid var(--line);
+                  "
+                >
+                  <div
+                    style="
+                      font-family: 'Reem Kufi', sans-serif;
+                      font-size: 19px;
+                      font-weight: 700;
+                      color: var(--maroon);
+                    "
+                  >
+                    ٣
+                  </div>
+                  <div style="font-size: 10.5px; color: var(--ink-soft); margin-top: 2px">
+                    طلبات سويتها
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  border-radius: 18px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  padding: 2px 16px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                    cursor: pointer;
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span style="font-size: 17px"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path
+                          d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                        /></svg></span
+                    ><span style="font-size: 13.5px; font-weight: 500">تعديل الملف الشخصي</span>
+                  </div>
+                  <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span style="font-size: 17px"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg></span
+                    ><span style="font-size: 13.5px; font-weight: 500">الوضع الليلي</span>
+                  </div>
+                  <div
+                    onClick="{{ toggleDark }}"
+                    style="width:48px;height:28px;border-radius:20px;background:{{ darkTrack }};display:flex;align-items:center;padding:3px;justify-content:{{ darkJustify }};cursor:pointer;transition:.2s;"
+                  >
+                    <div
+                      style="
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 50%;
+                        background: #fff;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+                      "
+                    ></div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                    cursor: pointer;
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span style="font-size: 17px"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></span
+                    ><span style="font-size: 13.5px; font-weight: 500">إعدادات الإشعارات</span>
+                  </div>
+                  <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 0;
+                    border-bottom: 1px dashed var(--line-2);
+                    cursor: pointer;
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span style="font-size: 17px"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span
+                    ><span style="font-size: 13.5px; font-weight: 500">أعضاء الديوانية</span>
+                  </div>
+                  <span style="font-size: 11.5px; color: var(--ink-soft)">١٠ ربع ‹</span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 14px 0;
+                    cursor: pointer;
+                  "
+                >
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span style="font-size: 17px"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="vertical-align: -0.14em; flex: none"
+                      >
+                        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg></span
+                    ><span style="font-size: 13.5px; font-weight: 500">المساعدة والدعم</span>
+                  </div>
+                  <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+                </div>
+              </div>
+
+              <div
+                onClick="{{ logout }}"
+                style="
+                  margin-top: 14px;
+                  border-radius: 16px;
+                  padding: 14px;
+                  text-align: center;
+                  background: rgba(168, 51, 31, 0.1);
+                  border: 1px solid rgba(168, 51, 31, 0.3);
+                  color: #c0492f;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  cursor: pointer;
+                "
+              >
+                تسجيل الخروج
+              </div>
+              <div
+                style="
+                  text-align: center;
+                  font-size: 11px;
+                  color: var(--ink-mute);
+                  margin-top: 12px;
+                "
+              >
+                الديوانية · الإصدار ١.٠
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <!-- ============ CREATE SHEET ============ -->
+        <sc-if value="{{ createOpen }}" hint-placeholder-val="{{ false }}">
+          <div
+            onClick="{{ closeCreate }}"
+            style="
+              position: absolute;
+              inset: 0;
+              background: rgba(20, 8, 6, 0.5);
+              z-index: 40;
+              animation: dqFade 0.2s ease;
+            "
+          ></div>
+          <div
+            style="
+              position: absolute;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              z-index: 41;
+              background: var(--bg);
+              border-radius: 26px 26px 0 0;
+              padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+              box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+              animation: dqSheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+            "
+          >
+            <div
+              style="
+                width: 42px;
+                height: 5px;
+                border-radius: 5px;
+                background: var(--line-2);
+                margin: 0 auto 16px;
+              "
+            ></div>
+            <div
+              style="
+                font-family: 'Aref Ruqaa', serif;
+                font-size: 20px;
+                color: var(--maroon);
+                margin-bottom: 14px;
+              "
+            >
+              شو تبي تسوي؟
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 11px">
+              <div
+                onClick="{{ createSpending }}"
+                style="
+                  border-radius: 16px;
+                  padding: 16px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  cursor: pointer;
+                "
+              >
+                <div style="font-size: 24px">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+                    <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
+                  </svg>
+                </div>
+                <div style="font-size: 14px; font-weight: 700; margin-top: 8px">سجّل مصروف</div>
+              </div>
+              <div
+                onClick="{{ createVote }}"
+                style="
+                  border-radius: 16px;
+                  padding: 16px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  cursor: pointer;
+                "
+              >
+                <div style="font-size: 24px">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="m9 12 2 2 4-4" />
+                    <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z" />
+                    <path d="M22 19H2" />
+                  </svg>
+                </div>
+                <div style="font-size: 14px; font-weight: 700; margin-top: 8px">سوّ تصويت</div>
+              </div>
+              <div
+                onClick="{{ createRequest }}"
+                style="
+                  border-radius: 16px;
+                  padding: 16px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  cursor: pointer;
+                "
+              >
+                <div style="font-size: 24px">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    <line x1="9" y1="10" x2="15" y2="10" />
+                    <line x1="12" y1="7" x2="12" y2="13" />
+                  </svg>
+                </div>
+                <div style="font-size: 14px; font-weight: 700; margin-top: 8px">اطلب شي</div>
+              </div>
+              <div
+                onClick="{{ createEvent }}"
+                style="
+                  border-radius: 16px;
+                  padding: 16px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                  cursor: pointer;
+                "
+              >
+                <div style="font-size: 24px">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M5.8 11.3 2 22l10.7-3.79" />
+                    <path d="M4 3h.01" />
+                    <path d="M22 8h.01" />
+                    <path d="M15 2h.01" />
+                    <path d="M22 20h.01" />
+                    <path
+                      d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L12 10"
+                    />
+                    <path
+                      d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"
+                    />
+                  </svg>
+                </div>
+                <div style="font-size: 14px; font-weight: 700; margin-top: 8px">سوّ مناسبة</div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- ============ LOCATION SHARE SHEET ============ -->
+        <sc-if value="{{ locationOpen }}" hint-placeholder-val="{{ false }}">
+          <div
+            onClick="{{ closeLocation }}"
+            style="
+              position: absolute;
+              inset: 0;
+              background: rgba(20, 8, 6, 0.5);
+              z-index: 40;
+              animation: dqFade 0.2s ease;
+            "
+          ></div>
+          <div
+            style="
+              position: absolute;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              z-index: 41;
+              background: var(--bg);
+              border-radius: 26px 26px 0 0;
+              padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+              box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+              animation: dqSheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+            "
+          >
+            <div
+              style="
+                width: 42px;
+                height: 5px;
+                border-radius: 5px;
+                background: var(--line-2);
+                margin: 0 auto 16px;
+              "
+            ></div>
+            <div
+              style="
+                font-family: 'Aref Ruqaa', serif;
+                font-size: 20px;
+                color: var(--maroon);
+                margin-bottom: 5px;
+              "
+            >
+              موقع الديوانية
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 12.5px;
+                color: var(--ink-soft);
+                margin-bottom: 16px;
+              "
+            >
+              <span style="font-size: 14px"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="1em"
+                  height="1em"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  style="vertical-align: -0.14em; flex: none"
+                >
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" />
+                  <circle cx="12" cy="10" r="3" /></svg></span
+              ><span>بيت الديوانية · الرفاع، البحرين</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=26.130,50.555"
+                target="_blank"
+                rel="noopener"
+                style="
+                  text-decoration: none;
+                  color: inherit;
+                  display: flex;
+                  align-items: center;
+                  gap: 13px;
+                  padding: 12px 14px;
+                  border-radius: 14px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                "
+              >
+                <div
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: #fff;
+                    border: 1px solid var(--line);
+                    color: #3a1812;
+                    display: grid;
+                    place-items: center;
+                    font-size: 20px;
+                    flex: none;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                    <line x1="9" y1="3" x2="9" y2="18" />
+                    <line x1="15" y1="6" x2="15" y2="21" />
+                  </svg>
+                </div>
+                <div style="flex: 1; font-size: 13.5px; font-weight: 700">خرائط Google</div>
+                <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+              </a>
+              <a
+                href="https://maps.apple.com/?ll=26.130,50.555&q=الديوانية"
+                target="_blank"
+                rel="noopener"
+                style="
+                  text-decoration: none;
+                  color: inherit;
+                  display: flex;
+                  align-items: center;
+                  gap: 13px;
+                  padding: 12px 14px;
+                  border-radius: 14px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                "
+              >
+                <div
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: linear-gradient(150deg, #5ec27a, #3b9ddd);
+                    color: #fff;
+                    display: grid;
+                    place-items: center;
+                    font-size: 20px;
+                    flex: none;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                  </svg>
+                </div>
+                <div style="flex: 1; font-size: 13.5px; font-weight: 700">خرائط Apple</div>
+                <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+              </a>
+              <a
+                href="https://waze.com/ul?ll=26.130,50.555&navigate=yes"
+                target="_blank"
+                rel="noopener"
+                style="
+                  text-decoration: none;
+                  color: inherit;
+                  display: flex;
+                  align-items: center;
+                  gap: 13px;
+                  padding: 12px 14px;
+                  border-radius: 14px;
+                  background: var(--surface);
+                  border: 1px solid var(--line);
+                "
+              >
+                <div
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: #33ccff;
+                    color: #fff;
+                    display: grid;
+                    place-items: center;
+                    font-size: 20px;
+                    flex: none;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                  </svg>
+                </div>
+                <div style="flex: 1; font-size: 13.5px; font-weight: 700">Waze</div>
+                <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+              </a>
+              <a
+                href="https://wa.me/?text=موقع الديوانية: https://www.google.com/maps/search/?api=1%26query=26.130,50.555"
+                target="_blank"
+                rel="noopener"
+                style="
+                  text-decoration: none;
+                  color: inherit;
+                  display: flex;
+                  align-items: center;
+                  gap: 13px;
+                  padding: 12px 14px;
+                  border-radius: 14px;
+                  background: rgba(37, 211, 102, 0.12);
+                  border: 1px solid rgba(37, 211, 102, 0.35);
+                "
+              >
+                <div
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: #25d366;
+                    color: #fff;
+                    display: grid;
+                    place-items: center;
+                    font-size: 20px;
+                    flex: none;
+                  "
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="vertical-align: -0.14em; flex: none"
+                  >
+                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                  </svg>
+                </div>
+                <div style="flex: 1">
+                  <div style="font-size: 13.5px; font-weight: 700">شارك على واتساب</div>
+                  <div style="font-size: 11px; color: var(--ink-soft); margin-top: 1px">
+                    أرسل الموقع للربع مباشرة
+                  </div>
+                </div>
+                <span style="color: var(--ink-mute); font-size: 15px">‹</span>
+              </a>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- ============ BOTTOM NAV ============ -->
+        <div
+          style="
+            flex: none;
+            height: 72px;
+            background: var(--nav-bg);
+            border-top: 1.5px solid var(--nav-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 14px calc(0px + env(safe-area-inset-bottom));
+            position: relative;
+            z-index: 30;
+          "
+        >
+          <div
+            onClick="{{ goHome }}"
+            style="text-align:center;cursor:pointer;color:{{ navHome }};display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;"
+          >
+            <div style="font-size: 22px; line-height: 0">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="1em"
+                height="1em"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+            </div>
+            <div style="font-size: 10px; font-weight: 700">البيت</div>
+          </div>
+          <div
+            onClick="{{ goPayments }}"
+            style="text-align:center;cursor:pointer;color:{{ navPay }};display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;"
+          >
+            <div style="font-size: 22px; line-height: 0">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="1em"
+                height="1em"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+                <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
+              </svg>
+            </div>
+            <div style="font-size: 10px; font-weight: 700">الدفعات</div>
+          </div>
+          <div
+            onClick="{{ openCreate }}"
+            style="
+              width: 54px;
+              height: 54px;
+              border-radius: 50%;
+              background: var(--maroon);
+              display: grid;
+              place-items: center;
+              margin-top: -26px;
+              cursor: pointer;
+              box-shadow: 0 8px 20px var(--shadow);
+              border: 3px solid var(--bg);
+            "
+          >
+            <span style="position: relative; width: 22px; height: 22px"
+              ><span
+                style="
+                  position: absolute;
+                  left: 10px;
+                  top: 0;
+                  width: 2.6px;
+                  height: 22px;
+                  background: var(--gold-bright);
+                "
+              ></span
+              ><span
+                style="
+                  position: absolute;
+                  top: 10px;
+                  left: 0;
+                  height: 2.6px;
+                  width: 22px;
+                  background: var(--gold-bright);
+                "
+              ></span
+            ></span>
+          </div>
+          <div
+            onClick="{{ goMore }}"
+            style="text-align:center;cursor:pointer;color:{{ navMore }};display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;"
+          >
+            <div style="font-size: 22px; line-height: 0">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="1em"
+                height="1em"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </div>
+            <div style="font-size: 10px; font-weight: 700">المزيد</div>
+          </div>
+          <div
+            onClick="{{ goProfile }}"
+            style="text-align:center;cursor:pointer;color:{{ navProfile }};display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;"
+          >
+            <div style="font-size: 22px; line-height: 0">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="1em"
+                height="1em"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <div style="font-size: 10px; font-weight: 700">الملف</div>
+          </div>
+        </div>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+      class Component extends DCLogic {
+        state = { screen: 'home', dark: false, createOpen: false, locationOpen: false };
+
+        go(s) { this.setState({ screen: s, createOpen: false }); }
+
+        renderVals() {
+          const s = this.state.screen;
+          const dark = this.state.dark;
+          const active = 'var(--accent)';
+          const muted = 'var(--nav-muted)';
+          return {
+            theme: dark ? 'dark' : 'light',
+            darkTrack: dark ? 'var(--gold)' : 'var(--line-2)',
+            darkJustify: dark ? 'flex-end' : 'flex-start',
+            isHome: s === 'home',
+            isPayments: s === 'payments',
+            isSpending: s === 'spending' || s === 'planned' || s === 'budget',
+            isEvents: s === 'events',
+            isVotes: s === 'votes',
+            isRequests: s === 'requests',
+            isMore: s === 'more' || s === 'rotation',
+            isNotifications: s === 'notifications',
+            isProfile: s === 'profile',
+            createOpen: this.state.createOpen,
+            locationOpen: this.state.locationOpen,
+            navHome: s === 'home' ? active : muted,
+            navPay: s === 'payments' ? active : muted,
+            navMore: ['more','rotation','votes','spending','planned','budget','events','requests','notifications'].includes(s) ? active : muted,
+            navProfile: s === 'profile' ? active : muted,
+            toggleDark: () => this.setState(p => ({ dark: !p.dark })),
+            goHome: () => this.go('home'),
+            goPayments: () => this.go('payments'),
+            goSpending: () => this.go('spending'),
+            goPlanned: () => this.go('planned'),
+            goBudget: () => this.go('budget'),
+            goEvents: () => this.go('events'),
+            goVotes: () => this.go('votes'),
+            goRequests: () => this.go('requests'),
+            goMore: () => this.go('more'),
+            goRotation: () => this.go('more'),
+            goReminders: () => this.go('notifications'),
+            goNotifications: () => this.go('notifications'),
+            goProfile: () => this.go('profile'),
+            logout: () => this.go('home'),
+            openCreate: () => this.setState({ createOpen: true }),
+            closeCreate: () => this.setState({ createOpen: false }),
+            openLocation: () => this.setState({ locationOpen: true, createOpen: false }),
+            closeLocation: () => this.setState({ locationOpen: false }),
+            createSpending: () => this.go('spending'),
+            createVote: () => this.go('votes'),
+            createRequest: () => this.go('requests'),
+            createEvent: () => this.go('events'),
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

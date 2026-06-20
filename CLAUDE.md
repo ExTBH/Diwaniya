@@ -19,11 +19,12 @@ This file is the contract for how this codebase is built. Follow it exactly.
 - **Package manager:** **pnpm only.**
 
 ### Hard platform constraints (do not violate)
+
 - **GitHub Pages is static-only.** There is **no runtime server**. Never write or rely on
   TanStack server functions, SSR-at-runtime, or API routes. Everything is build-time prerender
-  + client hydration.
+  plus client-side hydration.
 - **All DB operations run client-side** against Supabase. **RLS is the entire security
-  boundary** — see the Security section. The one exception is push *dispatch* (needs the VAPID
+  boundary** — see the Security section. The one exception is push _dispatch_ (needs the VAPID
   private key), which lives in the `send-push` Edge Function only.
 - **Mobile-only.** Design and test for phone viewports. No desktop layouts.
 
@@ -34,13 +35,13 @@ This file is the contract for how this codebase is built. Follow it exactly.
 Before acting in these areas, **invoke the matching skill first** — it carries the rules and
 patterns that override default behavior:
 
-| When you are… | Use skill |
-|---|---|
-| Doing **anything** with Supabase (auth, client, edge functions, storage, config) | **`supabase`** |
-| Doing **any DB work** (schema, migrations, RLS, queries, indexes, SQL) | **`supabase-postgres-best-practices`** |
-| Doing **any planning, new feature, or implementation design** | **`improve-codebase-architecture`** |
-| Touching **anything that affects the PWA** (service worker, manifest, offline, install, push) | **`pwa-development`** |
-| Writing **Solid** components, stores, reactivity, or router code | **`solidjs`** |
+| When you are…                                                                                 | Use skill                              |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Doing **anything** with Supabase (auth, client, edge functions, storage, config)              | **`supabase`**                         |
+| Doing **any DB work** (schema, migrations, RLS, queries, indexes, SQL)                        | **`supabase-postgres-best-practices`** |
+| Doing **any planning, new feature, or implementation design**                                 | **`improve-codebase-architecture`**    |
+| Touching **anything that affects the PWA** (service worker, manifest, offline, install, push) | **`pwa-development`**                  |
+| Writing **Solid** components, stores, reactivity, or router code                              | **`solidjs`**                          |
 
 These are mandatory, not optional. DB work typically uses **both** `supabase` and
 `supabase-postgres-best-practices`. When a task spans areas (e.g. a feature that adds tables +
@@ -50,17 +51,17 @@ UI + offline), load each relevant skill.
 
 ## Commands (pnpm only — never hand-edit `package.json`)
 
-| Task | Command |
-|---|---|
-| Install | `pnpm install` |
-| Add dep | `pnpm add <pkg>` / `pnpm add -D <pkg>` |
-| Dev server | `pnpm dev` |
-| Build | `pnpm build` |
-| Lint | `pnpm lint` |
-| Format | `pnpm format` |
-| Typecheck | `pnpm typecheck` |
-| Supabase local | `pnpm db:start` (`supabase start`) |
-| New migration | `supabase migration new <name>` |
+| Task                | Command                                |
+| ------------------- | -------------------------------------- |
+| Install             | `pnpm install`                         |
+| Add dep             | `pnpm add <pkg>` / `pnpm add -D <pkg>` |
+| Dev server          | `pnpm dev`                             |
+| Build               | `pnpm build`                           |
+| Lint                | `pnpm lint`                            |
+| Format              | `pnpm format`                          |
+| Typecheck           | `pnpm typecheck`                       |
+| Supabase local      | `pnpm db:start` (`supabase start`)     |
+| New migration       | `supabase migration new <name>`        |
 | Regenerate DB types | `pnpm db:types` (`supabase gen types`) |
 
 Always add dependencies via `pnpm add`. Never manually edit dependency versions.
@@ -75,7 +76,7 @@ diwaniya/
 ├── public/
 │   ├── CNAME                        # diwaniya.extbh.dev
 │   ├── icons/  apple-splash/        # PWA icons (maskable) + iOS standalone splash
-├── design-system.json               # ⭐ SOURCE OF TRUTH for all UI/UX (see below)
+├── design/design-system.json        # ⭐ SOURCE OF TRUTH for all UI/UX (see below)
 ├── src/
 │   ├── routes/                      # @tanstack/solid-router file-based routes
 │   ├── features/<feature>/          # diwaniya, payments, spending, votes, events,
@@ -101,22 +102,23 @@ diwaniya/
 
 ---
 
-## ⭐ Design system governance (`design-system.json`)
+## ⭐ Design system governance (`design/design-system.json`)
 
-**`design-system.json` is the single source of truth for all UI/UX.** It defines themes
+**`design/design-system.json` is the single source of truth for all UI/UX.** It defines themes
 (light/dark), colors, semantic tokens, gradients, typography, spacing, radii, elevation,
 Sadu motifs, iconography, component specs, navigation, domain model, and voice/tone.
 
 Rules:
-1. **Every UI change MUST conform to `design-system.json`.** Never introduce ad-hoc colors,
+
+1. **Every UI change MUST conform to `design/design-system.json`.** Never introduce ad-hoc colors,
    spacing, radii, fonts, or component styles. Use only the tokens/specs defined there
    (exposed as Tailwind v4 `@theme` tokens / CSS custom properties — `--bg`, `--maroon`,
    `--gold`, etc.).
 2. **When the user asks to change how something looks or behaves**, do **not** silently edit
-   the code. First **ask the user to update `design-system.json`** (or propose the exact diff
+   the code. First **ask the user to update `design/design-system.json`** (or propose the exact diff
    to it and get confirmation), **then update the related code** to match the new spec. The
    design system changes first; code follows.
-3. Tailwind `@theme` tokens are **derived from** `design-system.json` — keep them in sync. If a
+3. Tailwind `@theme` tokens are **derived from** `design/design-system.json` — keep them in sync. If a
    token isn't in the design system, it doesn't exist.
 4. **Icons:** Lucide only, line/outline, `currentColor`, sized at `1em`. **No emoji in UI
    chrome** — emoji are allowed only inside user-authored content and sparingly in copy.
@@ -170,6 +172,56 @@ Rule: **No raw optional Web API outside a `capabilities` guard.**
 
 ---
 
+## Bundle optimization (async imports + tree-shaking)
+
+The app must ship the smallest possible bundle — it's a mobile PWA on cellular.
+
+- **Tree-shaking is enabled** (Vite/Rollup, `"sideEffects": false` in `package.json` except for
+  CSS and the service worker). Author all modules side-effect-free so dead code is dropped.
+- **Async / dynamic imports for code-splitting.** Routes are **lazily loaded** via the router's
+  lazy route APIs. Anything heavy or rarely-used (charts, the create bottom-sheet flows, QR,
+  export, edge-only logic) is `import()`-ed on demand, **never** in the initial chunk.
+- **Per-feature splitting:** each `src/features/<feature>` should resolve to its own async chunk
+  so the home screen doesn't pull in votes/events/rotation code.
+- **Named imports only** from libraries that support it (e.g. `import { X } from 'lucide-solid'`)
+  — never namespace/`import * as` from large libs, it defeats tree-shaking.
+- Keep an eye on the bundle: prefer the smallest dependency that does the job; question anything
+  that lands in the initial chunk.
+
+---
+
+## Schema validation — Zod, tied 1:1 to Supabase
+
+**Zod is the single validation layer for all data crossing a boundary** (DB reads/writes, forms,
+edge-function payloads, push payloads).
+
+- **Every table has a Zod schema kept 1:1 with its Postgres shape** in the owning feature's
+  `schema.ts`. The generated `types.gen.ts` is the type-level mirror; the Zod schema is the
+  runtime mirror — they must agree. When the DB schema changes: migration → `pnpm db:types` →
+  update the matching Zod schema in the same change.
+- **Validate on the way in and on the way out.** Parse Supabase query results with the Zod
+  schema before they enter app state (the client is untrusted of its own cache/network too), and
+  parse all form/user input before any insert/update.
+- Derive TS types from Zod (`z.infer`) for app-level models; reserve `types.gen.ts` for the raw
+  DB row shapes the client library returns.
+- Insert/update payloads use **dedicated input schemas** (omit DB-managed columns like `id`,
+  `created_at`, and anything the RLS policy derives from `auth.uid()`).
+
+---
+
+## Supabase is managed entirely in code
+
+No click-ops. The Supabase project is reproducible from this repo alone.
+
+- **All schema, RLS policies, functions, triggers, roles, and config** live as versioned SQL
+  **migrations** under `supabase/migrations/` and in `supabase/config.toml` — **never** created
+  or edited through the Supabase dashboard.
+- Edge Functions live in `supabase/functions/` and deploy from the repo.
+- Local dev (`supabase start`) runs the exact same migrations as production; if it's not in a
+  migration, it doesn't exist. Changes flow code → `db push`, never the reverse.
+
+---
+
 ## Security — RLS is the whole boundary
 
 The Supabase anon key is public by design; client code is fully untrusted. Therefore:
@@ -200,7 +252,7 @@ The Supabase anon key is public by design; client code is fully untrusted. There
 
 ---
 
-## Domain quick reference (see `design-system.json` → `domain`)
+## Domain quick reference (see `design/design-system.json` → `domain`)
 
 - **صندوق الشهر (fund):** monthly shared pot with a target + progress.
 - **القسط (split):** fixed equal share per member (base 60 BHD).
