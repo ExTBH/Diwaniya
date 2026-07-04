@@ -18,6 +18,7 @@
 create or replace function public.auto_enable_rls()
 returns event_trigger
 language plpgsql
+set search_path = ''
 as $$
 declare
   obj record;

@@ -44,3 +44,41 @@ export async function updateOwnProfile(id: string, patch: ProfileUpdate): Promis
   if (error) throw error;
   return profileSchema.parse(data);
 }
+
+/**
+ * Update another member's editable profile fields (القايد only). RLS's
+ * `profiles_update_admin` policy is the real guard — it lets an admin write
+ * display_name/phone/avatar_url on any profile, but NOT is_employed (that goes
+ * through the `set_member_employed` RPC). Returns the updated profiles row.
+ */
+export async function adminUpdateMember(
+  id: string,
+  patch: { display_name?: string; phone?: string | null; avatar_url?: string | null },
+): Promise<Profile> {
+  const input = profileUpdateSchema.parse(patch);
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(input)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return profileSchema.parse(data);
+}
+
+/**
+ * Flip a member's employment flag (موظف). Admin-only: the `set_member_employed`
+ * RPC is SECURITY DEFINER and raises for non-admins server-side — RLS/the function
+ * is the real guard, this is just the client call. Returns the updated profiles row.
+ */
+export async function setMemberEmployed(memberId: string, employed: boolean): Promise<Profile> {
+  const { data, error } = await supabase.rpc('set_member_employed', {
+    target: memberId,
+    employed,
+  });
+
+  if (error) throw error;
+  return profileSchema.parse(data);
+}

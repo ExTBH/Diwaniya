@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700;800&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;}
+  @keyframes tIn{from{opacity:0;transform:translateY(-22px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+  @keyframes tBar{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+  @keyframes tPop{0%{transform:scale(.4);opacity:0;}60%{transform:scale(1.12);}100%{transform:scale(1);opacity:1;}}
+  :root{
+    --bg:#f4e9d5; --surface:#fbf3e3; --ink:#3a1812; --ink-soft:#9a5a2e; --ink-mute:#b08a6a;
+    --maroon:#6e1f2a; --gold:#b07a2a; --gold-bright:#d99a3c; --teal:#2e5e55; --terra:#a8331f;
+    --line:rgba(110,31,42,.13); --line-2:rgba(110,31,42,.22); --chip:rgba(176,122,42,.15);
+    --toast-shadow:rgba(110,31,42,.16); --dot:rgba(110,31,42,.06);
+  }
+  [data-theme="dark"]{
+    --bg:#1a0d0a; --surface:#271511; --ink:#f3e7d0; --ink-soft:#c4a06f; --ink-mute:#9c7b56;
+    --maroon:#7a2330; --gold:#cba15a; --gold-bright:#e7c873; --teal:#3a7468; --terra:#c0492f;
+    --line:rgba(203,161,90,.16); --line-2:rgba(203,161,90,.26); --chip:rgba(203,161,90,.13);
+    --toast-shadow:rgba(0,0,0,.5); --dot:rgba(203,161,90,.08);
+  }
+</style>
+</helmet>
+
+<div data-theme="{{ theme }}" style="width:100%;min-height:100dvh;background:var(--bg);font-family:Tajawal,sans-serif;direction:rtl;color:var(--ink);position:relative;overflow:hidden;display:flex;flex-direction:column;">
+
+  <!-- status bar -->
+  <div style="height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;font-weight:700;color:var(--ink-soft);">
+    <span>١١:٤٢</span><span style="font-size:11px;letter-spacing:1px;">▮▮▮ ◗</span>
+  </div>
+  <div style="flex:none;height:11px;background:repeating-linear-gradient(90deg,#6e1f2a 0 9px,#a8331f 9px 18px,#b07a2a 18px 22px,#2e5e55 22px 26px);"></div>
+  <div style="flex:none;height:7px;background:repeating-linear-gradient(45deg,#6e1f2a 0 6px,transparent 6px 12px);"></div>
+
+  <!-- ===== TOAST LAYER (live, top-anchored) ===== -->
+  <div style="position:absolute;top:64px;left:0;right:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;pointer-events:none;">
+    <sc-for list="{{ liveToasts }}" as="t" hint-placeholder-count="0">
+      <div style="position:relative;width:100%;max-width:360px;pointer-events:auto;background-color:var(--surface);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:14px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px var(--toast-shadow);overflow:hidden;animation:tIn .42s cubic-bezier(.2,.9,.3,1.3) both;">
+        <div style="position:absolute;top:0;bottom:0;right:0;width:9px;background:repeating-linear-gradient(0deg,{{ t.accent }} 0 6px,transparent 6px 11px),{{ t.tint }};"></div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 22px 14px 13px;">
+          <div style="width:36px;height:36px;border-radius:11px;background:{{ t.tint }};color:{{ t.accent }};display:grid;place-items:center;font-size:19px;line-height:0;flex:none;animation:tPop .5s ease both;animation-delay:.12s;">{{ t.icon }}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:14px;font-weight:700;color:var(--ink);">{{ t.title }}</div>
+            <div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.6;">{{ t.msg }}</div>
+          </div>
+          <div onClick="{{ t.dismiss }}" style="width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--ink-mute);font-size:15px;line-height:0;cursor:pointer;flex:none;">{{ closeIcon }}</div>
+        </div>
+        <div style="height:3px;background:{{ t.tint }};"><div style="height:100%;background:{{ t.accent }};transform-origin:right;animation:tBar 3.2s linear both;"></div></div>
+      </div>
+    </sc-for>
+  </div>
+
+  <!-- ===== DEMO BODY ===== -->
+  <div style="flex:1;padding:26px 20px 40px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+      <div style="font-family:'Aref Ruqaa',serif;font-size:26px;font-weight:700;color:var(--maroon);">التنبيهات</div>
+      <div onClick="{{ toggleDark }}" style="width:40px;height:40px;border-radius:13px;background:var(--surface);border:1px solid var(--line-2);display:grid;place-items:center;font-size:18px;line-height:0;color:var(--ink);cursor:pointer;">{{ themeIcon }}</div>
+    </div>
+    <div style="font-size:13px;color:var(--ink-soft);margin-bottom:26px;line-height:1.8;">رسائل قصيرة تطلع من فوق، تختفي بنفسها بعد ٣ ثواني. دزّ الأزرار وشوفها حيّة.</div>
+
+    <!-- triggers -->
+    <div style="display:flex;flex-direction:column;gap:11px;margin-bottom:30px;">
+      <div onClick="{{ fireSuccess }}" style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px 16px;cursor:pointer;">
+        <div style="width:38px;height:38px;border-radius:11px;background:rgba(46,158,94,.14);color:#1f8a4d;display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ okIcon }}</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;">نجاح</div><div style="font-size:12px;color:var(--ink-soft);margin-top:1px;">دفعة، تأكيد حضور، تصويت انحفظ</div></div>
+        <span style="font-size:18px;color:var(--ink-mute);line-height:0;">{{ playIcon }}</span>
+      </div>
+      <div onClick="{{ fireError }}" style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px 16px;cursor:pointer;">
+        <div style="width:38px;height:38px;border-radius:11px;background:rgba(168,51,31,.13);color:var(--terra);display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ errIcon }}</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;">خطأ</div><div style="font-size:12px;color:var(--ink-soft);margin-top:1px;">فشل الدفع، نقص رصيد، مشكلة اتصال</div></div>
+        <span style="font-size:18px;color:var(--ink-mute);line-height:0;">{{ playIcon }}</span>
+      </div>
+      <div onClick="{{ fireInfo }}" style="display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px 16px;cursor:pointer;">
+        <div style="width:38px;height:38px;border-radius:11px;background:var(--chip);color:var(--gold);display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ infoIcon }}</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;">معلومة</div><div style="font-size:12px;color:var(--ink-soft);margin-top:1px;">تذكير، سحب الكبار، مناسبة جاية</div></div>
+        <span style="font-size:18px;color:var(--ink-mute);line-height:0;">{{ playIcon }}</span>
+      </div>
+    </div>
+
+    <!-- static reference specimens -->
+    <div style="font-size:12px;font-weight:600;color:var(--ink-soft);margin:0 4px 11px;">نماذج ثابتة</div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+
+      <div style="position:relative;background-color:var(--surface);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:14px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px var(--toast-shadow);overflow:hidden;">
+        <div style="position:absolute;top:0;bottom:0;right:0;width:9px;background:repeating-linear-gradient(0deg,#1f8a4d 0 6px,transparent 6px 11px),rgba(46,158,94,.14);"></div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 22px 14px 13px;">
+          <div style="width:36px;height:36px;border-radius:11px;background:rgba(46,158,94,.14);color:#1f8a4d;display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ okIcon }}</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">تم الدفع 🎉</div><div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.6;">نصيبك لشهر يونيو وصل الصندوق · ٦٠ د.ب</div></div>
+          <div style="width:26px;height:26px;display:grid;place-items:center;color:var(--ink-mute);font-size:15px;line-height:0;">{{ closeIcon }}</div>
+        </div>
+        <div style="height:3px;background:rgba(46,158,94,.14);"><div style="height:100%;width:62%;background:#1f8a4d;"></div></div>
+      </div>
+
+      <div style="position:relative;background-color:var(--surface);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:14px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px var(--toast-shadow);overflow:hidden;">
+        <div style="position:absolute;top:0;bottom:0;right:0;width:9px;background:repeating-linear-gradient(0deg,var(--terra) 0 6px,transparent 6px 11px),rgba(168,51,31,.13);"></div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 22px 14px 13px;">
+          <div style="width:36px;height:36px;border-radius:11px;background:rgba(168,51,31,.13);color:var(--terra);display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ errIcon }}</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">ما زبط الدفع</div><div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.6;">تأكد من البطاقة وحاول مرة ثانية</div></div>
+          <div style="width:26px;height:26px;display:grid;place-items:center;color:var(--ink-mute);font-size:15px;line-height:0;">{{ closeIcon }}</div>
+        </div>
+        <div style="height:3px;background:rgba(168,51,31,.13);"><div style="height:100%;width:40%;background:var(--terra);"></div></div>
+      </div>
+
+      <div style="position:relative;background-color:var(--surface);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:14px 14px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px var(--toast-shadow);overflow:hidden;">
+        <div style="position:absolute;top:0;bottom:0;right:0;width:9px;background:repeating-linear-gradient(0deg,var(--gold) 0 6px,transparent 6px 11px),var(--chip);"></div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 22px 14px 13px;">
+          <div style="width:36px;height:36px;border-radius:11px;background:var(--chip);color:var(--gold);display:grid;place-items:center;font-size:19px;line-height:0;flex:none;">{{ infoIcon }}</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">سُحبت أسماء الكبار</div><div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.6;">عبدالله · حسين · جاسم لشهر يوليو 🎲</div></div>
+          <div style="width:26px;height:26px;display:grid;place-items:center;color:var(--ink-mute);font-size:15px;line-height:0;">{{ closeIcon }}</div>
+        </div>
+        <div style="height:3px;background:var(--chip);"><div style="height:100%;width:80%;background:var(--gold);"></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  state = { dark: false, toasts: [] };
+  _id = 0;
+
+  svg(p, sw) {
+    return React.createElement('svg', {
+      xmlns:'http://www.w3.org/2000/svg', width:'1em', height:'1em', viewBox:'0 0 24 24',
+      fill:'none', stroke:'currentColor', strokeWidth:sw||2, strokeLinecap:'round', strokeLinejoin:'round',
+      dangerouslySetInnerHTML:{ __html:p },
+    });
+  }
+
+  fire(kind) {
+    const id = ++this._id;
+    const presets = {
+      success: { title:'تم الدفع 🎉', msg:'نصيبك لشهر يونيو وصل الصندوق · ٦٠ د.ب' },
+      error:   { title:'ما زبط الدفع', msg:'تأكد من البطاقة وحاول مرة ثانية' },
+      info:    { title:'تذكير من الديوانية', msg:'باقي يومين على تصويت «وين نطلع الخميس؟»' },
+    };
+    const t = { id, kind, ...presets[kind] };
+    this.setState(s => ({ toasts: [t, ...s.toasts].slice(0, 3) }));
+    setTimeout(() => this.dismiss(id), 3200);
+  }
+  dismiss(id) { this.setState(s => ({ toasts: s.toasts.filter(t => t.id !== id) })); }
+
+  renderVals() {
+    const okP = '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>';
+    const errP = '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+    const infoP = '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>';
+    const closeP = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+    const playP = '<polyline points="15 18 9 12 15 6"/>';
+    const meta = {
+      success: { icon: this.svg(okP), accent: '#1f8a4d', tint: 'rgba(46,158,94,.14)' },
+      error:   { icon: this.svg(errP), accent: 'var(--terra)', tint: 'rgba(168,51,31,.13)' },
+      info:    { icon: this.svg(infoP), accent: 'var(--gold)', tint: 'var(--chip)' },
+    };
+    const dark = this.state.dark;
+    return {
+      theme: dark ? 'dark' : 'light',
+      themeIcon: this.svg(dark ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>' : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+      okIcon: this.svg(okP), errIcon: this.svg(errP), infoIcon: this.svg(infoP),
+      closeIcon: this.svg(closeP, 2.2), playIcon: this.svg(playP),
+      liveToasts: this.state.toasts.map(t => ({
+        ...t, ...meta[t.kind],
+        dismiss: () => this.dismiss(t.id),
+      })),
+      toggleDark: () => this.setState(s => ({ dark: !s.dark })),
+      fireSuccess: () => this.fire('success'),
+      fireError: () => this.fire('error'),
+      fireInfo: () => this.fire('info'),
+    };
+  }
+}
+</script>
+</body>
+</html>

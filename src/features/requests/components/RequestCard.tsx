@@ -1,0 +1,176 @@
+/**
+ * RequestCard — a single request (طلب) in the list. Shows the proposer, reason,
+ * estimated cost, approval progress ("X من Y موافقات" + a ProgressBar) and a
+ * status badge. The "وافق" control casts/withdraws the current user's approval
+ * OPTIMISTICALLY (bump count + toggle myApproval locally) then calls the query
+ * and asks the host to refetch — the server may promote the request to
+ * 'approved' on the threshold-th approval, which the refetch reflects.
+ *
+ * Admins (القايد) get a "رفض" control on open requests. All numbers route
+ * through lib/format; the approve control keeps a >=44px hit target.
+ */
+import { Check, ThumbsUp, X } from 'lucide-solid';
+import type { Component } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
+import { Badge, Button, Card, ProgressBar } from '~/components/ui';
+import { MemberAvatar } from '~/features/members/components/MemberAvatar';
+import { useAuth } from '~/lib/auth';
+import { formatBHD, toArabicDigits } from '~/lib/format';
+import { approveRequest, rejectRequest, withdrawApproval } from '../queries';
+import type { RequestWithMeta } from '../schema';
+
+export interface RequestCardProps {
+  request: RequestWithMeta;
+  threshold: number;
+  /** Re-fetch the requests list after a mutation settles. */
+  onChanged: () => void | Promise<void>;
+}
+
+/** First grapheme of a display name, for the avatar fallback. */
+function initial(name: string): string {
+  return [...name][0] ?? '؟';
+}
+
+export const RequestCard: Component<RequestCardProps> = (props) => {
+  const auth = useAuth();
+  const [busy, setBusy] = createSignal(false);
+
+  // Optimistic overrides: null means "use the server value from props".
+  const [optimisticMine, setOptimisticMine] = createSignal<boolean | null>(null);
+  const [optimisticDelta, setOptimisticDelta] = createSignal(0);
+
+  const status = (): RequestWithMeta['status'] => props.request.status;
+  const isOpen = (): boolean => status() === 'open';
+
+  const mine = (): boolean => optimisticMine() ?? props.request.myApproval;
+  const count = (): number => Math.max(0, props.request.approvalCount + optimisticDelta());
+
+  /** Toggle this user's approval, optimistically, then call the query + refetch. */
+  async function toggleApproval(): Promise<void> {
+    if (busy() || !isOpen()) return;
+    const currentlyMine = mine();
+    setBusy(true);
+    // Optimistic flip: bump/drop the count and toggle myApproval locally.
+    setOptimisticMine(!currentlyMine);
+    setOptimisticDelta((d) => d + (currentlyMine ? -1 : 1));
+    try {
+      if (currentlyMine) {
+        const memberId = auth.user()?.id;
+        if (memberId) await withdrawApproval(props.request.id, memberId);
+      } else {
+        await approveRequest(props.request.id);
+      }
+      // Refetch reflects the server's authoritative count + any promotion.
+      await props.onChanged();
+    } catch {
+      // Roll back the optimistic flip on failure.
+      setOptimisticMine(currentlyMine);
+      setOptimisticDelta((d) => d + (currentlyMine ? 1 : -1));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Admin-only: reject the request, then refetch. */
+  async function reject(): Promise<void> {
+    if (busy()) return;
+    setBusy(true);
+    try {
+      await rejectRequest(props.request.id);
+      await props.onChanged();
+    } catch {
+      // Leave the row as-is; a retry is a tap away.
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card class="flex flex-col gap-3">
+      {/* Header: proposer + status badge */}
+      <div class="flex items-center gap-3">
+        <MemberAvatar
+          memberId={props.request.proposer_id}
+          name={props.request.proposer.display_name}
+          size="list"
+          initials={initial(props.request.proposer.display_name)}
+          src={props.request.proposer.avatar_url ?? undefined}
+          alt={props.request.proposer.display_name}
+        />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="text-ink truncate text-[14px] font-bold">{props.request.title}</span>
+          <span class="text-ink-soft truncate text-[11px] font-medium">
+            {props.request.proposer.display_name}
+          </span>
+        </div>
+        <Show when={status() === 'approved'}>
+          <Badge variant="success">موافَق ✓</Badge>
+        </Show>
+        <Show when={status() === 'rejected'}>
+          <Badge variant="danger">مرفوض</Badge>
+        </Show>
+        <Show when={isOpen()}>
+          <Badge variant="warning">مفتوح</Badge>
+        </Show>
+      </div>
+
+      {/* Reason */}
+      <Show when={props.request.reason}>
+        {(reason) => <p class="text-ink-soft text-[12.5px] leading-relaxed">{reason()}</p>}
+      </Show>
+
+      {/* Cost */}
+      <div class="flex items-center justify-between">
+        <span class="text-ink-soft text-[11px] font-bold">التكلفة التقريبية</span>
+        <span class="num text-maroon text-[15px] font-bold">
+          {formatBHD(props.request.est_cost)}
+        </span>
+      </div>
+
+      {/* Approval progress */}
+      <div class="flex flex-col gap-1.5">
+        <span class="text-ink-soft text-[11px] font-bold">
+          {toArabicDigits(count())} من {toArabicDigits(props.threshold)} موافقات
+        </span>
+        <ProgressBar value={count()} max={props.threshold} label="عدد الموافقات" />
+      </div>
+
+      {/* Promoted hint */}
+      <Show when={status() === 'approved'}>
+        <p class="text-[12px] font-bold" style={{ color: '#1f7a4d' }}>
+          صار مخطط شراء ✓
+        </p>
+      </Show>
+
+      {/* Controls */}
+      <Show when={isOpen()}>
+        <div class="flex items-center gap-2">
+          {/* Approve / withdraw (▲) */}
+          <Button
+            variant={mine() ? 'secondary' : 'primary'}
+            leadingIcon={mine() ? Check : ThumbsUp}
+            disabled={busy()}
+            onClick={() => void toggleApproval()}
+            class="flex-1"
+          >
+            <Show when={mine()} fallback="وافق">
+              وافقت
+            </Show>
+          </Button>
+
+          {/* Admin reject */}
+          <Show when={auth.isAdmin()}>
+            <Button
+              variant="secondary"
+              leadingIcon={X}
+              disabled={busy()}
+              onClick={() => void reject()}
+            >
+              رفض
+            </Button>
+          </Show>
+        </div>
+      </Show>
+    </Card>
+  );
+};

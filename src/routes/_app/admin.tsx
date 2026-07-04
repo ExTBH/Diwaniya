@@ -1,0 +1,87 @@
+/**
+ * القايد (admin) — the admin-only section (FEATURES.md §10). Guarded in
+ * `beforeLoad` by requireAdmin() (redirects non-admins to home before the route
+ * ever renders). Sections, each a Card: دوران الكبار (draw), الإعدادات (split &
+ * fund settings), تفاصيل الدفع (benefit details), الشهر (month management), and
+ * الدعوات (invite a member).
+ *
+ * Data: the group config (fetchDiwaniya) and the open month (fetchCurrentFundMonth)
+ * are loaded as resources here and threaded into the section components; the
+ * rotation and month-management sections own their own resources internally. Every
+ * resource-reading region is wrapped in <Suspense> (skeleton) + <ErrorBoundary>
+ * (retry). All amounts/numbers render through lib/format.
+ */
+import { createFileRoute } from '@tanstack/solid-router';
+import { ShieldCheck } from 'lucide-solid';
+import { ErrorBoundary, Show, Suspense, createResource } from 'solid-js';
+import { Badge, SaduBand, SkeletonCard } from '~/components/ui';
+import { BenefitSection } from '~/features/admin/components/BenefitSection';
+import { InviteSection } from '~/features/admin/components/InviteSection';
+import { MonthSection } from '~/features/admin/components/MonthSection';
+import { RotationAdminSection } from '~/features/admin/components/RotationAdminSection';
+import { SectionRetry } from '~/features/admin/components/SectionRetry';
+import { SettingsSection } from '~/features/admin/components/SettingsSection';
+import { fetchCurrentFundMonth, fetchDiwaniya } from '~/features/fund/queries';
+import { requireAdmin } from '~/lib/auth';
+
+export const Route = createFileRoute('/_app/admin')({
+  beforeLoad: async () => {
+    await requireAdmin();
+  },
+  component: AdminScreen,
+});
+
+function AdminScreen() {
+  // The singleton config drives the settings, benefit, rotation and month
+  // sections. The open month drives the rotation draw.
+  const [config, { refetch: refetchConfig }] = createResource(fetchDiwaniya);
+  const [month] = createResource(fetchCurrentFundMonth);
+  const openMonth = (): string | null => month()?.month ?? null;
+
+  return (
+    <>
+      <SaduBand />
+      <main class="flex flex-col gap-[14px] px-[18px] py-6">
+        <header class="flex items-center justify-between gap-3">
+          <h1 class="font-heading text-maroon text-3xl font-bold">القايد</h1>
+          <Badge variant="warning">
+            <span class="inline-flex items-center gap-1">
+              <ShieldCheck size="1em" aria-hidden="true" />
+              أنت القايد
+            </span>
+          </Badge>
+        </header>
+
+        {/* Config-backed sections — one Suspense/ErrorBoundary over the shared
+            config read; each section is a Card. */}
+        <ErrorBoundary fallback={(_e, reset) => <SectionRetry reset={reset} />}>
+          <Suspense fallback={<SkeletonCard lines={4} />}>
+            <Show when={config()}>
+              {(cfg) => (
+                <>
+                  <RotationAdminSection month={openMonth()} config={cfg()} />
+                  <SettingsSection
+                    config={cfg()}
+                    onSaved={() => {
+                      void refetchConfig();
+                    }}
+                  />
+                  <BenefitSection
+                    config={cfg()}
+                    onSaved={() => {
+                      void refetchConfig();
+                    }}
+                  />
+                  <MonthSection config={cfg()} />
+                </>
+              )}
+            </Show>
+          </Suspense>
+        </ErrorBoundary>
+
+        {/* Invites — no resource read, its own mutation state. */}
+        <InviteSection />
+      </main>
+    </>
+  );
+}

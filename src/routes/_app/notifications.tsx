@@ -1,0 +1,291 @@
+/**
+ * Notifications (التذكيرات) — design-system §12.
+ *
+ * The member's reminders, newest first, grouped into اليوم / قبل. Each row is a
+ * type-based IconTile + title/body + relative time, with a gold unread dot when
+ * unread and a small dismiss (X) affordance. Tapping a row marks it read and
+ * navigates to its url. A "علّم الكل مقروء" text button appears while anything is
+ * unread. When push is supported but not yet granted, a "فعّل التنبيهات" card lets
+ * the member enable web push.
+ *
+ * Data is read through createResource (keyed on the user id) and wrapped in its own
+ * <Suspense> skeleton + <ErrorBoundary> retry. Every mutation refetches the list so
+ * read/dismiss state stays in sync; the app-icon badge tracks the unread count via
+ * the capability helper (a no-op when unsupported). All numbers go through
+ * lib/format — never raw digits in the UI.
+ */
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import {
+  Bell,
+  BellRing,
+  CheckCircle,
+  Dices,
+  Inbox,
+  PartyPopper,
+  Vote,
+  Wallet,
+  X,
+} from 'lucide-solid';
+import type { LucideIcon } from 'lucide-solid';
+import {
+  ErrorBoundary,
+  For,
+  Show,
+  Suspense,
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+} from 'solid-js';
+import { Button, Card, EmptyState, IconTile, SaduBand, SkeletonCard } from '~/components/ui';
+import {
+  dismiss,
+  fetchNotifications,
+  markAllRead,
+  markRead,
+} from '~/features/notifications/queries';
+import type { Notification, NotificationType } from '~/features/notifications/schema';
+import { useAuth } from '~/lib/auth';
+import { setBadge, clearBadge } from '~/lib/capabilities';
+import { formatRelativeTime, isToday, toArabicDigits } from '~/lib/format';
+import { getPermission, pushSupported, subscribeToPush } from '~/lib/push';
+
+export const Route = createFileRoute('/_app/notifications')({
+  component: NotificationsScreen,
+});
+
+/** type → Lucide icon (design-system §12 iconography). */
+const TYPE_ICON: Record<NotificationType, LucideIcon> = {
+  payment_due: Wallet,
+  vote_closing: Vote,
+  event_tomorrow: PartyPopper,
+  request_approved: CheckCircle,
+  rotation_drawn: Dices,
+  generic: Bell,
+};
+
+/** Small inline retry surface for the list when it fails to load. */
+function SectionError(props: { reset: () => void }) {
+  return (
+    <EmptyState
+      icon={Inbox}
+      title="ما قدرنا نجيب التذكيرات"
+      description="صار خطأ بسيط — جرّب مرة ثانية."
+      action={
+        <Button variant="secondary" onClick={() => props.reset()}>
+          إعادة المحاولة
+        </Button>
+      }
+    />
+  );
+}
+
+/** "فعّل التنبيهات" — only when push is supported and not yet granted. */
+function EnablePushCard() {
+  const [busy, setBusy] = createSignal(false);
+  // null until the member acts, then a warm result line.
+  const [result, setResult] = createSignal<'granted' | 'denied' | 'failed' | null>(null);
+
+  const onEnable = async (): Promise<void> => {
+    setBusy(true);
+    setResult(null);
+    const res = await subscribeToPush();
+    setBusy(false);
+    setResult(res.ok ? 'granted' : res.reason === 'denied' ? 'denied' : 'failed');
+  };
+
+  return (
+    <Card>
+      <div class="flex items-start gap-3">
+        <IconTile icon={BellRing} />
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <p class="text-ink text-[14px] font-bold">خلّنا نوصلك التنبيهات</p>
+          <p class="text-ink-soft text-[12px] leading-relaxed">
+            فعّل التنبيهات وتوصلك أول بأول — قسط، تصويت، مناسبة، وكل اللي يهمك.
+          </p>
+          <Show when={result() === 'granted'}>
+            <p class="text-ink-soft mt-1 text-[12px] leading-relaxed">
+              تمام! من الحين بتوصلك التنبيهات على جهازك 🎉
+            </p>
+          </Show>
+          <Show when={result() === 'denied'}>
+            <p class="text-ink-soft mt-1 text-[12px] leading-relaxed">
+              التنبيهات مرفوضة من إعدادات جهازك — افتح الإعدادات وسمّح لنا عشان توصلك 🙏
+            </p>
+          </Show>
+          <Show when={result() === 'failed'}>
+            <p class="text-ink-soft mt-1 text-[12px] leading-relaxed">
+              ما ضبطت معانا هالمرة — جرّب مرة ثانية بعد شوي.
+            </p>
+          </Show>
+          <Show when={result() !== 'granted'}>
+            <div class="mt-2">
+              <Button onClick={() => void onEnable()} disabled={busy()}>
+                {busy() ? 'لحظة…' : 'فعّل التنبيهات'}
+              </Button>
+            </div>
+          </Show>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** One notification as a ListRow-style card. */
+function NotificationRow(props: {
+  item: Notification;
+  onOpen: (n: Notification) => void;
+  onDismiss: (id: string) => void;
+}) {
+  const when = createMemo(() => formatRelativeTime(new Date(props.item.created_at)));
+
+  return (
+    <div class="rounded-card border-line bg-surface relative flex items-center gap-3 border p-[11px_13px]">
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-3 text-start"
+        onClick={() => props.onOpen(props.item)}
+      >
+        <IconTile icon={TYPE_ICON[props.item.type]} />
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="flex items-center gap-2">
+            <Show when={!props.item.read}>
+              <span
+                class="block h-2 w-2 shrink-0 rounded-full"
+                style={{ 'background-color': 'var(--gold-bright)' }}
+                aria-label="غير مقروء"
+              />
+            </Show>
+            <span class="text-ink truncate text-[13px] font-bold">{props.item.title}</span>
+          </span>
+          <Show when={props.item.body}>
+            {(body) => <span class="text-ink-soft truncate text-[11px] font-medium">{body()}</span>}
+          </Show>
+          <span class="text-ink-soft text-[11px]">{when()}</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="text-ink-soft inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center"
+        aria-label="احذف التذكير"
+        onClick={() => props.onDismiss(props.item.id)}
+      >
+        <X size="1.1em" />
+      </button>
+    </div>
+  );
+}
+
+function NotificationsScreen() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const userId = createMemo(() => auth.user()?.id ?? null);
+
+  // List keyed on the user id; a null source means it simply doesn't fetch.
+  const [items, { refetch }] = createResource(userId, (id) => fetchNotifications(id));
+
+  const unreadCount = createMemo(() => (items() ?? []).filter((n) => !n.read).length);
+
+  // Keep the app-icon badge in sync with the unread count (no-op when unsupported).
+  createEffect(() => {
+    const count = unreadCount();
+    if (count > 0) setBadge(count);
+    else clearBadge();
+  });
+
+  const today = createMemo(() => (items() ?? []).filter((n) => isToday(new Date(n.created_at))));
+  const earlier = createMemo(() => (items() ?? []).filter((n) => !isToday(new Date(n.created_at))));
+
+  // Push enable affordance: signal-backed so it re-reads permission after subscribe.
+  const showPushCard = createMemo(() => pushSupported() && getPermission() !== 'granted');
+
+  const onOpen = (n: Notification): void => {
+    void (async () => {
+      if (!n.read) {
+        await markRead(n.id);
+        void refetch();
+      }
+      if (n.url) void navigate({ to: n.url });
+    })();
+  };
+
+  const onDismiss = (id: string): void => {
+    void (async () => {
+      await dismiss(id);
+      void refetch();
+    })();
+  };
+
+  const onMarkAll = async (): Promise<void> => {
+    const id = userId();
+    if (!id) return;
+    await markAllRead(id);
+    void refetch();
+  };
+
+  return (
+    <>
+      <SaduBand />
+      <main class="flex flex-col gap-[14px] px-[18px] py-6">
+        <header class="flex items-center justify-between gap-3">
+          <h1 class="font-heading text-maroon text-3xl font-bold">التذكيرات</h1>
+          <Show when={unreadCount() > 0}>
+            <button
+              type="button"
+              class="text-maroon inline-flex min-h-[44px] items-center px-1 text-[13px] font-bold"
+              onClick={() => void onMarkAll()}
+            >
+              علّم الكل مقروء
+            </button>
+          </Show>
+        </header>
+
+        <Show when={showPushCard()}>
+          <EnablePushCard />
+        </Show>
+
+        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+          <Suspense fallback={<SkeletonCard lines={4} />}>
+            <Show
+              when={(items() ?? []).length > 0}
+              fallback={
+                <EmptyState
+                  icon={Bell}
+                  title="ما عندك تذكيرات 🌙"
+                  description="أول ما يصير شي يهمك بنوصلك خبر هني."
+                />
+              }
+            >
+              <div class="flex flex-col gap-[14px]">
+                <Show when={today().length > 0}>
+                  <section class="flex flex-col gap-[9px]">
+                    <h2 class="text-ink-soft px-1 text-[12px] font-bold">
+                      اليوم · {toArabicDigits(today().length)}
+                    </h2>
+                    <For each={today()}>
+                      {(item) => (
+                        <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
+                      )}
+                    </For>
+                  </section>
+                </Show>
+
+                <Show when={earlier().length > 0}>
+                  <section class="flex flex-col gap-[9px]">
+                    <h2 class="text-ink-soft px-1 text-[12px] font-bold">قبل</h2>
+                    <For each={earlier()}>
+                      {(item) => (
+                        <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
+                      )}
+                    </For>
+                  </section>
+                </Show>
+              </div>
+            </Show>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+    </>
+  );
+}

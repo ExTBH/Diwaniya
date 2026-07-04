@@ -1,0 +1,268 @@
+/**
+ * Event detail (مناسبة) — design-system FEATURES §4.
+ *
+ * The full view of one gathering: title, when (date · time), where (الديوانية or
+ * the place text with a pin), the optional note, and the two attendee lists
+ * (جايين / معتذرين) as avatar rows. The current user RSVPs inline (optimistic,
+ * then refetch). The creator (created_by === me) or an admin (القايد) gets edit
+ * (reuses the create sheet semantics via CreateEventSheet is out of scope here —
+ * delete is the destructive action) and delete (confirm sheet → deleteEvent →
+ * navigate back).
+ *
+ * The event is read through createResource (keyed on id + user) and wrapped in its
+ * own <Suspense> skeleton + <ErrorBoundary> retry; a <Show> handles the not-found
+ * (null) case. Counts/dates route through lib/format + the display helpers.
+ */
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { CalendarDays, ChevronRight, MapPin, NotebookPen, Trash2 } from 'lucide-solid';
+import {
+  ErrorBoundary,
+  For,
+  Show,
+  Suspense,
+  createMemo,
+  createResource,
+  createSignal,
+  useTransition,
+} from 'solid-js';
+import { Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
+import { MemberAvatar } from '~/features/members/components/MemberAvatar';
+import { DeleteEventSheet } from '~/features/events/components/DeleteEventSheet';
+import { RsvpButtons } from '~/features/events/components/RsvpButtons';
+import {
+  eventDateLabel,
+  eventPlaceLabel,
+  eventTimeLabel,
+  nameInitial,
+} from '~/features/events/components/eventDisplay';
+import { fetchEvent } from '~/features/events/queries';
+import type { EventWithRsvps, GoingMember } from '~/features/events/schema';
+import { useAuth } from '~/lib/auth';
+import { toArabicDigits } from '~/lib/format';
+
+export const Route = createFileRoute('/_app/events/$id')({
+  component: EventDetailScreen,
+});
+
+/** Inline retry surface for a failed load. */
+function SectionError(props: { reset: () => void }) {
+  return (
+    <EmptyState
+      icon={CalendarDays}
+      title="ما قدرنا نجيب المناسبة"
+      description="صار خطأ بسيط — جرّب مرة ثانية."
+      action={
+        <Button variant="secondary" onClick={() => props.reset()}>
+          إعادة المحاولة
+        </Button>
+      }
+    />
+  );
+}
+
+/** A labelled avatar row for one RSVP group (جايين / معتذرين). */
+function AttendeeRow(props: { label: string; count: number; members?: GoingMember[] }) {
+  return (
+    <div class="flex flex-col gap-2">
+      <span class="text-ink-soft text-[12px] font-bold">
+        {props.label} · {toArabicDigits(props.count)}
+      </span>
+      <Show
+        when={(props.members?.length ?? 0) > 0}
+        fallback={<span class="text-ink-soft text-[12px]">ما في أحد بعد 👀</span>}
+      >
+        <div class="flex flex-wrap gap-3">
+          <For each={props.members}>
+            {(member) => (
+              <div class="flex flex-col items-center gap-1" style={{ width: '52px' }}>
+                <MemberAvatar
+                  memberId={member.member_id}
+                  name={member.display_name}
+                  size="split"
+                  initials={nameInitial(member.display_name)}
+                  src={member.avatar_url ?? undefined}
+                  alt={member.display_name}
+                />
+                <span class="text-ink-soft w-full truncate text-center text-[10.5px] font-medium">
+                  {member.display_name}
+                </span>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+function EventDetailScreen() {
+  const params = Route.useParams();
+  const auth = useAuth();
+  const navigate = useNavigate();
+
+  // Always fetch (userId falls back to '' — the _app guard guarantees a session);
+  // avoids a "not found" flash during the hydration window.
+  const [event, eventActions] = createResource(
+    () => ({ id: params().id, userId: auth.user()?.id ?? '' }),
+    (key) => fetchEvent(key.id, key.userId),
+  );
+
+  const [deleteOpen, setDeleteOpen] = createSignal(false);
+
+  // Creator-or-admin may manage (RLS enforces; this only gates the UI affordance).
+  const canManage = createMemo<boolean>(() => {
+    const e = event();
+    if (!e) return false;
+    return auth.isAdmin() || e.created_by === auth.user()?.id;
+  });
+
+  // RSVP flips the member's own choice optimistically (inside RsvpButtons), but
+  // the going/declining counts and attendee avatar rows are server roll-ups the
+  // optimistic flip can't reproduce, so a refetch is genuinely needed. Running
+  // it inside a transition lands the authoritative roll-ups WITHOUT re-suspending
+  // the detail <Suspense> and flashing its skeleton.
+  const [, startReconcile] = useTransition();
+
+  function refetch(): Promise<void> {
+    return startReconcile(() => {
+      void eventActions.refetch();
+    });
+  }
+
+  function goBack(): void {
+    void navigate({ to: '/events' });
+  }
+
+  return (
+    <>
+      <SaduBand />
+      <main class="flex flex-col gap-[18px] px-[18px] py-6">
+        {/* Back — RTL: chevron points to the inline-end (right). */}
+        <button
+          type="button"
+          onClick={goBack}
+          class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
+        >
+          <ChevronRight size="1.1em" aria-hidden="true" />
+          المناسبات
+        </button>
+
+        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+          <Suspense fallback={<SkeletonCard lines={5} />}>
+            <Show
+              when={event()}
+              fallback={
+                <EmptyState
+                  icon={CalendarDays}
+                  title="ما لقينا المناسبة"
+                  description="يمكن انلغت أو الرابط غلط."
+                  action={
+                    <Button variant="secondary" onClick={goBack}>
+                      رجوع للمناسبات
+                    </Button>
+                  }
+                />
+              }
+            >
+              {(ev) => (
+                <EventDetail
+                  event={ev()}
+                  canManage={canManage()}
+                  onChanged={refetch}
+                  onDelete={() => setDeleteOpen(true)}
+                />
+              )}
+            </Show>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+
+      {/* Delete confirm — only meaningful when the event is loaded + manageable. */}
+      <Show when={event()}>
+        {(ev) => (
+          <DeleteEventSheet
+            open={deleteOpen()}
+            onOpenChange={setDeleteOpen}
+            eventId={ev().id}
+            eventTitle={ev().title}
+            onDeleted={goBack}
+          />
+        )}
+      </Show>
+    </>
+  );
+}
+
+/** The loaded event body — split out so the resource read gates a single render. */
+function EventDetail(props: {
+  event: EventWithRsvps;
+  canManage: boolean;
+  onChanged: () => void | Promise<void>;
+  onDelete: () => void;
+}) {
+  return (
+    <div class="flex flex-col gap-[18px]">
+      {/* Header card: title + when/where + note */}
+      <Card class="flex flex-col gap-3">
+        <h1 class="font-heading text-ink text-[24px] leading-tight font-bold">
+          {props.event.title}
+        </h1>
+
+        <div class="flex items-center gap-2">
+          <CalendarDays size="1em" class="text-maroon" aria-hidden="true" />
+          <span class="text-ink-soft text-[13px] font-bold">
+            {eventDateLabel(props.event)} · {eventTimeLabel(props.event)}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <MapPin size="1em" class="text-maroon" aria-hidden="true" />
+          <span class="text-ink-soft text-[13px] font-bold">{eventPlaceLabel(props.event)}</span>
+        </div>
+
+        <Show when={props.event.note}>
+          {(note) => (
+            <div class="flex items-start gap-2">
+              <NotebookPen size="1em" class="text-maroon mt-0.5 shrink-0" aria-hidden="true" />
+              <p class="text-ink-soft text-[12.5px] leading-relaxed">{note()}</p>
+            </div>
+          )}
+        </Show>
+      </Card>
+
+      {/* RSVP */}
+      <div class="flex flex-col gap-2">
+        <span class="text-ink-soft text-[12px] font-bold">إنت جاي؟</span>
+        <RsvpButtons
+          eventId={props.event.id}
+          myRsvp={props.event.myRsvp}
+          onChanged={props.onChanged}
+        />
+      </div>
+
+      {/* Attendees */}
+      <Card class="flex flex-col gap-4">
+        <span class="text-ink font-heading text-[15px] font-bold">منو جاي؟</span>
+        <AttendeeRow
+          label="جايين"
+          count={props.event.goingCount}
+          members={props.event.goingMembers}
+        />
+        <AttendeeRow label="معتذرين" count={props.event.decliningCount} />
+      </Card>
+
+      {/* Manage — creator or admin */}
+      <Show when={props.canManage}>
+        <Button
+          variant="secondary"
+          fullWidth
+          leadingIcon={Trash2}
+          onClick={() => props.onDelete()}
+          class="!border-[rgba(168,51,31,0.30)] !text-[#a8331f]"
+        >
+          ألغِ المناسبة
+        </Button>
+      </Show>
+    </div>
+  );
+}

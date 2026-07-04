@@ -34,6 +34,10 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  // Only open a same-origin relative path — never an attacker-controlled
+  // absolute/external URL from the push payload (defense-in-depth alongside the
+  // send-push function, which already restricts url to a relative path).
+  const raw = (event.notification.data as { url?: string } | null)?.url;
+  const url = typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
   event.waitUntil(self.clients.openWindow(url));
 });

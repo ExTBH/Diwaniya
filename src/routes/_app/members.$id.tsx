@@ -1,0 +1,348 @@
+/**
+ * Member profile (ملف العضو) — a read-only view any signed-in member can open by
+ * tapping another member's avatar anywhere in the app.
+ *
+ * Hero: avatar + name + a subtitle line (موظف · من ربع التأسيس / من ربع التأسيس), a
+ * كبير-هالشهر badge when the member is in this month's major-split draw, an "أنت" tag
+ * when viewing yourself, and القايد only when this is *you* AND you're admin — admin
+ * status is a JWT claim readable only about yourself, never about other members.
+ *
+ * Then three roll-up stat cards (paid months / total paid / events attending) via
+ * fetchMyStats (RLS scopes the rows; reused for the viewed id), and contact actions
+ * (اتصل / واتساب) when the member has a phone.
+ *
+ * The member is read through createResource (keyed on the route id, so it refetches
+ * on navigation) wrapped in its own <Suspense> skeleton + <ErrorBoundary> retry; a
+ * <Show> handles the not-found (null) case. All numbers route through lib/format.
+ */
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { Briefcase, ChevronRight, Crown, MessageCircle, Phone, UserPen, Users } from 'lucide-solid';
+import type { JSX } from 'solid-js';
+import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { Avatar, Badge, Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
+import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
+import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
+import type { Profile } from '~/features/members/schema';
+import { fetchMyStats } from '~/features/profile/queries';
+import { fetchMonthRotation } from '~/features/rotation/queries';
+import { useAuth } from '~/lib/auth';
+import { formatBHD, toArabicDigits } from '~/lib/format';
+import { toast } from '~/lib/toast';
+
+export const Route = createFileRoute('/_app/members/$id')({
+  component: MemberProfileScreen,
+});
+
+/** First-of-month key 'YYYY-MM-01' for the current month, for the rotation lookup. */
+function currentMonthKey(now: Date = new Date()): string {
+  const year = String(now.getFullYear()).padStart(4, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}-01`;
+}
+
+/** First grapheme of a display name, for the avatar fallback initials. */
+function initialOf(name: string): string {
+  return [...name.trim()][0] ?? '؟';
+}
+
+/** Strip everything but digits/`+` so a free-typed number forms a valid wa.me link. */
+function whatsappHref(raw: string): string {
+  return `https://wa.me/${raw.replace(/[^\d]/g, '')}`;
+}
+
+/** WhatsApp brand green — design-system `semantic.whatsapp`, the WA action only. */
+const WHATSAPP_GREEN = '#25d366';
+
+function MemberProfileScreen() {
+  const params = Route.useParams();
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const monthKey = currentMonthKey();
+
+  const [member, memberActions] = createResource(
+    () => params().id,
+    (id) => fetchMember(id),
+  );
+
+  // Stats are keyed on the viewed id; RLS scopes the underlying rows server-side.
+  const [stats, statsActions] = createResource(
+    () => params().id,
+    (id) => fetchMyStats(id),
+  );
+
+  // This month's major-split draw — to badge the member as كبير هالشهر.
+  const [rotation] = createResource(
+    () => monthKey,
+    (m) => fetchMonthRotation(m),
+  );
+
+  const isMe = createMemo<boolean>(() => params().id === auth.user()?.id);
+  const isMajorThisMonth = createMemo<boolean>(() =>
+    (rotation() ?? []).some((r) => r.member_id === params().id),
+  );
+
+  // Admin: editing this member's details (the generalized EditProfileSheet).
+  const [editOpen, setEditOpen] = createSignal(false);
+
+  // Admin: employment toggle. No-flash — optimistically mutate the member
+  // resource in place, and only refetch (to roll back) when the server rejects.
+  const [employPending, setEmployPending] = createSignal(false);
+
+  async function toggleEmployed(target: Profile): Promise<void> {
+    if (employPending()) return;
+    const next = !target.is_employed;
+    setEmployPending(true);
+    memberActions.mutate((m) => (m ? { ...m, is_employed: next } : m));
+    try {
+      await setMemberEmployed(target.id, next);
+    } catch {
+      toast.error('ما زبط التغيير، حاول مرة ثانية.');
+      // Roll back to the server's truth only on failure.
+      void memberActions.refetch();
+    } finally {
+      setEmployPending(false);
+    }
+  }
+
+  // Admin persistence for the edit sheet — writes another member's details via
+  // adminUpdateMember (RLS-gated), never the auth store (it's not the current user).
+  async function saveMemberDetails(
+    target: Profile,
+    data: { display_name: string; phone: string; avatar_url: string | null },
+  ): Promise<void> {
+    await adminUpdateMember(target.id, data);
+  }
+
+  function goBack(): void {
+    void navigate({ to: '/members' });
+  }
+
+  return (
+    <>
+      <SaduBand />
+      <main class="flex flex-col gap-[14px] px-[18px] py-6">
+        {/* Back — RTL: chevron points to the inline-end (right). */}
+        <button
+          type="button"
+          onClick={goBack}
+          class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
+        >
+          <ChevronRight size="1.1em" aria-hidden="true" />
+          الأعضاء
+        </button>
+
+        <ErrorBoundary
+          fallback={(_err, reset) => (
+            <EmptyState
+              icon={Users}
+              title="ما قدرنا نجيب العضو"
+              description="صار خطأ بسيط. جرب مرة ثانية."
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    reset();
+                    void memberActions.refetch();
+                    void statsActions.refetch();
+                  }}
+                >
+                  حاول مرة ثانية
+                </Button>
+              }
+            />
+          )}
+        >
+          <Suspense fallback={<SkeletonCard lines={6} />}>
+            <Show
+              when={member()}
+              fallback={
+                <EmptyState
+                  icon={Users}
+                  title="ما لقينا العضو"
+                  description="يمكن انمسح أو الرابط غلط."
+                  action={
+                    <Button variant="secondary" onClick={goBack}>
+                      رجوع للأعضاء
+                    </Button>
+                  }
+                />
+              }
+            >
+              {(m) => (
+                <>
+                  <MemberProfile
+                    member={m()}
+                    isMe={isMe()}
+                    isAdmin={auth.isAdmin()}
+                    isMajor={isMajorThisMonth()}
+                    stats={stats()}
+                    employPending={employPending()}
+                    onToggleEmployed={() => void toggleEmployed(m())}
+                    onEditDetails={() => setEditOpen(true)}
+                  />
+                  {/* Admin: edit this member's details. The generalized sheet
+                      persists via adminUpdateMember (NOT the auth store) and
+                      refetches the member resource on save. */}
+                  <Show when={auth.isAdmin() && !isMe()}>
+                    <EditProfileSheet
+                      open={editOpen()}
+                      onOpenChange={setEditOpen}
+                      profile={m()}
+                      save={saveMemberDetails}
+                      onSaved={() => void memberActions.refetch()}
+                    />
+                  </Show>
+                </>
+              )}
+            </Show>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+    </>
+  );
+}
+
+/** The loaded member body — split out so the resource read gates a single render. */
+function MemberProfile(props: {
+  member: Profile;
+  isMe: boolean;
+  isAdmin: boolean;
+  isMajor: boolean;
+  stats: { paidMonths: number; totalPaid: number; eventsAttending: number } | undefined;
+  /** True while the employment toggle is awaiting the server (disables it). */
+  employPending: boolean;
+  /** القايد flipped employment — caller does the optimistic update + rollback. */
+  onToggleEmployed: () => void;
+  /** القايد tapped "عدّل التفاصيل" — caller opens the edit sheet. */
+  onEditDetails: () => void;
+}): JSX.Element {
+  // Admin controls only make sense for *other* members; editing yourself lives
+  // on the profile screen, and employment is never self-served.
+  const showAdmin = (): boolean => props.isAdmin && !props.isMe;
+  return (
+    <div class="flex flex-col gap-[14px]">
+      {/* Hero — avatar + name + subtitle + badges. */}
+      <Card>
+        <div class="flex items-center gap-3">
+          <Avatar
+            size="lg"
+            initials={initialOf(props.member.display_name)}
+            src={props.member.avatar_url ?? undefined}
+            alt={props.member.display_name}
+            ring={props.isMajor ? 'highlight' : 'default'}
+          />
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-ink font-heading truncate text-[20px] font-bold">
+              {props.member.display_name}
+            </span>
+
+            {/* subtitle: employment + founding-quarter line */}
+            <span class="text-ink-soft truncate text-[12px] font-medium">
+              <Show when={props.member.is_employed} fallback="من ربع التأسيس">
+                موظف · من ربع التأسيس
+              </Show>
+            </span>
+
+            {/* tags + badges */}
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Show when={props.isMe}>
+                <span class="text-maroon text-[11px] font-bold">أنت</span>
+              </Show>
+              {/* القايد — only meaningful (and readable) about yourself. */}
+              <Show when={props.isMe && props.isAdmin}>
+                <span class="text-gold inline-flex items-center gap-1 text-[11px] font-bold">
+                  <Crown size="1em" aria-hidden="true" />
+                  القايد
+                </span>
+              </Show>
+              <Show when={props.isMajor}>
+                <Badge variant="warning">من الكبار هالشهر</Badge>
+              </Show>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* القايد controls — employment toggle + edit this member's details. */}
+      <Show when={showAdmin()}>
+        <Card>
+          <div class="flex flex-col gap-3">
+            <span class="text-ink-soft inline-flex items-center gap-1.5 text-[12px] font-bold">
+              <Crown size="1em" aria-hidden="true" />
+              أدوات القايد
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                variant={props.member.is_employed ? 'secondary' : 'gold'}
+                leadingIcon={Briefcase}
+                disabled={props.employPending}
+                onClick={() => props.onToggleEmployed()}
+              >
+                <Show when={props.member.is_employed} fallback="خلّه موظف">
+                  شيله من الموظفين
+                </Show>
+              </Button>
+              <Button
+                variant="secondary"
+                leadingIcon={UserPen}
+                onClick={() => props.onEditDetails()}
+              >
+                عدّل التفاصيل
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </Show>
+
+      {/* Stat cards — paid months / total paid / events attending. */}
+      <div class="grid grid-cols-3 gap-2">
+        <StatCard label="شهر دفعه" value={toArabicDigits(props.stats?.paidMonths ?? 0)} />
+        <StatCard label="مجموع دفعه" value={formatBHD(props.stats?.totalPaid ?? 0)} />
+        <StatCard label="مناسبة حضرها" value={toArabicDigits(props.stats?.eventsAttending ?? 0)} />
+      </div>
+
+      {/* Contact actions — plain anchor links (tel / wa.me), only when there's a phone. */}
+      <Show when={props.member.phone}>
+        {(phone) => (
+          <div class="flex flex-wrap gap-2">
+            <a
+              href={`tel:${phone()}`}
+              aria-label={`اتصل بـ ${props.member.display_name}`}
+              class="rounded-button border-line bg-surface text-maroon inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border px-3 py-2 text-[12.5px] font-bold no-underline transition-transform active:scale-[0.98]"
+            >
+              <Phone size="1.1em" aria-hidden="true" />
+              اتصل
+            </a>
+            <a
+              href={whatsappHref(phone())}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`واتساب ${props.member.display_name}`}
+              class="rounded-button inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border px-3 py-2 text-[12.5px] font-bold no-underline transition-transform active:scale-[0.98]"
+              style={{
+                color: WHATSAPP_GREEN,
+                'border-color': WHATSAPP_GREEN,
+                'background-color': 'rgba(37,211,102,0.10)',
+              }}
+            >
+              <MessageCircle size="1.1em" aria-hidden="true" />
+              واتساب
+            </a>
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** One stat card: a big value over a small label. */
+function StatCard(props: { label: string; value: string }): JSX.Element {
+  return (
+    <Card class="!p-[14px_10px]">
+      <div class="flex flex-col items-center gap-1 text-center">
+        <span class="num text-maroon text-[15px] font-bold">{props.value}</span>
+        <span class="text-ink-soft text-[10.5px] leading-tight font-medium">{props.label}</span>
+      </div>
+    </Card>
+  );
+}

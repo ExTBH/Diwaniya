@@ -43,6 +43,12 @@
   --color-nav-bg: var(--nav-bg);
   --color-nav-border: var(--nav-border);
   --color-nav-muted: var(--nav-muted);
+  --color-success: var(--success);
+  --color-success-fill: var(--success-fill);
+  --color-warning: var(--warning);
+  --color-warning-fill: var(--warning-fill);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
 
   --radius-chip: 11px;
   --radius-button: 14px;
@@ -71,12 +77,23 @@
   --line2: rgba(110, 31, 42, 0.22);
   --chip: rgba(176, 122, 42, 0.15);
   --shadow: rgba(110, 31, 42, 0.1);
+  --toast-shadow: rgba(110, 31, 42, 0.16);
+  --toast-dot: rgba(110, 31, 42, 0.06);
   --on-maroon: #f4e9d5;
   --accent: #6e1f2a;
   --nav-bg: #fbf3e3;
   --nav-border: #6e1f2a;
   --nav-muted: #b08a6a;
   color-scheme: light;
+
+  /* Semantic palette (design-system: semantic). Theme-independent — fills are
+     translucent so they read on both light and dark raised surfaces. */
+  --success: #1f7a4d;
+  --success-fill: rgba(46, 158, 94, 0.14);
+  --warning: #b0721f;
+  --warning-fill: rgba(217, 154, 60, 0.18);
+  --danger: #a8331f;
+  --danger-fill: rgba(168, 51, 31, 0.1);
 }
 
 /* Dark theme (ليلي · مجلس الليل) */
@@ -98,6 +115,8 @@
   --line2: rgba(203, 161, 90, 0.26);
   --chip: rgba(203, 161, 90, 0.13);
   --shadow: rgba(0, 0, 0, 0.45);
+  --toast-shadow: rgba(0, 0, 0, 0.5);
+  --toast-dot: rgba(203, 161, 90, 0.08);
   --on-maroon: #f4e9d5;
   --accent: #e7c873;
   --nav-bg: #221410;
@@ -128,5 +147,214 @@
   .num {
     font-family: var(--font-numeric);
     font-feature-settings: 'tnum' 1;
+  }
+}
+
+/*
+ * Shared component utilities — keyframes for the Skeleton shimmer and the bottom
+ * Sheet slide-up (design-system: animation "slide-up 0.28s cubic-bezier(0.2,0.8,0.2,1)").
+ * Token-driven; respects prefers-reduced-motion.
+ */
+@layer utilities {
+  @keyframes dwn-shimmer {
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+
+  /* Skeleton bone: surface base with a moving line2 highlight sweep. */
+  .dwn-bone {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface);
+  }
+
+  .dwn-bone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(100%);
+    /* RTL: sweep travels end -> start. */
+    background: linear-gradient(90deg, transparent 0%, var(--line2) 50%, transparent 100%);
+    animation: dwn-shimmer 1.6s ease-in-out infinite;
+  }
+
+  @keyframes dwn-sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes dwn-scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .dwn-sheet-panel[data-expanded] {
+    animation: dwn-sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .dwn-scrim[data-expanded] {
+    animation: dwn-scrim-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Continuous spin for the pull-to-refresh indicator while refreshing. */
+  @keyframes dwn-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .dwn-spin {
+    animation: dwn-spin 0.7s linear infinite;
+  }
+
+  /*
+   * Kobalte toast — a fixed overlay stack anchored at the TOP, centered, below the
+   * safe-area inset. Toasts slide down over content and never shift page layout.
+   * Entrance/exit + swipe-up-to-dismiss are driven by Kobalte's data-* attributes
+   * and --kb-toast-* custom properties.
+   */
+  .dwn-toast-list {
+    position: fixed;
+    inset-inline: 0;
+    top: calc(env(safe-area-inset-top) + 12px);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+    pointer-events: none;
+  }
+
+  @keyframes dwn-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-22px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes dwn-toast-out {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-12px) scale(0.96);
+    }
+  }
+  @keyframes dwn-toast-pop {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .dwn-toast {
+    pointer-events: auto;
+    transition: transform 0.18s ease;
+  }
+  .dwn-toast[data-opened] {
+    animation: dwn-toast-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+  .dwn-toast[data-closed] {
+    animation: dwn-toast-out 0.18s ease-in forwards;
+  }
+  /* Swipe up to dismiss — follow the finger, then animate out / snap back. */
+  .dwn-toast[data-swipe='move'] {
+    transform: translateY(var(--kb-toast-swipe-move-y, 0));
+    transition: none;
+  }
+  .dwn-toast[data-swipe='cancel'] {
+    transform: translateY(0);
+  }
+  .dwn-toast[data-swipe='end'] {
+    animation: dwn-toast-out 0.18s ease-out forwards;
+  }
+
+  /* Dotted-texture surface background — theme-driven (not variant-driven). */
+  .dwn-toast-tex {
+    background-color: var(--surface);
+    background-image: radial-gradient(circle at 1px 1px, var(--toast-dot) 1px, transparent 0);
+    background-size: 14px 14px;
+  }
+
+  /* Icon tile pop-in. */
+  .dwn-toast-pop {
+    animation: dwn-toast-pop 0.5s ease both;
+    animation-delay: 0.12s;
+  }
+
+  /* Progress fill counts down the toast's remaining duration. */
+  .dwn-toast-fill {
+    width: var(--kb-toast-progress-fill-width, 100%);
+  }
+
+  /* Branded loader: a gold highlight sweeps across the maroon "الديوانية"
+     wordmark (gold-clipped to the glyphs). The word animates as a whole — Arabic
+     ligatures can't be split per-letter. */
+  /* RTL: the gold highlight enters from the right and sweeps to the left, matching
+     the Arabic reading direction. */
+  @keyframes dwn-wordmark-shimmer {
+    0% {
+      background-position: -120% 50%;
+    }
+    100% {
+      background-position: 220% 50%;
+    }
+  }
+  .dwn-wordmark-loading {
+    background-image: linear-gradient(
+      100deg,
+      var(--maroon) 0 38%,
+      var(--gold-bright) 50%,
+      var(--maroon) 62% 100%
+    );
+    background-size: 220% 100%;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: dwn-wordmark-shimmer 1.9s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dwn-bone::after,
+    .dwn-sheet-panel[data-expanded],
+    .dwn-scrim[data-expanded],
+    .dwn-spin,
+    .dwn-wordmark-loading,
+    .dwn-toast[data-opened],
+    .dwn-toast[data-closed],
+    .dwn-toast[data-swipe='end'],
+    .dwn-toast-pop {
+      animation: none;
+    }
+    /* Keep the wordmark legible (static maroon) when motion is reduced. */
+    .dwn-wordmark-loading {
+      color: var(--maroon);
+      -webkit-text-fill-color: var(--maroon);
+    }
   }
 }

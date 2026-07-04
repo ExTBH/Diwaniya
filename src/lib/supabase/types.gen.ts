@@ -34,6 +34,533 @@ export type Database = {
   }
   public: {
     Tables: {
+      diwaniya: {
+        Row: {
+          approval_threshold: number
+          base_split: number
+          benefit_collector_name: string | null
+          benefit_iban: string | null
+          benefit_phone: string | null
+          created_at: string
+          id: string
+          location_address: string | null
+          location_lat: number | null
+          location_lng: number | null
+          location_name: string | null
+          major_count: number
+          major_extra: number
+          member_target: number
+          name: string
+          singleton: boolean
+          updated_at: string
+          vote_majority: number
+        }
+        Insert: {
+          approval_threshold?: number
+          base_split?: number
+          benefit_collector_name?: string | null
+          benefit_iban?: string | null
+          benefit_phone?: string | null
+          created_at?: string
+          id?: string
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          location_name?: string | null
+          major_count?: number
+          major_extra?: number
+          member_target?: number
+          name?: string
+          singleton?: boolean
+          updated_at?: string
+          vote_majority?: number
+        }
+        Update: {
+          approval_threshold?: number
+          base_split?: number
+          benefit_collector_name?: string | null
+          benefit_iban?: string | null
+          benefit_phone?: string | null
+          created_at?: string
+          id?: string
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          location_name?: string | null
+          major_count?: number
+          major_extra?: number
+          member_target?: number
+          name?: string
+          singleton?: boolean
+          updated_at?: string
+          vote_majority?: number
+        }
+        Relationships: []
+      }
+      event_rsvps: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          member_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          member_id?: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          member_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          note: string | null
+          place_from_diwaniya: boolean
+          place_text: string | null
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          place_from_diwaniya?: boolean
+          place_text?: string | null
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          place_from_diwaniya?: boolean
+          place_text?: string | null
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_places: {
+        Row: {
+          area: string | null
+          category: string | null
+          created_at: string
+          id: string
+          maps_url: string | null
+          name: string
+          note: string | null
+          phone: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          area?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          maps_url?: string | null
+          name: string
+          note?: string | null
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          area?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          maps_url?: string | null
+          name?: string
+          note?: string | null
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      fund_months: {
+        Row: {
+          created_at: string
+          month: string
+          status: string
+          target: number
+        }
+        Insert: {
+          created_at?: string
+          month: string
+          status?: string
+          target: number
+        }
+        Update: {
+          created_at?: string
+          month?: string
+          status?: string
+          target?: number
+        }
+        Relationships: []
+      }
+      instant_vote_ballots: {
+        Row: {
+          created_at: string
+          id: string
+          instant_vote_id: string
+          member_id: string
+          place_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instant_vote_id: string
+          member_id?: string
+          place_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instant_vote_id?: string
+          member_id?: string
+          place_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_vote_ballots_instant_vote_id_fkey"
+            columns: ["instant_vote_id"]
+            isOneToOne: false
+            referencedRelation: "instant_votes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vote_ballots_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_vote_ballots_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instant_votes: {
+        Row: {
+          closes_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          mode: string
+          result_place_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          mode: string
+          result_place_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          mode?: string
+          result_place_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_votes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "instant_votes_result_place_id_fkey"
+            columns: ["result_place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitations: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      major_rotation: {
+        Row: {
+          created_at: string
+          extra_amount: number
+          id: string
+          member_id: string
+          month: string
+        }
+        Insert: {
+          created_at?: string
+          extra_amount: number
+          id?: string
+          member_id: string
+          month: string
+        }
+        Update: {
+          created_at?: string
+          extra_amount?: number
+          id?: string
+          member_id?: string
+          month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "major_rotation_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "major_rotation_month_fkey"
+            columns: ["month"]
+            isOneToOne: false
+            referencedRelation: "fund_months"
+            referencedColumns: ["month"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          member_id: string
+          read: boolean
+          title: string
+          type: string
+          url: string | null
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          member_id: string
+          read?: boolean
+          title: string
+          type: string
+          url?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          read?: boolean
+          title?: string
+          type?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          base_amount: number
+          claimed_at: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          major_extra: number
+          member_id: string
+          month: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          base_amount: number
+          claimed_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          major_extra?: number
+          member_id: string
+          month: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          base_amount?: number
+          claimed_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          major_extra?: number
+          member_id?: string
+          month?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_month_fkey"
+            columns: ["month"]
+            isOneToOne: false
+            referencedRelation: "fund_months"
+            referencedColumns: ["month"]
+          },
+        ]
+      }
+      planned_spending: {
+        Row: {
+          created_at: string
+          est_cost: number
+          id: string
+          purchased_spending_id: string | null
+          source_request_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          est_cost: number
+          id?: string
+          purchased_spending_id?: string | null
+          source_request_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          est_cost?: number
+          id?: string
+          purchased_spending_id?: string | null
+          source_request_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_spending_purchased_spending_id_fkey"
+            columns: ["purchased_spending_id"]
+            isOneToOne: false
+            referencedRelation: "spending"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_spending_source_request_id_fkey"
+            columns: ["source_request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -64,12 +591,381 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          member_id: string
+          p256dh: string
+          ua: string | null
+          updated_at: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          member_id?: string
+          p256dh: string
+          ua?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          member_id?: string
+          p256dh?: string
+          ua?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      request_approvals: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          request_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_approvals_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_approvals_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requests: {
+        Row: {
+          created_at: string
+          est_cost: number
+          id: string
+          planned_spending_id: string | null
+          proposer_id: string
+          reason: string | null
+          status: string
+          threshold: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          est_cost: number
+          id?: string
+          planned_spending_id?: string | null
+          proposer_id?: string
+          reason?: string | null
+          status?: string
+          threshold?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          est_cost?: number
+          id?: string
+          planned_spending_id?: string | null
+          proposer_id?: string
+          reason?: string | null
+          status?: string
+          threshold?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_planned_spending_id_fkey"
+            columns: ["planned_spending_id"]
+            isOneToOne: false
+            referencedRelation: "planned_spending"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_proposer_id_fkey"
+            columns: ["proposer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spending: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          id: string
+          note: string | null
+          payer_id: string | null
+          spent_on: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          payer_id?: string | null
+          spent_on?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          payer_id?: string | null
+          spent_on?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spending_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spending_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_ballots: {
+        Row: {
+          choice: boolean | null
+          created_at: string
+          id: string
+          member_id: string
+          option_id: string | null
+          vote_id: string
+        }
+        Insert: {
+          choice?: boolean | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          option_id?: string | null
+          vote_id: string
+        }
+        Update: {
+          choice?: boolean | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          option_id?: string | null
+          vote_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_ballots_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vote_ballots_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "vote_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vote_ballots_vote_id_fkey"
+            columns: ["vote_id"]
+            isOneToOne: false
+            referencedRelation: "votes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_options: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          label: string
+          vote_id: string
+        }
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          label: string
+          vote_id: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          label?: string
+          vote_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_options_vote_id_fkey"
+            columns: ["vote_id"]
+            isOneToOne: false
+            referencedRelation: "votes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      votes: {
+        Row: {
+          created_at: string
+          created_by: string
+          deadline: string | null
+          id: string
+          status: string
+          title: string
+          type: string
+          updated_at: string
+          winner_option_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          deadline?: string | null
+          id?: string
+          status?: string
+          title: string
+          type: string
+          updated_at?: string
+          winner_option_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deadline?: string | null
+          id?: string
+          status?: string
+          title?: string
+          type?: string
+          updated_at?: string
+          winner_option_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "votes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "votes_winner_option_id_fkey"
+            columns: ["winner_option_id"]
+            isOneToOne: false
+            referencedRelation: "vote_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      notify_all: {
+        Args: {
+          p_body?: string
+          p_title: string
+          p_type: string
+          p_url?: string
+        }
+        Returns: number
+      }
+      notify_member: {
+        Args: {
+          p_body?: string
+          p_title: string
+          p_type: string
+          p_url?: string
+          target: string
+        }
+        Returns: {
+          body: string | null
+          created_at: string
+          id: string
+          member_id: string
+          read: boolean
+          title: string
+          type: string
+          url: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_member_employed: {
+        Args: { employed: boolean; target: string }
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          id: string
+          is_employed: boolean
+          phone: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

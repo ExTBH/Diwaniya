@@ -11,3 +11,6 @@ pnpm-lock.yaml
 src/routeTree.gen.ts
 src/lib/supabase/types.gen.ts
 supabase/.temp
+
+# Playwright MCP scratch artifacts (snapshots/screenshots from verification runs)
+.playwright-mcp

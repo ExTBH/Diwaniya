@@ -15,6 +15,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>الديوانية</title>
+    <!-- Apply the persisted theme before first paint to avoid a light→dark flash (FOUC). -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('dwn-theme');
+          // Default to light; only an explicit stored choice switches to dark.
+          document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

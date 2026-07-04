@@ -376,6 +376,25 @@
       "border": "3px solid bg",
       "shadow": "elevation.fab",
       "action": "opens create bottom sheet (spending / vote / request / event)"
+    },
+    "toast": {
+      "position": "fixed overlay anchored at the TOP, centered, below the safe-area inset — slides down over content, never shifts layout",
+      "bg": "surface (cream) with a subtle dotted texture (radial-gradient dots, 14px grid, color --toast-dot)",
+      "radius": 16,
+      "border": "1px line",
+      "shadow": "0 14px 34px --toast-shadow",
+      "accentBar": "9px striped bar on the leading (inline-start) edge — repeating-linear-gradient of the variant accent over its tint",
+      "variants": {
+        "success": { "accent": "semantic.success (var(--success))", "tint": "var(--success-fill)", "icon": "CircleCheck" },
+        "error": { "accent": "semantic.danger (var(--danger))", "tint": "var(--danger-fill)", "icon": "CircleAlert" },
+        "info": { "accent": "gold (var(--gold))", "tint": "var(--chip)", "icon": "Info" }
+      },
+      "content": "icon tile (36px, radius 11, tint bg, accent icon, pop-in animation) + bold title (14px) + optional detail line (12.5px, ink-soft)",
+      "closeButton": "trailing X (ink-mute)",
+      "progress": "3px bottom bar — accent fill over tint track, counts down the duration; pauses on interaction",
+      "dismiss": "tap, swipe-up, or auto after the duration",
+      "entrance": "slide down from above with a slight overshoot (cubic-bezier(0.2,0.9,0.3,1.3), 0.42s)",
+      "usage": "transient feedback for all mutations; never an inline banner"
     }
   },
 

@@ -16,16 +16,26 @@ export const can = {
   webPush: (): boolean =>
     'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
 
+  /** App badging (unread count on the home-screen icon) — not on iOS 16.4. */
+  pushBadge: (): boolean => typeof navigator !== 'undefined' && 'setAppBadge' in navigator,
+
   /** Web Share API — for "share to WhatsApp" style actions. */
   share: (): boolean => typeof navigator !== 'undefined' && 'share' in navigator,
 
   /** Haptics. */
   vibrate: (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator,
 
-  /** Running as an installed standalone PWA (required for iOS push). */
-  standalone: (): boolean =>
-    typeof window !== 'undefined' &&
-    (window.matchMedia('(display-mode: standalone)').matches || 'standalone' in navigator),
+  /**
+   * Running as an installed standalone PWA (required for iOS push + the install gate).
+   * iOS Safari exposes the legacy `navigator.standalone` *property* even when not
+   * installed (its value is then `false`), so we must read the VALUE — `'standalone'
+   * in navigator` would be true on every iOS Safari tab and silently defeat the gate.
+   */
+  standalone: (): boolean => {
+    if (typeof window === 'undefined') return false;
+    const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    return window.matchMedia('(display-mode: standalone)').matches || iosStandalone;
+  },
 } as const;
 
 /** Run a DOM update inside a view transition when supported, else run it directly. */
@@ -34,5 +44,31 @@ export function withViewTransition(update: () => void): void {
     document.startViewTransition(update);
   } else {
     update();
+  }
+}
+
+/** Set the app-icon badge (e.g. unread notifications) when supported, else no-op. */
+export function setBadge(count: number): void {
+  if (can.pushBadge()) {
+    void navigator.setAppBadge(count);
+  }
+}
+
+/** Clear the app-icon badge when supported, else no-op. */
+export function clearBadge(): void {
+  if (can.pushBadge()) {
+    void navigator.clearAppBadge();
+  }
+}
+
+/**
+ * Fire a vibration pulse/pattern when supported, else no-op. The Vibration API
+ * is Android-only — iOS Safari/standalone has no `navigator.vibrate`, and there
+ * is no programmatic web haptic on iOS — so this is a graceful enhancement, not
+ * something to rely on. Amplitude can't be controlled; only on/off durations (ms).
+ */
+export function vibrate(pattern: number | number[]): void {
+  if (can.vibrate()) {
+    navigator.vibrate(pattern);
   }
 }

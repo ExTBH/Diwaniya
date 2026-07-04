@@ -190,6 +190,18 @@ The app must ship the smallest possible bundle — it's a mobile PWA on cellular
 
 ---
 
+## UI loading, Suspense & data fetching
+
+- **Async data uses Solid `createResource`** (Supabase query → Zod-parsed → app state). Don't fetch
+  inside `createEffect`/`onMount` ad-hoc.
+- **Wrap every resource-reading screen/section in `<Suspense>`** with a skeleton fallback, and an
+  `<ErrorBoundary>` (with retry) around it. Route lazy-chunks get route-level Suspense.
+- **Skeletons come from Boneyard** (`boneyard-js`), surfaced through a thin Solid adapter at
+  `components/ui/Skeleton.tsx` (no official Solid build exists) — bones styled with design tokens.
+  Never hand-roll one-off skeleton divs.
+- **`design/design-system.json` is the foundation, not a feature list** — it defines tokens,
+  components, motion and UX behaviour. Never add features/screens to it; new screens compose it.
+
 ## Schema validation — Zod, tied 1:1 to Supabase
 
 **Zod is the single validation layer for all data crossing a boundary** (DB reads/writes, forms,

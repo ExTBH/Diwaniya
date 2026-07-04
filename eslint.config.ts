@@ -14,6 +14,8 @@ export default tseslint.config(
       'node_modules',
       'design',
       'scripts',
+      // Edge Functions are Deno, not part of the app tsconfig — linted by their own toolchain.
+      'supabase/functions',
       'src/routeTree.gen.ts',
       'src/lib/supabase/types.gen.ts',
       'src/pwa/sw.ts',
@@ -36,13 +38,42 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     ...solid,
   },
+  // `throw redirect(...)` is the canonical TanStack Router control-flow for guards;
+  // redirect() returns a tagged object, not an Error — so only-throw-error misfires.
+  {
+    files: ['src/routes/**/*.{ts,tsx}', 'src/lib/auth/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/only-throw-error': 'off',
+    },
+  },
   // eslint-plugin-compat: errors on Web APIs unsupported by `browserslist`.
   // The #available discipline — gate the API in capabilities.ts, then allowlist
   // it in `settings.polyfills` below to assert the unavailable case is handled.
   compat.configs['flat/recommended'],
   {
     settings: {
-      polyfills: ['document.startViewTransition'],
+      // The #available discipline: each entry asserts the API is reached through a
+      // runtime guard (capabilities.ts or a local feature-detect) with a fallback.
+      polyfills: [
+        'document.startViewTransition',
+        'window.beforeinstallprompt',
+        'BeforeInstallPromptEvent',
+        'navigator.clipboard',
+        'navigator.clipboard.writeText',
+        'navigator.share',
+        'navigator.vibrate',
+        'navigator.setAppBadge',
+        'navigator.clearAppBadge',
+        // Web Push (P8) — all reached behind can.webPush()/can.pushBadge() guards.
+        'Notification',
+        'Notification.requestPermission',
+        'PushManager',
+        'navigator.serviceWorker',
+        'ServiceWorkerRegistration.prototype.pushManager',
+        'PushManager.prototype.subscribe',
+        'PushManager.prototype.getSubscription',
+        'PushSubscription.prototype.unsubscribe',
+      ],
     },
   },
   // Node-context config files.

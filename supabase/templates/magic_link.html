@@ -1,0 +1,176 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light only" />
+    <title>رمز الدخول — الديوانية</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #f4e9d5;
+      direction: rtl;
+      text-align: right;
+      -webkit-text-size-adjust: 100%;
+    "
+  >
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="background-color: #f4e9d5"
+    >
+      <tr>
+        <td align="center" style="padding: 24px 16px">
+          <!-- Card -->
+          <table
+            role="presentation"
+            width="480"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="
+              width: 480px;
+              max-width: 100%;
+              background-color: #fbf3e3;
+              border-radius: 20px;
+              overflow: hidden;
+              box-shadow: 0 6px 24px rgba(58, 24, 18, 0.12);
+            "
+          >
+            <!-- Sadu band -->
+            <tr>
+              <td
+                height="10"
+                style="
+                  height: 10px;
+                  line-height: 10px;
+                  font-size: 0;
+                  background-color: #6e1f2a;
+                  background-image: repeating-linear-gradient(
+                    90deg,
+                    #6e1f2a 0 9px,
+                    #a8331f 9px 18px,
+                    #b07a2a 18px 22px,
+                    #2e5e55 22px 26px
+                  );
+                "
+              >
+                &nbsp;
+              </td>
+            </tr>
+            <!-- Maroon header -->
+            <tr>
+              <td
+                align="center"
+                bgcolor="#6e1f2a"
+                style="
+                  background-color: #6e1f2a;
+                  background-image: linear-gradient(155deg, #6e1f2a, #8a2733);
+                  padding: 28px 24px;
+                "
+              >
+                <div
+                  style="
+                    font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+                    font-size: 30px;
+                    font-weight: bold;
+                    color: #d99a3c;
+                    letter-spacing: 1px;
+                  "
+                >
+                  الديوانية
+                </div>
+              </td>
+            </tr>
+            <!-- Body -->
+            <tr>
+              <td
+                align="right"
+                style="
+                  padding: 28px 28px 8px 28px;
+                  font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+                  color: #3a1812;
+                "
+              >
+                <p style="margin: 0 0 6px 0; font-size: 20px; font-weight: bold; color: #3a1812">
+                  هلا والله 👋
+                </p>
+                <p style="margin: 0 0 18px 0; font-size: 16px; line-height: 1.7; color: #3a1812">
+                  رمز دخولك للديوانية:
+                </p>
+              </td>
+            </tr>
+            <!-- OTP chip -->
+            <tr>
+              <td align="center" style="padding: 0 28px 18px 28px">
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="margin: 0 auto"
+                >
+                  <tr>
+                    <td
+                      dir="ltr"
+                      align="center"
+                      bgcolor="#f4e9d5"
+                      style="
+                        background-color: #f4e9d5;
+                        border: 2px solid #b07a2a;
+                        border-radius: 14px;
+                        padding: 16px 28px;
+                        font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+                        font-size: 34px;
+                        font-weight: bold;
+                        letter-spacing: 10px;
+                        color: #6e1f2a;
+                      "
+                    >
+                      {{ .Token }}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!-- Note -->
+            <tr>
+              <td
+                align="right"
+                style="
+                  padding: 0 28px 28px 28px;
+                  font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+                  color: #9a5a2e;
+                "
+              >
+                <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #9a5a2e">
+                  الرمز صالح لفترة قصيرة وينفع مرة وحدة بس.
+                </p>
+              </td>
+            </tr>
+            <!-- Footer -->
+            <tr>
+              <td
+                align="center"
+                bgcolor="#f4e9d5"
+                style="
+                  background-color: #f4e9d5;
+                  border-top: 1px solid #e6d4b3;
+                  padding: 16px 24px;
+                  font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+                "
+              >
+                <p style="margin: 0; font-size: 12px; color: #9a5a2e">ديوانيتنا · {{ .SiteURL }}</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

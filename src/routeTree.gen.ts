@@ -9,50 +9,477 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as InstallRouteImport } from './routes/install'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppSpendingRouteImport } from './routes/_app/spending'
+import { Route as AppRequestsRouteImport } from './routes/_app/requests'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
+import { Route as AppMoreRouteImport } from './routes/_app/more'
+import { Route as AppFoodRouteImport } from './routes/_app/food'
+import { Route as AppBudgetRouteImport } from './routes/_app/budget'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppVotesIndexRouteImport } from './routes/_app/votes.index'
+import { Route as AppMembersIndexRouteImport } from './routes/_app/members.index'
+import { Route as AppInstantVoteIndexRouteImport } from './routes/_app/instant-vote.index'
+import { Route as AppEventsIndexRouteImport } from './routes/_app/events.index'
+import { Route as AppVotesIdRouteImport } from './routes/_app/votes.$id'
+import { Route as AppMembersIdRouteImport } from './routes/_app/members.$id'
+import { Route as AppInstantVoteIdRouteImport } from './routes/_app/instant-vote.$id'
+import { Route as AppEventsIdRouteImport } from './routes/_app/events.$id'
 
-const IndexRoute = IndexRouteImport.update({
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstallRoute = InstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSpendingRoute = AppSpendingRouteImport.update({
+  id: '/spending',
+  path: '/spending',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRequestsRoute = AppRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPaymentsRoute = AppPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreRoute = AppMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFoodRoute = AppFoodRouteImport.update({
+  id: '/food',
+  path: '/food',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBudgetRoute = AppBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVotesIndexRoute = AppVotesIndexRouteImport.update({
+  id: '/votes/',
+  path: '/votes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembersIndexRoute = AppMembersIndexRouteImport.update({
+  id: '/members/',
+  path: '/members/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInstantVoteIndexRoute = AppInstantVoteIndexRouteImport.update({
+  id: '/instant-vote/',
+  path: '/instant-vote/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEventsIndexRoute = AppEventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppVotesIdRoute = AppVotesIdRouteImport.update({
+  id: '/votes/$id',
+  path: '/votes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembersIdRoute = AppMembersIdRouteImport.update({
+  id: '/members/$id',
+  path: '/members/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInstantVoteIdRoute = AppInstantVoteIdRouteImport.update({
+  id: '/instant-vote/$id',
+  path: '/instant-vote/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEventsIdRoute = AppEventsIdRouteImport.update({
+  id: '/events/$id',
+  path: '/events/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/install': typeof InstallRoute
+  '/login': typeof LoginRoute
+  '/admin': typeof AppAdminRoute
+  '/budget': typeof AppBudgetRoute
+  '/food': typeof AppFoodRoute
+  '/more': typeof AppMoreRoute
+  '/notifications': typeof AppNotificationsRoute
+  '/payments': typeof AppPaymentsRoute
+  '/profile': typeof AppProfileRoute
+  '/requests': typeof AppRequestsRoute
+  '/spending': typeof AppSpendingRoute
+  '/events/$id': typeof AppEventsIdRoute
+  '/instant-vote/$id': typeof AppInstantVoteIdRoute
+  '/members/$id': typeof AppMembersIdRoute
+  '/votes/$id': typeof AppVotesIdRoute
+  '/events/': typeof AppEventsIndexRoute
+  '/instant-vote/': typeof AppInstantVoteIndexRoute
+  '/members/': typeof AppMembersIndexRoute
+  '/votes/': typeof AppVotesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/install': typeof InstallRoute
+  '/login': typeof LoginRoute
+  '/admin': typeof AppAdminRoute
+  '/budget': typeof AppBudgetRoute
+  '/food': typeof AppFoodRoute
+  '/more': typeof AppMoreRoute
+  '/notifications': typeof AppNotificationsRoute
+  '/payments': typeof AppPaymentsRoute
+  '/profile': typeof AppProfileRoute
+  '/requests': typeof AppRequestsRoute
+  '/spending': typeof AppSpendingRoute
+  '/': typeof AppIndexRoute
+  '/events/$id': typeof AppEventsIdRoute
+  '/instant-vote/$id': typeof AppInstantVoteIdRoute
+  '/members/$id': typeof AppMembersIdRoute
+  '/votes/$id': typeof AppVotesIdRoute
+  '/events': typeof AppEventsIndexRoute
+  '/instant-vote': typeof AppInstantVoteIndexRoute
+  '/members': typeof AppMembersIndexRoute
+  '/votes': typeof AppVotesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/install': typeof InstallRoute
+  '/login': typeof LoginRoute
+  '/_app/admin': typeof AppAdminRoute
+  '/_app/budget': typeof AppBudgetRoute
+  '/_app/food': typeof AppFoodRoute
+  '/_app/more': typeof AppMoreRoute
+  '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/payments': typeof AppPaymentsRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/requests': typeof AppRequestsRoute
+  '/_app/spending': typeof AppSpendingRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/events/$id': typeof AppEventsIdRoute
+  '/_app/instant-vote/$id': typeof AppInstantVoteIdRoute
+  '/_app/members/$id': typeof AppMembersIdRoute
+  '/_app/votes/$id': typeof AppVotesIdRoute
+  '/_app/events/': typeof AppEventsIndexRoute
+  '/_app/instant-vote/': typeof AppInstantVoteIndexRoute
+  '/_app/members/': typeof AppMembersIndexRoute
+  '/_app/votes/': typeof AppVotesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/install'
+    | '/login'
+    | '/admin'
+    | '/budget'
+    | '/food'
+    | '/more'
+    | '/notifications'
+    | '/payments'
+    | '/profile'
+    | '/requests'
+    | '/spending'
+    | '/events/$id'
+    | '/instant-vote/$id'
+    | '/members/$id'
+    | '/votes/$id'
+    | '/events/'
+    | '/instant-vote/'
+    | '/members/'
+    | '/votes/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/install'
+    | '/login'
+    | '/admin'
+    | '/budget'
+    | '/food'
+    | '/more'
+    | '/notifications'
+    | '/payments'
+    | '/profile'
+    | '/requests'
+    | '/spending'
+    | '/'
+    | '/events/$id'
+    | '/instant-vote/$id'
+    | '/members/$id'
+    | '/votes/$id'
+    | '/events'
+    | '/instant-vote'
+    | '/members'
+    | '/votes'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/install'
+    | '/login'
+    | '/_app/admin'
+    | '/_app/budget'
+    | '/_app/food'
+    | '/_app/more'
+    | '/_app/notifications'
+    | '/_app/payments'
+    | '/_app/profile'
+    | '/_app/requests'
+    | '/_app/spending'
+    | '/_app/'
+    | '/_app/events/$id'
+    | '/_app/instant-vote/$id'
+    | '/_app/members/$id'
+    | '/_app/votes/$id'
+    | '/_app/events/'
+    | '/_app/instant-vote/'
+    | '/_app/members/'
+    | '/_app/votes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  InstallRoute: typeof InstallRoute
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/solid-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/install': {
+      id: '/install'
+      path: '/install'
+      fullPath: '/install'
+      preLoaderRoute: typeof InstallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/spending': {
+      id: '/_app/spending'
+      path: '/spending'
+      fullPath: '/spending'
+      preLoaderRoute: typeof AppSpendingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/requests': {
+      id: '/_app/requests'
+      path: '/requests'
+      fullPath: '/requests'
+      preLoaderRoute: typeof AppRequestsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/payments': {
+      id: '/_app/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AppPaymentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more': {
+      id: '/_app/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AppMoreRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/food': {
+      id: '/_app/food'
+      path: '/food'
+      fullPath: '/food'
+      preLoaderRoute: typeof AppFoodRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/budget': {
+      id: '/_app/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof AppBudgetRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/votes/': {
+      id: '/_app/votes/'
+      path: '/votes'
+      fullPath: '/votes/'
+      preLoaderRoute: typeof AppVotesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/members/': {
+      id: '/_app/members/'
+      path: '/members'
+      fullPath: '/members/'
+      preLoaderRoute: typeof AppMembersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/instant-vote/': {
+      id: '/_app/instant-vote/'
+      path: '/instant-vote'
+      fullPath: '/instant-vote/'
+      preLoaderRoute: typeof AppInstantVoteIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/events/': {
+      id: '/_app/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof AppEventsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/votes/$id': {
+      id: '/_app/votes/$id'
+      path: '/votes/$id'
+      fullPath: '/votes/$id'
+      preLoaderRoute: typeof AppVotesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/members/$id': {
+      id: '/_app/members/$id'
+      path: '/members/$id'
+      fullPath: '/members/$id'
+      preLoaderRoute: typeof AppMembersIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/instant-vote/$id': {
+      id: '/_app/instant-vote/$id'
+      path: '/instant-vote/$id'
+      fullPath: '/instant-vote/$id'
+      preLoaderRoute: typeof AppInstantVoteIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/events/$id': {
+      id: '/_app/events/$id'
+      path: '/events/$id'
+      fullPath: '/events/$id'
+      preLoaderRoute: typeof AppEventsIdRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRoute
+  AppBudgetRoute: typeof AppBudgetRoute
+  AppFoodRoute: typeof AppFoodRoute
+  AppMoreRoute: typeof AppMoreRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
+  AppPaymentsRoute: typeof AppPaymentsRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppRequestsRoute: typeof AppRequestsRoute
+  AppSpendingRoute: typeof AppSpendingRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppEventsIdRoute: typeof AppEventsIdRoute
+  AppInstantVoteIdRoute: typeof AppInstantVoteIdRoute
+  AppMembersIdRoute: typeof AppMembersIdRoute
+  AppVotesIdRoute: typeof AppVotesIdRoute
+  AppEventsIndexRoute: typeof AppEventsIndexRoute
+  AppInstantVoteIndexRoute: typeof AppInstantVoteIndexRoute
+  AppMembersIndexRoute: typeof AppMembersIndexRoute
+  AppVotesIndexRoute: typeof AppVotesIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRoute,
+  AppBudgetRoute: AppBudgetRoute,
+  AppFoodRoute: AppFoodRoute,
+  AppMoreRoute: AppMoreRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
+  AppPaymentsRoute: AppPaymentsRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppRequestsRoute: AppRequestsRoute,
+  AppSpendingRoute: AppSpendingRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppEventsIdRoute: AppEventsIdRoute,
+  AppInstantVoteIdRoute: AppInstantVoteIdRoute,
+  AppMembersIdRoute: AppMembersIdRoute,
+  AppVotesIdRoute: AppVotesIdRoute,
+  AppEventsIndexRoute: AppEventsIndexRoute,
+  AppInstantVoteIndexRoute: AppInstantVoteIndexRoute,
+  AppMembersIndexRoute: AppMembersIndexRoute,
+  AppVotesIndexRoute: AppVotesIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  InstallRoute: InstallRoute,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

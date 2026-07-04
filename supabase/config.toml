@@ -172,8 +172,9 @@ enable_refresh_token_rotation = true
 # Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
-# Allow/disallow new user signups to your project.
-enable_signup = true
+# Allow/disallow new user signups to your project. Invite-only: القايد creates users
+# via the invite-member edge function (admin API); self-registration is off.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -217,7 +218,9 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
+# Email provider stays enabled so existing (invited) users can request OTP codes.
+# Invite-only is enforced by [auth] enable_signup=false + client shouldCreateUser:false;
+# the only user-creation path is the invite-member edge function (service role).
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
@@ -243,10 +246,31 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Email-OTP login: expose the 6-digit {{ .Token }} (not just the magic link) so the
+# code-entry flow works. signInWithOtp for an existing user uses the magic_link template.
+[auth.email.template.magic_link]
+subject = "رمز الدخول — الديوانية"
+content_path = "./supabase/templates/magic_link.html"
+
+# Invite email — القايد invites a new member; links {{ .ConfirmationURL }} (first entry).
+[auth.email.template.invite]
+subject = "مرحبا فيك بالديوانية 👋"
+content_path = "./supabase/templates/invite.html"
+
+# Signup / email confirmation.
+[auth.email.template.confirmation]
+subject = "أكّد إيميلك — الديوانية"
+content_path = "./supabase/templates/confirmation.html"
+
+# Password / account recovery (kept for completeness; app login is OTP-based).
+[auth.email.template.recovery]
+subject = "إعادة تعيين — الديوانية"
+content_path = "./supabase/templates/recovery.html"
+
+# Confirm an email-address change.
+[auth.email.template.email_change]
+subject = "تغيير الإيميل — الديوانية"
+content_path = "./supabase/templates/email_change.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -370,6 +394,13 @@ enabled = false
 authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
+
+# Edge Functions. send-push authorizes callers itself via SEND_PUSH_SECRET (the
+# only legitimate caller is the DB notification dispatch), so the gateway JWT is
+# turned off for it — the shared secret is the sole gate. invite-member keeps the
+# default JWT gate and additionally verifies the caller's admin claim.
+[functions.send-push]
+verify_jwt = false
 
 [edge_runtime]
 enabled = true
