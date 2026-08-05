@@ -452,6 +452,10 @@
       "desc": "Group decision by majority; options or yes/no, with deadline."
     },
     "event": { "ar": "مناسبة", "desc": "Gathering with date, time, place and RSVP." },
+    "chore": {
+      "ar": "مهمة",
+      "desc": "Recurring group task (daily, weekly or monthly). Assigned by fair random rotation (everyone gets a turn before repeats) or to fixed members; القايد defines it, assignees mark their day done."
+    },
     "memberCount": 10
   },
 

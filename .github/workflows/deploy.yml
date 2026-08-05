@@ -21,6 +21,7 @@ jobs:
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+      SEND_PUSH_SECRET: ${{ secrets.SEND_PUSH_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +50,7 @@ jobs:
             VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY" \
             VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY" \
             VAPID_SUBJECT="$VAPID_SUBJECT" \
+            SEND_PUSH_SECRET="$SEND_PUSH_SECRET" \
             --project-ref "$SUPABASE_PROJECT_REF"
 
   # 2) Build the static SPA and publish to GitHub Pages.
@@ -58,6 +60,7 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
 

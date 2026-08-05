@@ -19,6 +19,7 @@ import {
   Bell,
   BellRing,
   CheckCircle,
+  ClipboardCheck,
   Dices,
   Inbox,
   PartyPopper,
@@ -61,6 +62,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   event_tomorrow: PartyPopper,
   request_approved: CheckCircle,
   rotation_drawn: Dices,
+  chore_assigned: ClipboardCheck,
   generic: Bell,
 };
 

@@ -34,6 +34,149 @@ export type Database = {
   }
   public: {
     Tables: {
+      chore_members: {
+        Row: {
+          chore_id: string
+          created_at: string
+          id: string
+          member_id: string
+          rotation_order: number
+        }
+        Insert: {
+          chore_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+          rotation_order: number
+        }
+        Update: {
+          chore_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          rotation_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_members_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chore_occurrences: {
+        Row: {
+          chore_id: string
+          created_at: string
+          done_at: string | null
+          due_date: string
+          id: string
+          member_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          chore_id: string
+          created_at?: string
+          done_at?: string | null
+          due_date: string
+          id?: string
+          member_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          chore_id?: string
+          created_at?: string
+          done_at?: string | null
+          due_date?: string
+          id?: string
+          member_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_occurrences_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_occurrences_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chores: {
+        Row: {
+          active: boolean
+          assignees_per_occurrence: number
+          assignment_mode: string
+          created_at: string
+          created_by: string
+          description: string | null
+          frequency: string
+          id: string
+          monthday: number | null
+          rotation_pointer: number
+          title: string
+          updated_at: string
+          weekday: number | null
+        }
+        Insert: {
+          active?: boolean
+          assignees_per_occurrence?: number
+          assignment_mode: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          frequency: string
+          id?: string
+          monthday?: number | null
+          rotation_pointer?: number
+          title: string
+          updated_at?: string
+          weekday?: number | null
+        }
+        Update: {
+          active?: boolean
+          assignees_per_occurrence?: number
+          assignment_mode?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          frequency?: string
+          id?: string
+          monthday?: number | null
+          rotation_pointer?: number
+          title?: string
+          updated_at?: string
+          weekday?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chores_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       diwaniya: {
         Row: {
           approval_threshold: number
@@ -913,6 +1056,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_chore_occurrences: { Args: never; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       notify_all: {
         Args: {

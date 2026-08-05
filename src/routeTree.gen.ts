@@ -26,6 +26,7 @@ import { Route as AppVotesIndexRouteImport } from './routes/_app/votes.index'
 import { Route as AppMembersIndexRouteImport } from './routes/_app/members.index'
 import { Route as AppInstantVoteIndexRouteImport } from './routes/_app/instant-vote.index'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events.index'
+import { Route as AppChoresIndexRouteImport } from './routes/_app/chores.index'
 import { Route as AppVotesIdRouteImport } from './routes/_app/votes.$id'
 import { Route as AppMembersIdRouteImport } from './routes/_app/members.$id'
 import { Route as AppInstantVoteIdRouteImport } from './routes/_app/instant-vote.$id'
@@ -115,6 +116,11 @@ const AppEventsIndexRoute = AppEventsIndexRouteImport.update({
   path: '/events/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChoresIndexRoute = AppChoresIndexRouteImport.update({
+  id: '/chores/',
+  path: '/chores/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppVotesIdRoute = AppVotesIdRouteImport.update({
   id: '/votes/$id',
   path: '/votes/$id',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/members/$id': typeof AppMembersIdRoute
   '/votes/$id': typeof AppVotesIdRoute
+  '/chores/': typeof AppChoresIndexRoute
   '/events/': typeof AppEventsIndexRoute
   '/instant-vote/': typeof AppInstantVoteIndexRoute
   '/members/': typeof AppMembersIndexRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/members/$id': typeof AppMembersIdRoute
   '/votes/$id': typeof AppVotesIdRoute
+  '/chores': typeof AppChoresIndexRoute
   '/events': typeof AppEventsIndexRoute
   '/instant-vote': typeof AppInstantVoteIndexRoute
   '/members': typeof AppMembersIndexRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_app/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/_app/members/$id': typeof AppMembersIdRoute
   '/_app/votes/$id': typeof AppVotesIdRoute
+  '/_app/chores/': typeof AppChoresIndexRoute
   '/_app/events/': typeof AppEventsIndexRoute
   '/_app/instant-vote/': typeof AppInstantVoteIndexRoute
   '/_app/members/': typeof AppMembersIndexRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/instant-vote/$id'
     | '/members/$id'
     | '/votes/$id'
+    | '/chores/'
     | '/events/'
     | '/instant-vote/'
     | '/members/'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/instant-vote/$id'
     | '/members/$id'
     | '/votes/$id'
+    | '/chores'
     | '/events'
     | '/instant-vote'
     | '/members'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/_app/instant-vote/$id'
     | '/_app/members/$id'
     | '/_app/votes/$id'
+    | '/_app/chores/'
     | '/_app/events/'
     | '/_app/instant-vote/'
     | '/_app/members/'
@@ -401,6 +413,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AppEventsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/chores/': {
+      id: '/_app/chores/'
+      path: '/chores'
+      fullPath: '/chores/'
+      preLoaderRoute: typeof AppChoresIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/votes/$id': {
       id: '/_app/votes/$id'
       path: '/votes/$id'
@@ -447,6 +466,7 @@ interface AppRouteChildren {
   AppInstantVoteIdRoute: typeof AppInstantVoteIdRoute
   AppMembersIdRoute: typeof AppMembersIdRoute
   AppVotesIdRoute: typeof AppVotesIdRoute
+  AppChoresIndexRoute: typeof AppChoresIndexRoute
   AppEventsIndexRoute: typeof AppEventsIndexRoute
   AppInstantVoteIndexRoute: typeof AppInstantVoteIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
@@ -468,6 +488,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInstantVoteIdRoute: AppInstantVoteIdRoute,
   AppMembersIdRoute: AppMembersIdRoute,
   AppVotesIdRoute: AppVotesIdRoute,
+  AppChoresIndexRoute: AppChoresIndexRoute,
   AppEventsIndexRoute: AppEventsIndexRoute,
   AppInstantVoteIndexRoute: AppInstantVoteIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,

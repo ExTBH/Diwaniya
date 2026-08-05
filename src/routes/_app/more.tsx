@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import {
   Wallet,
   Calendar,
+  ClipboardList,
   PartyPopper,
   MessageSquarePlus,
   Vote,
@@ -64,6 +65,7 @@ const SECTIONS: HubSection[] = [
       { id: 'instant-vote', ar: 'تصويت سريع', icon: Zap, to: '/instant-vote' },
       { id: 'food', ar: 'دليل المطاعم', icon: Utensils, to: '/food' },
       { id: 'members', ar: 'الأعضاء', icon: Users, to: '/members' },
+      { id: 'chores', ar: 'المهام', icon: ClipboardList, to: '/chores' },
     ],
   },
   {

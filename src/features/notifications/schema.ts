@@ -11,6 +11,7 @@ export const notificationTypeSchema = z.enum([
   'event_tomorrow',
   'request_approved',
   'rotation_drawn',
+  'chore_assigned',
   'generic',
 ]);
 

@@ -232,7 +232,7 @@ begin
 
   -- Options vote: where to go this weekend.
   insert into public.votes (title, type, deadline, created_by)
-    values ('وين نطلع الويكند؟', 'options', '2026-06-27 20:00:00+03', ali)
+    values ('وين نطلع الويكند؟', 'options', now() + interval '2 days', ali)
     returning id into vote_opts;
   insert into public.vote_options (vote_id, label, icon) values
     (vote_opts, 'البر',     'tent')    returning id into opt_bar;
@@ -249,7 +249,7 @@ begin
 
   -- Yes/No vote.
   insert into public.votes (title, type, deadline, created_by)
-    values ('نسوي رحلة العيد؟', 'yes_no', '2026-06-28 20:00:00+03', sayed)
+    values ('نسوي رحلة العيد؟', 'yes_no', now() + interval '3 days', sayed)
     returning id into vote_yn;
   insert into public.vote_ballots (vote_id, member_id, choice) values
     (vote_yn, sayed, true),
@@ -268,7 +268,7 @@ begin
 
   -- Instant vote (poll) over food places.
   insert into public.instant_votes (title, mode, closes_at, created_by)
-    values ('منين ناكل الليلة؟', 'poll', '2026-06-27 22:00:00+03', hamad)
+    values ('منين ناكل الليلة؟', 'poll', now() + interval '6 hours', hamad)
     returning id into iv;
   insert into public.instant_vote_ballots (instant_vote_id, member_id, place_id) values
     (iv, hamad, place_mashawi),
@@ -283,4 +283,55 @@ begin
     (ali, 'event_tomorrow',  'مناسبة باچر',      'قعدة الخميس الساعة ٩ بالديوانية 🎉', '/events', false, now() - interval '1 day'),
     (ali, 'request_approved','طلبك انوافق ✓',    'صار «شاشة كبيرة للمجلس» مخطط شراء',  '/requests', true,  now() - interval '2 days'),
     (ali, 'rotation_drawn',  'انسحبوا الكبار',   'إنت من الكبار هالشهر 💪',            '/payments', true,  now() - interval '3 days');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Chores seed (المهام). created_by set explicitly (auth.uid() is null under
+-- seeding). Occurrences are inserted directly here to simulate that the daily
+-- generator already ran: the rotation chore has TODAY's pending turn (ali,
+-- pool[0]) with the pointer already advanced to 1, plus YESTERDAY's completed
+-- turn (sayed, pool[3] — the pointer wrapped 3→0 yesterday, 0→1 today). So a
+-- manual generate_chore_occurrences() run today is a no-op (idempotent skip).
+-- ---------------------------------------------------------------------------
+
+do $$
+declare
+  admin_id uuid; ali uuid; yousif uuid; hamad uuid; sayed uuid; jasim uuid; mahmood uuid;
+  chore_majlis uuid; chore_coffee uuid;
+  today date := (now() at time zone 'Asia/Bahrain')::date;
+begin
+  select id into admin_id from auth.users where email = 'admin@diwaniya.test';
+  select id into ali      from auth.users where email = 'ali@diwaniya.test';
+  select id into yousif   from auth.users where email = 'yousif@diwaniya.test';
+  select id into hamad    from auth.users where email = 'hamad@diwaniya.test';
+  select id into sayed    from auth.users where email = 'sayed@diwaniya.test';
+  select id into jasim    from auth.users where email = 'jasim@diwaniya.test';
+  select id into mahmood  from auth.users where email = 'mahmood@diwaniya.test';
+
+  -- Rotation chore: daily majlis tidy-up, 4-member shuffled pool, one per day.
+  insert into public.chores (title, description, frequency, assignment_mode, assignees_per_occurrence, rotation_pointer, created_by)
+    values ('ترتيب المجلس', 'رتّب المجلس ونظّفه قبل القعدة', 'daily', 'rotation', 1, 1, admin_id)
+    returning id into chore_majlis;
+  insert into public.chore_members (chore_id, member_id, rotation_order) values
+    (chore_majlis, ali,    0),
+    (chore_majlis, yousif, 1),
+    (chore_majlis, hamad,  2),
+    (chore_majlis, sayed,  3);
+
+  -- Fixed chore: Thursday coffee & tea duty, same two members every week.
+  insert into public.chores (title, description, frequency, weekday, assignment_mode, created_by)
+    values ('قهوة وشاي الخميس', 'جهّزوا القهوة والشاي لقعدة الخميس', 'weekly', 4, 'fixed', admin_id)
+    returning id into chore_coffee;
+  insert into public.chore_members (chore_id, member_id, rotation_order) values
+    (chore_coffee, jasim,   0),
+    (chore_coffee, mahmood, 1);
+
+  -- Occurrences: yesterday's turn done (sayed), today's turn pending (ali).
+  insert into public.chore_occurrences (chore_id, member_id, due_date, status, done_at) values
+    (chore_majlis, sayed, today - 1, 'done', now() - interval '1 day'),
+    (chore_majlis, ali,   today,     'pending', null);
+
+  -- The notification the generator would have sent for today's turn.
+  insert into public.notifications (member_id, type, title, body, url, read, created_at) values
+    (ali, 'chore_assigned', 'دورك اليوم', 'عليك «ترتيب المجلس» اليوم — لا تنساها', '/chores', false, now() - interval '30 minutes');
 end $$;
