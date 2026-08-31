@@ -1,7 +1,11 @@
 /**
  * Email-OTP login (invite-only). Two steps: enter email → enter the 6-digit code.
- * Mobile-only, RTL, warm Bahraini voice. Already-signed-in visitors are sent home
- * (the router then routes them through the install gate).
+ * Mobile-only, RTL, warm Bahraini voice. Already-signed-in visitors are sent home.
+ *
+ * This screen is only ever reached from inside the installed PWA — the root route's
+ * install gate runs first (see __root.tsx). The typed-code flow is what makes that
+ * ordering safe: nothing here depends on the member clicking a link in their mail
+ * app, which would open a browser tab and hit the gate.
  */
 import { createFileRoute, redirect, useNavigate } from '@tanstack/solid-router';
 import { Show, createSignal } from 'solid-js';

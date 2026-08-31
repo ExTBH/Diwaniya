@@ -1,7 +1,9 @@
 /**
  * /install — the enforced install gate. The app is standalone-only (iOS push needs
  * it, and it's the intended "majlis" experience), so unless we're already running
- * standalone, the `_app` guard sends people here. You must be signed in to see it.
+ * standalone the ROOT route's guard sends people here — ahead of auth, so this is
+ * the first and only screen an uninstalled visitor can reach. Signing in happens
+ * afterwards, from inside the installed app.
  *
  * Two platforms:
  *  - iOS Safari: no programmatic install — we explain the Share → "أضف إلى الشاشة
@@ -18,7 +20,6 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/solid-router';
 import { Share, Plus, Download, RotateCcw, Ellipsis } from 'lucide-solid';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Button, Card, IconTile, SaduBand } from '~/components/ui';
-import { requireAuth } from '~/lib/auth';
 import { can } from '~/lib/capabilities';
 import { toArabicDigits } from '~/lib/format';
 import type { LucideIcon } from 'lucide-solid';
@@ -53,9 +54,11 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export const Route = createFileRoute('/install')({
-  beforeLoad: async ({ location }) => {
-    await requireAuth(location.href);
-    // Already installed → no reason to be here.
+  // No auth requirement: this gate is now the first thing an uninstalled visitor
+  // meets, so it must render for signed-out people too. Already standalone → there
+  // is no reason to be here; '/' then applies the auth guard and routes on to
+  // /login if needed.
+  beforeLoad: () => {
     if (can.standalone()) {
       throw redirect({ to: '/' });
     }

@@ -4,4 +4,4 @@
 export { useAuth, signInWithOtp, verifyOtp, signOut, refreshProfile, whenAuthReady } from './store';
 export type { AuthStatus } from './store';
 
-export { requireAuth, requireStandalone, requireAdmin } from './guards';
+export { requireAuth, requireInstalled, requireAdmin } from './guards';

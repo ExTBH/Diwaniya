@@ -1,7 +1,7 @@
 import { createRootRoute, Outlet } from '@tanstack/solid-router';
 import { createSignal, lazy, onMount, Show, Suspense } from 'solid-js';
 import { BrandLoader, Toaster } from '~/components/ui';
-import { useAuth } from '~/lib/auth';
+import { requireInstalled, useAuth } from '~/lib/auth';
 
 // Minimum time the boot splash stays up, so the wordmark is actually seen rather
 // than flashing away when auth resolves instantly.
@@ -13,7 +13,25 @@ const MIN_SPLASH_MS = 650;
 // the dynamic import sit behind `import.meta.env.DEV`, so prod tree-shakes it.
 const DevMenu = import.meta.env.DEV ? lazy(() => import('~/lib/dev/DevMenu')) : null;
 
+/**
+ * The install gate lives on the ROOT route so it runs before every other guard —
+ * `_app`'s `requireAuth` included. Opening the URL in a plain browser tab lands on
+ * /install, not on /login: the PWA route comes first, then you sign in from the
+ * installed app.
+ *
+ * /install itself is the one exemption, or the redirect would chase its own tail.
+ * The comparison is on `pathname` (not `href`) so a stray `?redirect=…` can't slip
+ * past it, and the app is served from the domain root (`public/CNAME`), so there is
+ * no base path to strip.
+ */
+const GATE_EXEMPT = '/install';
+
 export const Route = createRootRoute({
+  beforeLoad: ({ location }) => {
+    if (location.pathname !== GATE_EXEMPT) {
+      requireInstalled();
+    }
+  },
   component: RootLayout,
 });
 
