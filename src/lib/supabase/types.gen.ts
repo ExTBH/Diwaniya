@@ -34,6 +34,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       chore_members: {
         Row: {
           chore_id: string
@@ -709,6 +724,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           display_name: string
+          has_entered: boolean
           id: string
           is_employed: boolean
           phone: string | null
@@ -718,6 +734,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
+          has_entered?: boolean
           id: string
           is_employed?: boolean
           phone?: string | null
@@ -727,6 +744,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
+          has_entered?: boolean
           id?: string
           is_employed?: boolean
           phone?: string | null
@@ -1057,6 +1075,7 @@ export type Database = {
     }
     Functions: {
       generate_chore_occurrences: { Args: never; Returns: number }
+      get_app_config: { Args: { p_key: string }; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       notify_all: {
         Args: {
@@ -1092,12 +1111,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ping_keepalive: { Args: never; Returns: undefined }
       set_member_employed: {
         Args: { employed: boolean; target: string }
         Returns: {
           avatar_url: string | null
           created_at: string
           display_name: string
+          has_entered: boolean
           id: string
           is_employed: boolean
           phone: string | null

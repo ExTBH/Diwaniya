@@ -141,10 +141,12 @@ function RequestsScreen() {
                 </div>
               }
             >
-              {/* Read both resources here so they gate the same skeleton: threshold()
-                  reads the diwaniya resource, sorted() reads the requests resource. */}
+              {/* Read both resources here so they gate the same skeleton: the
+                  diwaniya read (compared to undefined so a missing config row —
+                  resolved null — still counts as loaded) gates on the config
+                  resource, sorted() reads the requests resource. */}
               <Show
-                when={diwaniya() && sorted().length > 0}
+                when={diwaniya() !== undefined && sorted().length > 0}
                 fallback={
                   <EmptyState
                     icon={MessageSquarePlus}

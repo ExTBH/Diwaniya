@@ -52,6 +52,8 @@ export type { EmptyStateProps } from './EmptyState';
 export { InputGroup } from './InputGroup';
 export type { InputGroupProps } from './InputGroup';
 
+export { RouteError } from './RouteError';
+
 export { BrandLoader } from './BrandLoader';
 export type { BrandLoaderProps } from './BrandLoader';
 

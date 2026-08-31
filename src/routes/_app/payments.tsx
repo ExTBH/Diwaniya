@@ -22,8 +22,10 @@ import { Inbox, Wallet } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
+  Match,
   Show,
   Suspense,
+  Switch,
   createMemo,
   createResource,
   createSignal,
@@ -73,9 +75,16 @@ function PaymentsScreen() {
   const memberId = createMemo(() => auth.profile()?.id ?? null);
   const isAdmin = createMemo(() => auth.isAdmin());
 
-  // 1) The open month (or null) — drives every dependent resource.
-  const [monthData] = createResource(fetchCurrentFundMonth);
-  const month = createMemo(() => monthData()?.month ?? null);
+  // 1) The open month (or null) — drives every dependent resource. The accessor
+  //    is state-guarded so the resource is only ever READ once it's settled: it
+  //    feeds memos and resource sources at component scope, outside the section
+  //    <Suspense> boundaries, where a pending read would register with the
+  //    route-level Suspense (wedging the pending screen if the fetch fails) and
+  //    an errored read would throw past the section boundaries. Loading/error
+  //    render states are driven explicitly off `monthData.state` below.
+  const [monthData, monthActions] = createResource(fetchCurrentFundMonth);
+  const month = (): string | null =>
+    monthData.state === 'ready' ? (monthData()?.month ?? null) : null;
 
   // 2) The diwaniya config (split numbers + Benefit details). No month key needed.
   const [diwaniya] = createResource(fetchDiwaniya);
@@ -195,113 +204,132 @@ function PaymentsScreen() {
       <main class="flex flex-col gap-[18px] px-[18px] py-6">
         <h1 class="font-heading text-maroon text-3xl font-bold">الدفعات</h1>
 
-        <Show
-          when={month()}
-          fallback={
-            <EmptyState
-              icon={Wallet}
-              title="ما فتح صندوق هالشهر بعد"
-              description="أول ما القايد يفتح صندوق الشهر بتطلع أقساطكم هني 🤝"
-            />
-          }
-        >
-          {/* 0) Month fund total — collected so far vs target (whole-group view). */}
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense fallback={<SkeletonCard lines={3} />}>
-              <Show when={summary()}>{(s) => <FundPotCard summary={s()} />}</Show>
-            </Suspense>
-          </ErrorBoundary>
+        {/* The month gate is driven entirely off monthData.state (reading .state
+            never suspends or throws): errored → retry surface, still loading →
+            skeleton, resolved-null → the designed "no month yet" empty state,
+            open month → the sections (each with its own boundary + skeleton). */}
+        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+          <Switch
+            fallback={
+              <EmptyState
+                icon={Wallet}
+                title="ما فتح صندوق هالشهر بعد"
+                description="أول ما القايد يفتح صندوق الشهر بتطلع أقساطكم هني 🤝"
+              />
+            }
+          >
+            <Match when={monthData.state === 'errored'}>
+              <SectionError reset={() => void monthActions.refetch()} />
+            </Match>
+            <Match when={monthData.state !== 'ready'}>
+              <SkeletonCard lines={3} />
+            </Match>
+            <Match when={month()}>
+              {/* 0) Month fund total — collected so far vs target (whole-group view). */}
+              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+                <Suspense fallback={<SkeletonCard lines={3} />}>
+                  <Show when={summary()}>{(s) => <FundPotCard summary={s()} />}</Show>
+                </Suspense>
+              </ErrorBoundary>
 
-          {/* 1) Dues hero — my own status. */}
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense fallback={<SkeletonCard lines={2} />}>
-              <Show
-                when={myPayment()}
-                fallback={
-                  <EmptyState
-                    icon={Wallet}
-                    title="ما عندك قسط هالشهر"
-                    description="ما عندك قسط مفتوح لهالشهر بعد."
-                  />
-                }
-              >
-                {(p) => (
-                  <DuesHero
-                    status={p().status}
-                    expected={myExpected()}
-                    onPay={() => setPaySheetOpen(true)}
-                    onUnclaim={handleUnclaim}
-                  />
-                )}
-              </Show>
-            </Suspense>
-          </ErrorBoundary>
+              {/* 1) Dues hero — my own status. */}
+              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+                <Suspense fallback={<SkeletonCard lines={2} />}>
+                  <Show
+                    when={myPayment()}
+                    fallback={
+                      <EmptyState
+                        icon={Wallet}
+                        title="ما عندك قسط هالشهر"
+                        description="ما عندك قسط مفتوح لهالشهر بعد."
+                      />
+                    }
+                  >
+                    {(p) => (
+                      <DuesHero
+                        status={p().status}
+                        expected={myExpected()}
+                        onPay={() => setPaySheetOpen(true)}
+                        onUnclaim={handleUnclaim}
+                      />
+                    )}
+                  </Show>
+                </Suspense>
+              </ErrorBoundary>
 
-          {/* 2) Split breakdown — from the diwaniya config. */}
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense fallback={<SkeletonCard lines={3} />}>
-              <Show when={diwaniya()}>{(d) => <SplitBreakdown diwaniya={d()} />}</Show>
-            </Suspense>
-          </ErrorBoundary>
+              {/* 2) Split breakdown — from the diwaniya config. */}
+              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+                <Suspense fallback={<SkeletonCard lines={3} />}>
+                  <Show when={diwaniya()}>{(d) => <SplitBreakdown diwaniya={d()} />}</Show>
+                </Suspense>
+              </ErrorBoundary>
 
-          {/* 3) Member status board. */}
-          <section class="flex flex-col gap-2.5" aria-label="حالة الأعضاء">
-            <h2 class="text-ink-soft text-[12px] font-bold">الأعضاء</h2>
-            <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-              <Suspense
-                fallback={
-                  <div class="flex flex-col gap-2.5">
-                    <For each={[0, 1, 2, 3, 4]}>
-                      {() => <Skeleton height={62} radius="var(--radius-card)" />}
-                    </For>
-                  </div>
-                }
-              >
-                <Show
-                  when={board()}
-                  fallback={
-                    <EmptyState
-                      icon={Inbox}
-                      title="ما فيه أقساط بعد"
-                      description="أول ما القايد يفتح قسط الشهر بتبيّن الأسماء هني."
-                    />
-                  }
-                >
-                  {(rows) => (
-                    <div class="flex flex-col gap-2.5">
-                      <For each={rows()}>
-                        {(payment) => (
-                          <MemberStatusRow
-                            payment={payment}
-                            isMe={payment.member_id === memberId()}
-                            isAdmin={isAdmin()}
-                            onConfirm={() => handleConfirm(payment.id)}
-                            onSetUnpaid={() => handleSetUnpaid(payment.id)}
-                          />
-                        )}
-                      </For>
-                    </div>
-                  )}
-                </Show>
-              </Suspense>
-            </ErrorBoundary>
-          </section>
-        </Show>
+              {/* 3) Member status board. */}
+              <section class="flex flex-col gap-2.5" aria-label="حالة الأعضاء">
+                <h2 class="text-ink-soft text-[12px] font-bold">الأعضاء</h2>
+                <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+                  <Suspense
+                    fallback={
+                      <div class="flex flex-col gap-2.5">
+                        <For each={[0, 1, 2, 3, 4]}>
+                          {() => <Skeleton height={62} radius="var(--radius-card)" />}
+                        </For>
+                      </div>
+                    }
+                  >
+                    <Show
+                      when={board()}
+                      fallback={
+                        <EmptyState
+                          icon={Inbox}
+                          title="ما فيه أقساط بعد"
+                          description="أول ما القايد يفتح قسط الشهر بتبيّن الأسماء هني."
+                        />
+                      }
+                    >
+                      {(rows) => (
+                        <div class="flex flex-col gap-2.5">
+                          <For each={rows()}>
+                            {(payment) => (
+                              <MemberStatusRow
+                                payment={payment}
+                                isMe={payment.member_id === memberId()}
+                                isAdmin={isAdmin()}
+                                onConfirm={() => handleConfirm(payment.id)}
+                                onSetUnpaid={() => handleSetUnpaid(payment.id)}
+                              />
+                            )}
+                          </For>
+                        </div>
+                      )}
+                    </Show>
+                  </Suspense>
+                </ErrorBoundary>
+              </section>
+            </Match>
+          </Switch>
+        </ErrorBoundary>
       </main>
 
-      {/* Pay sheet — needs the diwaniya Benefit details. Rendered once diwaniya is in. */}
-      <Show when={diwaniya()}>
-        {(d) => (
-          <PaySheet
-            open={paySheetOpen()}
-            onOpenChange={setPaySheetOpen}
-            diwaniya={d()}
-            expected={myExpected()}
-            paymentId={myPayment()?.id ?? null}
-            onClaim={handleClaim}
-          />
-        )}
-      </Show>
+      {/* Pay sheet — needs the diwaniya Benefit details. Rendered once diwaniya is
+          in. This read sits OUTSIDE the section boundaries above, so it gets its
+          own silent ErrorBoundary: if the config fetch fails, the visible error
+          already surfaces in the split-breakdown section — the sheet just stays
+          unmounted instead of crashing the whole route. */}
+      <ErrorBoundary fallback={() => null}>
+        <Show when={diwaniya()}>
+          {(d) => (
+            <PaySheet
+              open={paySheetOpen()}
+              onOpenChange={setPaySheetOpen}
+              diwaniya={d()}
+              expected={myExpected()}
+              paymentId={myPayment()?.id ?? null}
+              onClaim={handleClaim}
+            />
+          )}
+        </Show>
+      </ErrorBoundary>
     </>
   );
 }

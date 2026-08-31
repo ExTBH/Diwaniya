@@ -177,9 +177,7 @@ function ChoresScreen() {
                   <div class="flex flex-col gap-2.5">
                     <span class="text-ink-soft text-[12px] font-bold">دور الجماعة اليوم</span>
                     <For each={others()}>
-                      {(occurrence) => (
-                        <ChoreOccurrenceRow occurrence={occurrence} mine={false} />
-                      )}
+                      {(occurrence) => <ChoreOccurrenceRow occurrence={occurrence} mine={false} />}
                     </For>
                   </div>
                 </Show>

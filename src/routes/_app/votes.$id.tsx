@@ -37,6 +37,7 @@ import {
   SkeletonCard,
 } from '~/components/ui';
 import { optionIcon } from '~/features/votes/components/optionIcon';
+import { errorText } from '~/features/votes/errorText';
 import { castBallot, closeVote, fetchVoteDetail } from '~/features/votes/queries';
 import type { MyBallot, VoteDetail } from '~/features/votes/schema';
 import { useAuth } from '~/lib/auth';
@@ -46,13 +47,13 @@ export const Route = createFileRoute('/_app/votes/$id')({
   component: VoteDetailScreen,
 });
 
-/** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+/** Small inline retry surface for a section that failed to load — surfaces the real error. */
+function SectionError(props: { error: unknown; reset: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب التصويت"
-      description="صار خطأ بسيط — جرّب مرة ثانية."
+      description={`صار خطأ — جرّب مرة ثانية. (${errorText(props.error)})`}
       action={
         <Button variant="secondary" onClick={() => props.reset()}>
           إعادة المحاولة
@@ -102,7 +103,9 @@ function VoteDetailScreen() {
         </button>
 
         <section aria-label="تفاصيل التصويت">
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+          <ErrorBoundary
+            fallback={(err: unknown, reset) => <SectionError error={err} reset={reset} />}
+          >
             <Suspense fallback={<SkeletonCard lines={5} />}>
               <Show
                 when={detail()}

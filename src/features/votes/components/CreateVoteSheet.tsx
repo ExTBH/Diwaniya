@@ -14,10 +14,12 @@
 import { Plus, Send, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createStore } from 'solid-js/store';
 import { Button, Segmented, Sheet } from '~/components/ui';
 import { toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
-import { createVote } from '../queries';
+import { errorText } from '../errorText';
+import { createVote, VoteOptionsInsertError } from '../queries';
 import { voteInsertSchema, type Vote, type VoteInsert, type VoteType } from '../schema';
 
 export interface CreateVoteSheetProps {
@@ -30,7 +32,13 @@ export interface CreateVoteSheetProps {
 const FIELD_CLASS =
   'rounded-card border-line bg-surface text-ink w-full border p-[12px_14px] text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[var(--maroon)]';
 
-/** Each editable option row keeps a stable id so the For keys don't reshuffle. */
+/**
+ * Each editable option row keeps a stable id AND a stable object identity.
+ * The rows live in a store (not a signal of plain objects) so editing a label
+ * mutates the row in place via a path update — `<For>` keys by reference, and
+ * a replaced object (`{ ...r, label }`) would tear down and re-create the row's
+ * DOM node on every keystroke, dismissing the mobile keyboard.
+ */
 interface OptionRow {
   id: number;
   label: string;
@@ -43,7 +51,7 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
   const [title, setTitle] = createSignal('');
   const [type, setType] = createSignal<VoteType>('options');
   const [deadline, setDeadline] = createSignal('');
-  const [options, setOptions] = createSignal<OptionRow[]>([newRow(), newRow()]);
+  const [options, setOptions] = createStore<OptionRow[]>([newRow(), newRow()]);
   const [submitting, setSubmitting] = createSignal(false);
 
   /** Reset every field to its default — called on open. */
@@ -51,7 +59,7 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
     setTitle('');
     setType('options');
     setDeadline('');
-    setOptions([newRow(), newRow()]);
+    setOptions(() => [newRow(), newRow()]);
   }
 
   function handleOpenChange(open: boolean): void {
@@ -59,12 +67,13 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
     props.onOpenChange(open);
   }
 
+  /** Path update: mutates the matching row in place, keeping its identity. */
   function setRowLabel(id: number, label: string): void {
-    setOptions((rows) => rows.map((r) => (r.id === id ? { ...r, label } : r)));
+    setOptions((r) => r.id === id, 'label', label);
   }
 
   function addRow(): void {
-    setOptions((rows) => [...rows, newRow()]);
+    setOptions(options.length, newRow());
   }
 
   function removeRow(id: number): void {
@@ -73,9 +82,7 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
 
   /** The non-empty option labels, for an options-type vote. */
   const filledOptions = createMemo(() =>
-    options()
-      .map((r) => r.label.trim())
-      .filter((l) => l.length > 0),
+    options.map((r) => r.label.trim()).filter((l) => l.length > 0),
   );
 
   const parsed = createMemo(() => {
@@ -110,8 +117,15 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
       props.onCreated?.(row);
       toast.success('سوّينا التصويت');
       props.onOpenChange(false);
-    } catch {
-      toast.error('ما زبطت، حاول مرة ثانية.');
+    } catch (err) {
+      if (err instanceof VoteOptionsInsertError) {
+        // The vote row EXISTS — reconcile the list so it doesn't silently vanish.
+        props.onCreated?.(err.vote);
+        toast.error(`انسوى التصويت بس ما قدرنا نضيف الخيارات: ${errorText(err.cause)}`);
+        props.onOpenChange(false);
+      } else {
+        toast.error(`ما زبطت، حاول مرة ثانية. (${errorText(err)})`);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -152,7 +166,7 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
         <Show when={type() === 'options'}>
           <div class="flex flex-col gap-2">
             <span class="text-ink-soft text-[12px] font-bold">الخيارات</span>
-            <For each={options()}>
+            <For each={options}>
               {(row, i) => (
                 <div class="flex items-center gap-2">
                   <input
@@ -166,7 +180,7 @@ export const CreateVoteSheet: Component<CreateVoteSheetProps> = (props) => {
                   <button
                     type="button"
                     onClick={() => removeRow(row.id)}
-                    disabled={options().length <= 2}
+                    disabled={options.length <= 2}
                     aria-label="احذف الخيار"
                     class="text-ink-soft inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[11px] disabled:opacity-30"
                   >

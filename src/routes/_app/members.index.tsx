@@ -10,11 +10,17 @@
  * `set_member_employed` RPC — applied optimistically, then reconciled by a refetch
  * (on success and on failure, so a rejected write snaps back to server truth).
  *
+ * القايد also gets a remove affordance (شيله) per row (never on himself): a
+ * destructive confirmation bottom sheet, then the service-role `remove-member`
+ * Edge Function deletes the auth user (profile cascades) and revokes the invite.
+ * A member who has never signed in (profiles.has_entered=false) is badged
+ * «معزوم — ما دش بعد».
+ *
  * Data: fetchMembers + the current month's rotation, each a createResource wrapped
  * in <Suspense> (skeletons) and <ErrorBoundary> (retry). Numbers via lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
-import { Users } from 'lucide-solid';
+import { UserMinus, Users } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -23,10 +29,12 @@ import {
   createMemo,
   createResource,
   createSignal,
+  useTransition,
 } from 'solid-js';
-import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
-import { MemberRow } from '~/features/members/components/MemberRow';
+import { Button, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
+import { MemberRow, memberNameOf } from '~/features/members/components/MemberRow';
 import { fetchMembers, setMemberEmployed } from '~/features/members/queries';
+import { removeMember } from '~/features/admin/queries';
 import type { Profile } from '~/features/members/schema';
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
@@ -56,6 +64,40 @@ function MembersScreen() {
 
   // Members whose employment toggle is mid-flight (disabled while pending).
   const [pendingIds, setPendingIds] = createSignal<ReadonlySet<string>>(new Set());
+
+  // Remove flow (شيله) — القايد picks a member, confirms in a bottom sheet, and
+  // the remove-member Edge Function does the actual (service-role) deletion.
+  const [removeTarget, setRemoveTarget] = createSignal<Profile | null>(null);
+  const [removeBusy, setRemoveBusy] = createSignal(false);
+
+  // Removal changes server state the client can't reproduce; refetch inside a
+  // transition so the roster reconciles without re-suspending into skeletons.
+  const [, startReconcile] = useTransition();
+
+  async function handleConfirmRemove(): Promise<void> {
+    const target = removeTarget();
+    if (!target || removeBusy()) return;
+    setRemoveBusy(true);
+    try {
+      await removeMember({ user_id: target.id });
+      toast.success(`شلنا ${memberNameOf(target)} من الديوانية.`);
+      setRemoveTarget(null);
+      void startReconcile(() => {
+        void membersActions.refetch();
+      });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      toast.error(
+        code === 'member_has_activity'
+          ? 'ما ينشال — عنده دفعات ومشاركات مسجلة بالديوانية.'
+          : code === 'cannot_remove_self'
+            ? 'ما تقدر تشيل نفسك يا القايد.'
+            : 'ما زبطت، جرب مرة ثانية.',
+      );
+    } finally {
+      setRemoveBusy(false);
+    }
+  }
 
   const markPending = (id: string, on: boolean): void => {
     setPendingIds((prev) => {
@@ -156,6 +198,7 @@ function MembersScreen() {
                               onToggleEmployed={(m) => {
                                 void handleToggleEmployed(m);
                               }}
+                              onRemove={auth.isAdmin() ? setRemoveTarget : undefined}
                             />
                           </li>
                         )}
@@ -168,6 +211,48 @@ function MembersScreen() {
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {/* Remove confirmation — iOS-style bottom sheet, destructive per semantic.danger. */}
+      <Sheet
+        open={removeTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open && !removeBusy()) setRemoveTarget(null);
+        }}
+        title="تبي تشيله؟"
+      >
+        <Show when={removeTarget()}>
+          {(target) => (
+            <div class="flex flex-col gap-4 pb-2">
+              <p class="text-ink text-[14px] leading-relaxed">
+                بنشيل <span class="font-bold">{memberNameOf(target())}</span> من الديوانية نهائي —
+                ينحذف حسابه وما يقدر يدش مرة ثانية إلا بدعوة يديدة.
+              </p>
+              <button
+                type="button"
+                disabled={removeBusy()}
+                onClick={() => void handleConfirmRemove()}
+                class="rounded-pill font-body inline-flex min-h-[52px] w-full items-center justify-center gap-2 text-[15px] font-bold transition-transform active:scale-[0.98] disabled:opacity-60"
+                style={{
+                  color: '#a8331f',
+                  'background-color': 'rgba(168,51,31,0.10)',
+                  'box-shadow': 'inset 0 0 0 1px rgba(168,51,31,0.30)',
+                }}
+              >
+                <UserMinus size="1.2em" aria-hidden="true" />
+                {removeBusy() ? 'نشيله…' : 'إي، شيله'}
+              </button>
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={removeBusy()}
+                onClick={() => setRemoveTarget(null)}
+              >
+                لا، خله
+              </Button>
+            </div>
+          )}
+        </Show>
+      </Sheet>
     </>
   );
 }

@@ -14,8 +14,10 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Bell, Inbox } from 'lucide-solid';
 import {
   ErrorBoundary,
+  Match,
   Show,
   Suspense,
+  Switch,
   createEffect,
   createMemo,
   createResource,
@@ -76,9 +78,15 @@ function Home() {
     else clearBadge();
   });
 
-  // 1) The open month (or null). Drives every dependent resource.
-  const [monthData] = createResource(fetchCurrentFundMonth);
-  const month = createMemo(() => monthData()?.month ?? null);
+  // 1) The open month (or null). Drives every dependent resource. State-guarded
+  //    so the resource is only ever READ once it's settled: it feeds resource
+  //    sources at component scope, outside the section <Suspense> boundaries,
+  //    where a pending read would register with the route-level Suspense (wedging
+  //    the pending screen if the fetch fails) and an errored read would throw past
+  //    the section boundaries. Loading/error states render off `monthData.state`.
+  const [monthData, monthActions] = createResource(fetchCurrentFundMonth);
+  const month = (): string | null =>
+    monthData.state === 'ready' ? (monthData()?.month ?? null) : null;
 
   // 2) Summary + rotation — keyed off the month. A null/false source key means the
   //    resource simply doesn't fetch, so we never call the fetchers without a month.
@@ -125,22 +133,31 @@ function Home() {
           </button>
         </header>
 
-        {/* Fund pot hero — its own Suspense + ErrorBoundary; handles no-open-month. */}
+        {/* Fund pot hero — the month gate renders off monthData.state (reading
+            .state never suspends or throws): errored → retry, loading → skeleton,
+            no open month → empty state, open month → the summary card. */}
         <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={3} />}>
-            <Show
-              when={month()}
-              fallback={
-                <EmptyState
-                  icon={Inbox}
-                  title="ما فتح صندوق هالشهر بعد"
-                  description="أول ما القايد يفتح صندوق الشهر بيبيّن هني 🤝"
-                />
-              }
-            >
-              <Show when={summary()}>{(s) => <FundPotCard summary={s()} />}</Show>
-            </Show>
-          </Suspense>
+          <Switch
+            fallback={
+              <EmptyState
+                icon={Inbox}
+                title="ما فتح صندوق هالشهر بعد"
+                description="أول ما القايد يفتح صندوق الشهر بيبيّن هني 🤝"
+              />
+            }
+          >
+            <Match when={monthData.state === 'errored'}>
+              <SectionError reset={() => void monthActions.refetch()} />
+            </Match>
+            <Match when={monthData.state !== 'ready'}>
+              <SkeletonCard lines={3} />
+            </Match>
+            <Match when={month()}>
+              <Suspense fallback={<SkeletonCard lines={3} />}>
+                <Show when={summary()}>{(s) => <FundPotCard summary={s()} />}</Show>
+              </Suspense>
+            </Match>
+          </Switch>
         </ErrorBoundary>
 
         {/* Quick actions — static, no data. */}

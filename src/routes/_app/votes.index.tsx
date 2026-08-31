@@ -24,6 +24,7 @@ import {
 } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { CreateVoteSheet } from '~/features/votes/components/CreateVoteSheet';
+import { errorText } from '~/features/votes/errorText';
 import { VoteCard } from '~/features/votes/components/VoteCard';
 import { fetchVotes } from '~/features/votes/queries';
 import type { VoteListItem } from '~/features/votes/schema';
@@ -41,13 +42,13 @@ export const Route = createFileRoute('/_app/votes/')({
   component: VotesScreen,
 });
 
-/** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+/** Small inline retry surface for a section that failed to load — surfaces the real error. */
+function SectionError(props: { error: unknown; reset: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب التصاويت"
-      description="صار خطأ بسيط — جرّب مرة ثانية."
+      description={`صار خطأ — جرّب مرة ثانية. (${errorText(props.error)})`}
       action={
         <Button variant="secondary" onClick={() => props.reset()}>
           إعادة المحاولة
@@ -102,7 +103,9 @@ function VotesScreen() {
 
         {/* Votes list */}
         <section class="flex flex-col gap-2.5" aria-label="قائمة التصاويت">
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+          <ErrorBoundary
+            fallback={(err: unknown, reset) => <SectionError error={err} reset={reset} />}
+          >
             <Suspense
               fallback={
                 <div class="flex flex-col gap-2.5">

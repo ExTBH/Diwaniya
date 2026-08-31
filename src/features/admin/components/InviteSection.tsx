@@ -1,10 +1,10 @@
 /**
- * InviteSection — القايد invites a new member (الدعوات): just an email, plus an
- * optional username. The invited member completes their own profile (name + phone)
- * on first login, and employment is set later via the Members screen toggle — so
- * the invite stays minimal. Calls the inviteMember helper (the service-role
- * invite-member Edge Function). Disabled while pending; inline warm Arabic
- * success/error; clears on success.
+ * InviteSection — القايد invites a new member (الدعوات): email + display name,
+ * BOTH required. The name is required so the invitee never appears nameless in
+ * the roster before their first login (they can still rename themselves later);
+ * phone/employment come later via the profile + Members screen toggle. Calls
+ * the inviteMember helper (the service-role invite-member Edge Function).
+ * Disabled while pending; inline warm Arabic success/error; clears on success.
  */
 import { UserPlus } from 'lucide-solid';
 import { type Component, createSignal } from 'solid-js';
@@ -22,17 +22,22 @@ export const InviteSection: Component = () => {
   async function onSubmit(e: Event) {
     e.preventDefault();
     const value = email().trim();
+    const displayName = name().trim();
     if (!value) {
       toast.error('دخّل الإيميل أول.');
+      return;
+    }
+    if (!displayName) {
+      toast.error('دخّل اسم العضو بعد — عشان ما يطلع بدون اسم.');
       return;
     }
     setBusy(true);
     try {
       await inviteMember({
         email: value,
-        display_name: name().trim() || undefined,
+        display_name: displayName,
       });
-      toast.success(`دعينا ${value} للديوانية`);
+      toast.success(`دعينا ${displayName} للديوانية`);
       setEmail('');
       setName('');
     } catch {
@@ -47,8 +52,8 @@ export const InviteSection: Component = () => {
       <form class="flex flex-col gap-4" onSubmit={(e) => void onSubmit(e)}>
         <h2 class="text-ink font-heading text-[18px] font-bold">الدعوات</h2>
         <p class="text-ink-soft text-[12px] leading-relaxed">
-          دخّل إيميل العضو بس — هو بيكمّل اسمه ورقمه أول ما يدخل. تقدر تحدّد إذا موظف من صفحة
-          الأعضاء.
+          دخّل إيميل العضو واسمه — يقدر يغيّر اسمه ويكمّل رقمه أول ما يدخل. تقدر تحدّد إذا موظف من
+          صفحة الأعضاء.
         </p>
 
         <AdminField
@@ -62,7 +67,7 @@ export const InviteSection: Component = () => {
           disabled={busy()}
         />
         <AdminField
-          label="اسم المستخدم (اختياري)"
+          label="اسم العضو"
           value={name()}
           onInput={setName}
           placeholder="مثال: علي"

@@ -21,12 +21,17 @@ import {
  * rejected server-side otherwise.
  */
 
-/** The single group config row (diwaniya is a singleton). */
-export async function fetchDiwaniya(): Promise<Diwaniya> {
-  const { data, error } = await supabase.from('diwaniya').select('*').limit(1).single();
+/**
+ * The single group config row (diwaniya is a singleton), or null when the row
+ * doesn't exist yet. A migration bootstraps the singleton, so null is a
+ * shouldn't-happen state — but the app must degrade to an empty state rather
+ * than crash on it (production once launched with an empty table).
+ */
+export async function fetchDiwaniya(): Promise<Diwaniya | null> {
+  const { data, error } = await supabase.from('diwaniya').select('*').limit(1).maybeSingle();
 
   if (error) throw error;
-  return diwaniyaSchema.parse(data);
+  return data ? diwaniyaSchema.parse(data) : null;
 }
 
 /** The latest open fund month, or null if none is currently open. */
@@ -137,6 +142,9 @@ export async function createFundMonth(input: FundMonthInsert): Promise<FundMonth
  */
 export async function provisionMonthPayments(month: string): Promise<number> {
   const diwaniya = await fetchDiwaniya();
+  if (!diwaniya) {
+    throw new Error('إعدادات الديوانية ما هي موجودة بعد — ما نقدر نفتح الشهر بدونها.');
+  }
 
   const [profilesRes, existingRes] = await Promise.all([
     supabase.from('profiles').select('id'),

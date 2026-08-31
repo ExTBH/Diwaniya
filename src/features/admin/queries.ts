@@ -1,5 +1,10 @@
 import { supabase } from '~/lib/supabase/client';
-import { inviteMemberInputSchema, type InviteMemberInput } from './schema';
+import {
+  inviteMemberInputSchema,
+  removeMemberInputSchema,
+  type InviteMemberInput,
+  type RemoveMemberInput,
+} from './schema';
 
 /**
  * Admin (القايد) feature data access. The admin section composes existing
@@ -43,4 +48,42 @@ export async function inviteMember(input: InviteMemberInput): Promise<{ userId: 
   }
 
   return { userId: res.user_id };
+}
+
+/**
+ * Remove a member via the `remove-member` Edge Function (القايد only). The
+ * function verifies the caller's admin claim, refuses self-removal, deletes the
+ * auth user (the profile row cascades), and marks the invitation 'revoked'.
+ * Throws an Error whose message is the function's error code so the UI can map
+ * `member_has_activity` (member has authored rows and can't be hard-deleted)
+ * to a distinct friendly message.
+ */
+export async function removeMember(input: RemoveMemberInput): Promise<void> {
+  const body = removeMemberInputSchema.parse(input);
+
+  interface RemoveResponse {
+    ok: boolean;
+    error?: string;
+  }
+
+  const result: { data: unknown; error: unknown } = await supabase.functions.invoke(
+    'remove-member',
+    { body },
+  );
+
+  // supabase-js surfaces non-2xx as FunctionsHttpError with the Response
+  // attached — pull the body's error code out so the UI can branch on it.
+  if (result.error) {
+    const ctx = (result.error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      const res = (await ctx.json().catch(() => null)) as RemoveResponse | null;
+      if (res?.error) throw new Error(res.error);
+    }
+    throw result.error instanceof Error ? result.error : new Error('remove_failed');
+  }
+
+  const res = result.data as RemoveResponse | null;
+  if (!res?.ok) {
+    throw new Error(res?.error ?? 'remove_failed');
+  }
 }

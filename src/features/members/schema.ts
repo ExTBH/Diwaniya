@@ -11,6 +11,7 @@ export const profileSchema = z.object({
   phone: z.string().nullable(),
   avatar_url: z.string().nullable(),
   is_employed: z.boolean(),
+  has_entered: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
 });

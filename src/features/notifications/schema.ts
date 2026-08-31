@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 export const notificationTypeSchema = z.enum([
   'payment_due',
+  'vote_created',
   'vote_closing',
   'event_tomorrow',
   'request_approved',

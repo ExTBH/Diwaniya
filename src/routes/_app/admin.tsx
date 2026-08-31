@@ -12,9 +12,9 @@
  * (retry). All amounts/numbers render through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
-import { ShieldCheck } from 'lucide-solid';
+import { Inbox, ShieldCheck } from 'lucide-solid';
 import { ErrorBoundary, Show, Suspense, createResource } from 'solid-js';
-import { Badge, SaduBand, SkeletonCard } from '~/components/ui';
+import { Badge, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { BenefitSection } from '~/features/admin/components/BenefitSection';
 import { InviteSection } from '~/features/admin/components/InviteSection';
 import { MonthSection } from '~/features/admin/components/MonthSection';
@@ -56,7 +56,20 @@ function AdminScreen() {
             config read; each section is a Card. */}
         <ErrorBoundary fallback={(_e, reset) => <SectionRetry reset={reset} />}>
           <Suspense fallback={<SkeletonCard lines={4} />}>
-            <Show when={config()}>
+            {/* config() is null only if the bootstrap migration hasn't landed —
+                say so instead of silently hiding every admin section. */}
+            <Show
+              when={config()}
+              fallback={
+                <Show when={config() === null}>
+                  <EmptyState
+                    icon={Inbox}
+                    title="إعدادات الديوانية ما هي جاهزة"
+                    description="صفّ الإعدادات ما انزرع بقاعدة البيانات بعد — حدّث النسخة وحاول مرة ثانية."
+                  />
+                </Show>
+              }
+            >
               {(cfg) => (
                 <>
                   <RotationAdminSection month={openMonth()} config={cfg()} />

@@ -58,6 +58,7 @@ export const Route = createFileRoute('/_app/notifications')({
 /** type → Lucide icon (design-system §12 iconography). */
 const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   payment_due: Wallet,
+  vote_created: Vote,
   vote_closing: Vote,
   event_tomorrow: PartyPopper,
   request_approved: CheckCircle,

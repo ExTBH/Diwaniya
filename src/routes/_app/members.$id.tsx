@@ -21,6 +21,7 @@ import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
 import { Avatar, Badge, Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
+import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
 import { fetchMyStats } from '~/features/profile/queries';
@@ -219,6 +220,7 @@ function MemberProfile(props: {
   // Admin controls only make sense for *other* members; editing yourself lives
   // on the profile screen, and employment is never self-served.
   const showAdmin = (): boolean => props.isAdmin && !props.isMe;
+  const name = (): string => memberNameOf(props.member);
   return (
     <div class="flex flex-col gap-[14px]">
       {/* Hero — avatar + name + subtitle + badges. */}
@@ -226,15 +228,13 @@ function MemberProfile(props: {
         <div class="flex items-center gap-3">
           <Avatar
             size="lg"
-            initials={initialOf(props.member.display_name)}
+            initials={initialOf(name())}
             src={props.member.avatar_url ?? undefined}
-            alt={props.member.display_name}
+            alt={name()}
             ring={props.isMajor ? 'highlight' : 'default'}
           />
           <div class="flex min-w-0 flex-col gap-1">
-            <span class="text-ink font-heading truncate text-[20px] font-bold">
-              {props.member.display_name}
-            </span>
+            <span class="text-ink font-heading truncate text-[20px] font-bold">{name()}</span>
 
             {/* subtitle: employment + founding-quarter line */}
             <span class="text-ink-soft truncate text-[12px] font-medium">
@@ -257,6 +257,10 @@ function MemberProfile(props: {
               </Show>
               <Show when={props.isMajor}>
                 <Badge variant="warning">من الكبار هالشهر</Badge>
+              </Show>
+              {/* Invited but never signed in yet. */}
+              <Show when={!props.member.has_entered}>
+                <Badge variant="warning">معزوم — ما دش بعد</Badge>
               </Show>
             </div>
           </div>
@@ -307,7 +311,7 @@ function MemberProfile(props: {
           <div class="flex flex-wrap gap-2">
             <a
               href={`tel:${phone()}`}
-              aria-label={`اتصل بـ ${props.member.display_name}`}
+              aria-label={`اتصل بـ ${name()}`}
               class="rounded-button border-line bg-surface text-maroon inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border px-3 py-2 text-[12.5px] font-bold no-underline transition-transform active:scale-[0.98]"
             >
               <Phone size="1.1em" aria-hidden="true" />
@@ -317,7 +321,7 @@ function MemberProfile(props: {
               href={whatsappHref(phone())}
               target="_blank"
               rel="noreferrer"
-              aria-label={`واتساب ${props.member.display_name}`}
+              aria-label={`واتساب ${name()}`}
               class="rounded-button inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border px-3 py-2 text-[12.5px] font-bold no-underline transition-transform active:scale-[0.98]"
               style={{
                 color: WHATSAPP_GREEN,

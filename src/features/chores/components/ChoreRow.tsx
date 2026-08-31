@@ -26,10 +26,7 @@ export const ChoreRow: Component<ChoreRowProps> = (props) => {
       onClick={props.onClick ? () => props.onClick?.() : undefined}
       ariaLabel={props.onClick ? props.chore.title : undefined}
       trailing={
-        <Show
-          when={props.chore.active}
-          fallback={<Badge variant="neutral">موقّفة حاليًا</Badge>}
-        >
+        <Show when={props.chore.active} fallback={<Badge variant="neutral">موقّفة حاليًا</Badge>}>
           <Show
             when={props.chore.nextUp}
             fallback={

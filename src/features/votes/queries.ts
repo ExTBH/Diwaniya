@@ -137,14 +137,39 @@ export async function fetchVoteDetail(
 }
 
 /**
+ * The options insert of a two-step createVote failed AFTER the vote row was
+ * created. Carries the created vote so the caller can still reconcile its list
+ * (the vote EXISTS server-side — silently dropping it made a created vote seem
+ * to vanish) while surfacing the underlying failure.
+ */
+export class VoteOptionsInsertError extends Error {
+  constructor(
+    readonly vote: Vote,
+    cause: unknown,
+  ) {
+    super(
+      `Vote ${vote.id} was created but inserting its options failed: ${
+        cause instanceof Error
+          ? cause.message
+          : typeof cause === 'object' && cause !== null && 'message' in cause
+            ? String(cause.message)
+            : String(cause)
+      }`,
+      { cause },
+    );
+    this.name = 'VoteOptionsInsertError';
+  }
+}
+
+/**
  * Create a vote, then (for 'options' votes) insert its options.
  *
  * NOTE: this is a TWO-STEP, NON-TRANSACTIONAL flow — there is no runtime server
  * to wrap it in a transaction. The vote is inserted first; if the follow-up
- * option insert fails, the vote will exist without options and the caller should
- * surface the error (the options can be retried via createVote's sub-step or a
- * dedicated option insert). created_by defaults to auth.uid(); status starts
- * 'open' server-side.
+ * option insert fails, the vote already exists without options — that case is
+ * thrown as VoteOptionsInsertError (carrying the created vote) so the caller can
+ * refetch/reconcile instead of pretending nothing was created. created_by
+ * defaults to auth.uid(); status starts 'open' server-side.
  */
 export async function createVote(
   input: VoteInsert,
@@ -173,7 +198,7 @@ export async function createVote(
         icon: o.icon ?? null,
       })),
     );
-    if (optError) throw optError;
+    if (optError) throw new VoteOptionsInsertError(vote, optError);
   }
 
   return vote;

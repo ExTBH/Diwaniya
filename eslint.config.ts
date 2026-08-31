@@ -12,6 +12,8 @@ export default tseslint.config(
       'dist',
       'dev-dist',
       'node_modules',
+      // Playwright MCP browser-session artifacts (already gitignored).
+      '.playwright-mcp',
       'design',
       'scripts',
       // Edge Functions are Deno, not part of the app tsconfig — linted by their own toolchain.
