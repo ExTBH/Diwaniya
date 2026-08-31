@@ -276,3 +276,32 @@ The Supabase anon key is public by design; client code is fully untrusted. There
 - **مناسبة (event):** gathering with date/time/place + RSVP.
 - **Navigation:** bottom tab bar (home · payments · **center FAB** · more · profile) + a "more"
   hub. iOS-style bottom sheets preferred over full-screen modals.
+
+---
+
+## Deployment & live ops (state as of 2026-08-31)
+
+- **Live Supabase project:** `nfqgbxsfvocqbptqxept` — fully deployed (all migrations, edge
+  functions `send-push` / `invite-member` / `keepalive`, function secrets, auth config).
+- **CI is the deploy path.** Every push to `main` runs `.github/workflows/deploy.yml`:
+  `db push` → **`config push`** → `functions deploy` → `secrets set` → Pages build.
+  Changing anything under `supabase/` (including `config.toml`) deploys itself — never
+  click-ops the dashboard.
+- **Per-environment auth config** lives in `config.toml` under `[remotes.production]`
+  (e.g. prod `site_url = https://diwaniya.extbh.dev`); base `[auth]` keeps local-dev values.
+- **Per-environment runtime config** (push dispatch URL/secret, keepalive URL) lives in the
+  RLS-locked **`public.app_config` table** (read via `get_app_config()` by definer functions) —
+  NOT in GUCs: hosted Supabase denies `alter database/role set app.*`. Upsert rows there when
+  URLs/secrets change.
+- **One-off prod SQL:** `supabase db query "<sql>" --linked` (psql is not installed here).
+- **CLI auth:** the token in the macOS keychain was **revoked** during rotation — before any
+  manual management-API CLI command, run `supabase login` with a fresh token (from
+  supabase.com/dashboard/account/tokens). CI uses the `SUPABASE_ACCESS_TOKEN` repo secret
+  (current, full-access). Never commit tokens; delete any local token file after use.
+- **Git identity:** GitHub email privacy is on — commits must use
+  `84900328+ExTBH@users.noreply.github.com` (already set in local git config).
+- **Keepalive:** daily pg_cron (`keepalive-daily`, 01:00 UTC) → pg_net → `keepalive` edge
+  function keeps the free-tier project from pausing. Chores generator runs at 03:30 UTC.
+- **Local quirk:** Docker Desktop wedges often — `pkill -f "Docker Desktop"; open -a Docker`,
+  poll `docker info`. The local edge-runtime container can stay dead after restarts
+  (`docker start supabase_edge_runtime_diwaniya`).
