@@ -75,6 +75,17 @@ export default tseslint.config(
         'PushManager.prototype.subscribe',
         'PushManager.prototype.getSubscription',
         'PushSubscription.prototype.unsubscribe',
+        // Hard refresh (pull-to-refresh stage 2) — all behind can.serviceWorker() /
+        // can.cacheStorage() in src/lib/pwa/hardRefresh.ts, falling back to a plain
+        // reload. Listed as the standing assertion even where the current
+        // browserslist data doesn't flag them.
+        'caches',
+        'CacheStorage',
+        'CacheStorage.prototype.keys',
+        'CacheStorage.prototype.delete',
+        'navigator.serviceWorker.getRegistration',
+        'ServiceWorkerRegistration.prototype.update',
+        'ServiceWorker.prototype.postMessage',
       ],
     },
   },

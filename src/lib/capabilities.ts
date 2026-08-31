@@ -26,6 +26,21 @@ export const can = {
   vibrate: (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator,
 
   /**
+   * Service-worker control — registration lookup, `update()`, and messaging.
+   * Present on every target, but absent in insecure contexts and in some private
+   * modes, and there is simply no worker registered in `pnpm dev` (see
+   * vite.config.ts). Callers must have a no-worker path.
+   */
+  serviceWorker: (): boolean => typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
+
+  /**
+   * CacheStorage — used only to wipe stale precached assets on a hard refresh.
+   * `caches` is undefined in insecure contexts and in Firefox private windows,
+   * so it is never assumed.
+   */
+  cacheStorage: (): boolean => typeof window !== 'undefined' && 'caches' in window,
+
+  /**
    * Running as an installed standalone PWA (required for iOS push + the install gate).
    * iOS Safari exposes the legacy `navigator.standalone` *property* even when not
    * installed (its value is then `false`), so we must read the VALUE — `'standalone'
