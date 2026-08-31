@@ -137,6 +137,41 @@ export async function fetchVoteDetail(
 }
 
 /**
+ * The ONE open vote that's still waiting on the current member — the soonest
+ * deadline first (votes with no deadline last, then oldest first so the longest-
+ * waiting one surfaces). Returns null when the member has voted on everything
+ * open, so Home can hide its section entirely instead of showing an empty shell.
+ *
+ * Shape: two narrow reads (open votes; the member's own ballots) against the
+ * existing policies — no new SQL, no new index. RLS already scopes both to the
+ * diwaniya; the "not yet voted" filter here is UX only. The chosen vote is then
+ * assembled through fetchVoteDetail so Home gets the exact same Zod-parsed shape
+ * the detail screen casts against.
+ */
+export async function fetchPendingVote(currentUserId: string): Promise<VoteDetail | null> {
+  if (!currentUserId) return null;
+
+  const [openRes, mineRes] = await Promise.all([
+    supabase
+      .from('votes')
+      .select('id, deadline, created_at')
+      .eq('status', 'open')
+      .order('deadline', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true }),
+    supabase.from('vote_ballots').select('vote_id').eq('member_id', currentUserId),
+  ]);
+
+  if (openRes.error) throw openRes.error;
+  if (mineRes.error) throw mineRes.error;
+
+  const voted = new Set((mineRes.data ?? []).map((row) => row.vote_id));
+  const next = (openRes.data ?? []).find((row) => !voted.has(row.id));
+  if (!next) return null;
+
+  return fetchVoteDetail(next.id, currentUserId);
+}
+
+/**
  * The options insert of a two-step createVote failed AFTER the vote row was
  * created. Carries the created vote so the caller can still reconcile its list
  * (the vote EXISTS server-side — silently dropping it made a created vote seem

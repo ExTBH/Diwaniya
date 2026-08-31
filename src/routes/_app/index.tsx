@@ -22,6 +22,7 @@ import {
   createMemo,
   createResource,
   createSignal,
+  lazy,
 } from 'solid-js';
 import { Button, EmptyState, IconTile, SaduBand, SkeletonCard } from '~/components/ui';
 import { FundPotCard } from '~/features/fund/components/FundPotCard';
@@ -33,6 +34,13 @@ import { MajorMembersCard } from '~/features/rotation/components/MajorMembersCar
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
 import { clearBadge, setBadge } from '~/lib/capabilities';
+
+/**
+ * "تصويت ناطرك" — the one open vote still waiting on this member, votable inline.
+ * Lazily imported so the votes feature (queries + schema + ballot cards) stays in
+ * its own async chunk and out of Home's initial chunk.
+ */
+const PendingVoteSection = lazy(() => import('~/features/votes/components/PendingVoteSection'));
 
 export const Route = createFileRoute('/_app/')({
   component: Home,
@@ -162,6 +170,13 @@ function Home() {
 
         {/* Quick actions — static, no data. */}
         <QuickActions />
+
+        {/* تصويت ناطرك — vote straight from Home. The lazy chunk gets a bare
+            <Suspense> (no fallback): the section hides itself when nothing is
+            pending, so Home must show nothing at all until it resolves. */}
+        <Suspense>
+          <PendingVoteSection />
+        </Suspense>
 
         {/* الكبار هالشهر — own Suspense + ErrorBoundary; only when a month is open. */}
         <Show when={month()}>
