@@ -9,7 +9,14 @@ export const profileSchema = z.object({
   id: z.uuid(),
   display_name: z.string(),
   phone: z.string().nullable(),
+  // EITHER a legacy external url (typed in before uploads existed) OR the
+  // long-lived signed download url minted at upload time. Not necessarily a
+  // parseable URL for legacy rows, so it stays a plain string here.
   avatar_url: z.string().nullable(),
+  // Storage object key in the private `avatars` bucket (`<uid>/<random>.<ext>`),
+  // kept so the previous object can be deleted on re-upload. NULL when the photo
+  // is a legacy external url, or when there is no photo.
+  avatar_path: z.string().nullable(),
   is_employed: z.boolean(),
   has_entered: z.boolean(),
   // DISPLAY ONLY mirror of the JWT app_metadata claim (قايد badge). Server-managed
@@ -31,6 +38,7 @@ export const profileUpdateSchema = z
     display_name: z.string().trim().min(1).max(60),
     phone: z.string().trim().max(20).nullable(),
     avatar_url: z.string().trim().url().nullable(),
+    avatar_path: z.string().trim().min(1).nullable(),
   })
   .partial();
 
