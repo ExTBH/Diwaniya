@@ -36,6 +36,21 @@ export const notificationSchema = z.object({
   url: z.string().nullable(),
   read: z.boolean(),
   created_at: z.string(),
+  /**
+   * The domain row this notification is about (vote / event / payment id), so the UI can
+   * group or deduplicate by subject without parsing `url`. Untyped server-side on purpose —
+   * it spans tables, so there is no FK. Null for notifications that aren't about one row.
+   * Server-set only: there is no client column grant on it.
+   */
+  ref_id: z.uuid().nullable(),
+  /**
+   * Idempotency key for SCHEDULED notifications (e.g.
+   * `vote_closing:<vote_id>:<member_id>:<tier_minutes>`), unique when not null. Repeated cron
+   * sweeps insert with `on conflict (dedupe_key) do nothing`, so each (subject, member, tier)
+   * fires at most once ever. Null for one-shot event-driven rows. Server-set only: there is no
+   * client column grant on it, so it is read-only from the client's side.
+   */
+  dedupe_key: z.string().nullable(),
 });
 
 export type Notification = z.infer<typeof notificationSchema>;

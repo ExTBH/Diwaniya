@@ -1,5 +1,8 @@
 <title>Diwaniya Notification Matrix</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700&family=Reem+Kufi:wght@400;500;600&display=swap">
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700&family=Reem+Kufi:wght@400;500;600&display=swap"
+/>
 <style>
   /* Palette, type and motifs are taken verbatim from design/design-system.json —
      the project's design system is the source of truth, so this page reads as the
@@ -21,14 +24,15 @@
     --line: rgba(110, 31, 42, 0.13);
     --line-2: rgba(110, 31, 42, 0.22);
     --chip: rgba(176, 122, 42, 0.15);
-    --shadow: rgba(110, 31, 42, 0.10);
+    --shadow: rgba(110, 31, 42, 0.1);
     --on-maroon: #f4e9d5;
-    --lattice: repeating-linear-gradient(45deg, rgba(201,162,75,0.07) 0 11px, transparent 11px 22px),
-               repeating-linear-gradient(-45deg, rgba(201,162,75,0.07) 0 11px, transparent 11px 22px);
+    --lattice:
+      repeating-linear-gradient(45deg, rgba(201, 162, 75, 0.07) 0 11px, transparent 11px 22px),
+      repeating-linear-gradient(-45deg, rgba(201, 162, 75, 0.07) 0 11px, transparent 11px 22px);
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root:not([data-theme='light']) {
       --bg: #1a0d0a;
       --surface: #271511;
       --raised: #311a15;
@@ -50,7 +54,7 @@
     }
   }
 
-  :root[data-theme="dark"] {
+  :root[data-theme='dark'] {
     --bg: #1a0d0a;
     --surface: #271511;
     --raised: #311a15;
@@ -71,13 +75,20 @@
     --on-maroon: #f4e9d5;
   }
 
-  * { box-sizing: border-box; }
+  * {
+    box-sizing: border-box;
+  }
 
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family:
+      Tajawal,
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
     font-size: 16px;
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
@@ -85,19 +96,36 @@
 
   .sadu {
     height: 10px;
-    background:
-      linear-gradient(90deg,
-        var(--maroon) 0 12%, var(--gold) 12% 20%, var(--teal) 20% 28%,
-        var(--maroon) 28% 46%, var(--gold-bright) 46% 54%, var(--maroon) 54% 72%,
-        var(--teal) 72% 80%, var(--gold) 80% 88%, var(--maroon) 88% 100%);
+    background: linear-gradient(
+      90deg,
+      var(--maroon) 0 12%,
+      var(--gold) 12% 20%,
+      var(--teal) 20% 28%,
+      var(--maroon) 28% 46%,
+      var(--gold-bright) 46% 54%,
+      var(--maroon) 54% 72%,
+      var(--teal) 72% 80%,
+      var(--gold) 80% 88%,
+      var(--maroon) 88% 100%
+    );
   }
 
-  .wrap { max-width: 78ch; margin: 0 auto; padding: 0 24px; }
-  .bleed { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .wrap {
+    max-width: 78ch;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .bleed {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
 
-  header.mast { padding: 44px 0 30px; }
+  header.mast {
+    padding: 44px 0 30px;
+  }
   .eyebrow {
-    font-family: "Reem Kufi", Tajawal, sans-serif;
+    font-family: 'Reem Kufi', Tajawal, sans-serif;
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.14em;
@@ -106,7 +134,7 @@
     margin: 0 0 12px;
   }
   h1 {
-    font-family: "Aref Ruqaa", Georgia, serif;
+    font-family: 'Aref Ruqaa', Georgia, serif;
     font-size: clamp(30px, 5.2vw, 46px);
     font-weight: 700;
     line-height: 1.15;
@@ -114,16 +142,32 @@
     margin: 0 0 14px;
     text-wrap: balance;
   }
-  :root[data-theme="dark"] h1,
-  :root:not([data-theme="light"]) h1 { color: var(--gold-bright); }
+  :root[data-theme='dark'] h1,
+  :root:not([data-theme='light']) h1 {
+    color: var(--gold-bright);
+  }
   @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) h1 { color: var(--maroon); }
+    :root:not([data-theme='dark']) h1 {
+      color: var(--maroon);
+    }
   }
 
-  .lede { font-size: 17px; color: var(--ink-soft); margin: 0; max-width: 62ch; }
+  .lede {
+    font-size: 17px;
+    color: var(--ink-soft);
+    margin: 0;
+    max-width: 62ch;
+  }
 
   /* Counts are real state: live today vs. what each phase adds. */
-  .tally { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 0; padding: 0; list-style: none; }
+  .tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
   .tally li {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -133,7 +177,7 @@
   }
   .tally b {
     display: block;
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
     font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -144,16 +188,26 @@
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--ink-mute);
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
   }
-  .t-live b { color: var(--teal); }
-  .t-p0 b { color: var(--maroon); }
-  :root[data-theme="dark"] .t-p0 b { color: var(--gold-bright); }
-  .t-p1 b { color: var(--gold); }
-  .t-p2 b { color: var(--ink-mute); }
+  .t-live b {
+    color: var(--teal);
+  }
+  .t-p0 b {
+    color: var(--maroon);
+  }
+  :root[data-theme='dark'] .t-p0 b {
+    color: var(--gold-bright);
+  }
+  .t-p1 b {
+    color: var(--gold);
+  }
+  .t-p2 b {
+    color: var(--ink-mute);
+  }
 
   h2 {
-    font-family: "Aref Ruqaa", Georgia, serif;
+    font-family: 'Aref Ruqaa', Georgia, serif;
     font-size: 27px;
     font-weight: 700;
     color: var(--ink);
@@ -171,20 +225,36 @@
     color: var(--gold);
     margin: 34px 0 12px;
   }
-  p { margin: 0 0 16px; }
-  a { color: var(--maroon); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-  :root[data-theme="dark"] a { color: var(--gold-bright); }
+  p {
+    margin: 0 0 16px;
+  }
+  a {
+    color: var(--maroon);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  :root[data-theme='dark'] a {
+    color: var(--gold-bright);
+  }
   code {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     font-size: 0.88em;
     background: var(--chip);
     padding: 1px 5px;
     border-radius: 5px;
   }
-  strong { font-weight: 700; }
+  strong {
+    font-weight: 700;
+  }
 
   /* Decision cards — D1..D7 are referenced by the matrix, so they need to be findable. */
-  .decisions { display: grid; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+  .decisions {
+    display: grid;
+    gap: 12px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
   .decisions li {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -193,15 +263,23 @@
     padding: 14px 18px;
   }
   .decisions .tag {
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
     font-size: 12px;
     font-weight: 600;
     color: var(--maroon);
     letter-spacing: 0.06em;
   }
-  :root[data-theme="dark"] .decisions .tag { color: var(--gold-bright); }
-  .decisions p { margin: 4px 0 0; font-size: 15px; color: var(--ink-soft); }
-  .decisions p b { color: var(--ink); }
+  :root[data-theme='dark'] .decisions .tag {
+    color: var(--gold-bright);
+  }
+  .decisions p {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  .decisions p b {
+    color: var(--ink);
+  }
 
   .scroller {
     overflow-x: auto;
@@ -211,7 +289,11 @@
     margin: 0 0 26px;
     box-shadow: 0 1px 3px var(--shadow);
   }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+  }
   caption {
     text-align: start;
     font-family: Tajawal, sans-serif;
@@ -240,17 +322,33 @@
     vertical-align: top;
     color: var(--ink);
   }
-  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
   td.n {
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
     font-variant-numeric: tabular-nums;
     color: var(--ink-mute);
     font-size: 13px;
   }
-  td.ev { font-weight: 500; min-width: 15ch; }
-  td.src, td.rec { color: var(--ink-soft); font-size: 13px; min-width: 16ch; }
-  td.ty code, td.dl code { white-space: nowrap; font-size: 12px; }
-  td.copy { min-width: 30ch; }
+  td.ev {
+    font-weight: 500;
+    min-width: 15ch;
+  }
+  td.src,
+  td.rec {
+    color: var(--ink-soft);
+    font-size: 13px;
+    min-width: 16ch;
+  }
+  td.ty code,
+  td.dl code {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  td.copy {
+    min-width: 30ch;
+  }
   .ar {
     direction: rtl;
     text-align: right;
@@ -258,11 +356,14 @@
     color: var(--ink-soft);
     display: block;
   }
-  .ar b { color: var(--ink); font-weight: 500; }
+  .ar b {
+    color: var(--ink);
+    font-weight: 500;
+  }
 
   .p {
     display: inline-block;
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.05em;
@@ -270,11 +371,26 @@
     border-radius: 999px;
     white-space: nowrap;
   }
-  .p0 { background: var(--maroon); color: var(--on-maroon); }
-  .p1 { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
-  .p2 { background: var(--chip); color: var(--ink-mute); }
-  .live { background: rgba(46, 158, 94, 0.14); color: var(--teal); }
-  :root[data-theme="dark"] .live { color: #6cc79a; }
+  .p0 {
+    background: var(--maroon);
+    color: var(--on-maroon);
+  }
+  .p1 {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+  }
+  .p2 {
+    background: var(--chip);
+    color: var(--ink-mute);
+  }
+  .live {
+    background: rgba(46, 158, 94, 0.14);
+    color: var(--teal);
+  }
+  :root[data-theme='dark'] .live {
+    color: #6cc79a;
+  }
 
   .note {
     font-size: 14px;
@@ -284,7 +400,9 @@
     padding: 12px 16px;
     margin: 0 0 26px;
   }
-  .note b { color: var(--ink); }
+  .note b {
+    color: var(--ink);
+  }
 
   pre {
     background: var(--raised);
@@ -292,16 +410,29 @@
     border-radius: 12px;
     padding: 16px 18px;
     overflow-x: auto;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     font-size: 12.5px;
     line-height: 1.6;
     color: var(--ink);
     margin: 0 0 20px;
   }
-  pre code { background: none; padding: 0; font-size: inherit; }
-  .sql-c { color: var(--ink-mute); }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .sql-c {
+    color: var(--ink-mute);
+  }
 
-  ol.seq { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+  ol.seq {
+    counter-reset: s;
+    list-style: none;
+    padding: 0;
+    margin: 22px 0 0;
+    display: grid;
+    gap: 12px;
+  }
   ol.seq li {
     counter-increment: s;
     position: relative;
@@ -319,18 +450,32 @@
     border-radius: 50%;
     background: var(--maroon);
     color: var(--on-maroon);
-    font-family: "Reem Kufi", sans-serif;
+    font-family: 'Reem Kufi', sans-serif;
     font-size: 13px;
     font-weight: 600;
     display: grid;
     place-items: center;
   }
-  ol.seq li b { color: var(--ink); }
+  ol.seq li b {
+    color: var(--ink);
+  }
 
-  ol.qs { padding-inline-start: 22px; margin: 20px 0 0; display: grid; gap: 11px; }
-  ol.qs li { font-size: 15px; color: var(--ink-soft); }
-  ol.qs li b { color: var(--ink); }
-  ol.qs::marker { color: var(--gold); }
+  ol.qs {
+    padding-inline-start: 22px;
+    margin: 20px 0 0;
+    display: grid;
+    gap: 11px;
+  }
+  ol.qs li {
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  ol.qs li b {
+    color: var(--ink);
+  }
+  ol.qs::marker {
+    color: var(--gold);
+  }
 
   footer {
     margin-top: 56px;
@@ -340,24 +485,36 @@
     font-size: 13px;
     color: var(--ink-mute);
   }
-  ::selection { background: var(--gold-soft); color: #3a1812; }
-  :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  ::selection {
+    background: var(--gold-soft);
+    color: #3a1812;
+  }
+  :focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 </style>
 
 <div class="sadu"></div>
 
 <header class="mast wrap">
-  <p class="eyebrow">Proposal · awaiting review</p>
+  <p class="eyebrow">Row 3 &amp; the schema shipped · rest awaiting review</p>
   <h1>Notification matrix</h1>
   <p class="lede">
-    Two things in the whole app send a notification today. This wires the other twenty-one, each
-    targeted at the people it concerns and deep-linked to the exact row being talked about.
+    Two things in the whole app sent a notification. The deadline ladder and the schema it needed
+    are now built; this wires the remaining twenty, each targeted at the people it concerns and
+    deep-linked to the exact row being talked about.
   </p>
   <ul class="tally">
-    <li class="t-live"><b>2</b><span>live today</span></li>
-    <li class="t-p0"><b>8</b><span>P0 · wire now</span></li>
-    <li class="t-p1"><b>6</b><span>P1 · needs schema</span></li>
+    <li class="t-live"><b>3</b><span>live now</span></li>
+    <li class="t-p0"><b>8</b><span>P0 · wire next</span></li>
+    <li class="t-p1"><b>5</b><span>P1</span></li>
     <li class="t-p2"><b>8</b><span>P2 · later</span></li>
   </ul>
 </header>
@@ -365,17 +522,23 @@
 <main>
   <section class="wrap">
     <h2>Where we are now</h2>
-    <p>
-      Both live notifications work correctly. The gap is coverage, not plumbing.
-    </p>
+    <p>Both live notifications work correctly. The gap is coverage, not plumbing.</p>
   </section>
 
   <div class="bleed">
     <div class="scroller">
       <table>
-        <caption>Shipped</caption>
+        <caption>
+          Shipped
+        </caption>
         <thead>
-          <tr><th>Event</th><th>Type</th><th>Recipients</th><th>Link</th><th>Mechanism</th></tr>
+          <tr>
+            <th>Event</th>
+            <th>Type</th>
+            <th>Recipients</th>
+            <th>Link</th>
+            <th>Mechanism</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -392,6 +555,15 @@
             <td class="dl"><code>/chores</code></td>
             <td class="src">pg_cron 03:30 UTC</td>
           </tr>
+          <tr>
+            <td class="ev">A vote's deadline nears — 8 tiers</td>
+            <td class="ty"><code>vote_closing</code></td>
+            <td class="rec">members with no ballot</td>
+            <td class="dl"><code>/votes/{id}</code></td>
+            <td class="src">
+              <code>send_vote_closing_reminders()</code>, pg_cron <code>* * * * *</code>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -399,10 +571,10 @@
 
   <section class="wrap">
     <p class="note">
-      <b>Delivery is already shared by every row.</b> Any insert into <code>notifications</code>
-      fires <code>notifications_dispatch_push</code> → pg_net → the <code>send-push</code> function
-      → Web Push. The in-app row and the push are the same event, so there is no second system to
-      build — only rows that nobody creates yet.
+      <b>Delivery is already shared by every row.</b> Any insert into
+      <code>notifications</code> fires <code>notifications_dispatch_push</code> → pg_net → the
+      <code>send-push</code> function → Web Push. The in-app row and the push are the same event, so
+      there is no second system to build — only rows that nobody creates yet.
     </p>
     <p>
       <code>notify_member()</code>, <code>notify_all()</code> and the admin insert grant all exist
@@ -414,63 +586,90 @@
     <ul class="decisions">
       <li>
         <span class="tag">D1 · Triggers, not client calls</span>
-        <p>Every event below is derivable from a row change, so it belongs in a trigger. A client
-        call is skippable — offline, a crash, a second client, an Edge Function doing the same
-        write. <b>Consequence:</b> once these land, revoke <code>notify_member</code> from
-        <code>authenticated</code>; it currently lets any member forge a notification to anyone.</p>
+        <p>
+          Every event below is derivable from a row change, so it belongs in a trigger. A client
+          call is skippable — offline, a crash, a second client, an Edge Function doing the same
+          write. <b>Consequence:</b> once these land, revoke <code>notify_member</code> from
+          <code>authenticated</code>; it currently lets any member forge a notification to anyone.
+        </p>
       </li>
       <li>
         <span class="tag">D2 · Deep links must name the row</span>
-        <p><code>vote_created</code> pointing at <code>/votes</code> is the bug in miniature — the
-        member still has to go hunting. Detail routes that exist: <code>/votes/$id</code>,
-        <code>/instant-vote/$id</code>, <code>/events/$id</code>, <code>/members/$id</code>.
-        <b>Missing</b>, so those rows link to a list: <code>/requests</code>,
-        <code>/payments</code>, <code>/spending</code>, <code>/chores</code>.</p>
+        <p>
+          <code>vote_created</code> pointing at <code>/votes</code> is the bug in miniature — the
+          member still has to go hunting. Detail routes that exist: <code>/votes/$id</code>,
+          <code>/instant-vote/$id</code>, <code>/events/$id</code>, <code>/members/$id</code>.
+          <b>Missing</b>, so those rows link to a list: <code>/requests</code>,
+          <code>/payments</code>, <code>/spending</code>, <code>/chores</code>.
+        </p>
       </li>
       <li>
-        <span class="tag">D3 · Reminders need idempotency, which needs schema</span>
-        <p>Anything scheduled runs daily and must not re-notify every day. Add
-        <code>dedupe_key</code> with a unique index and insert <code>on conflict do nothing</code>.
-        <b>Without this, build no P1 reminder.</b></p>
+        <span class="tag">D3 · Reminders need idempotency, which needs schema — <b>done</b></span>
+        <p>
+          Anything scheduled must not re-notify every run. <code>ref_id</code> and
+          <code>dedupe_key</code> now exist on <code>notifications</code> with a unique partial
+          index, and <code>notify_members()</code> takes the key as a <code>{member}</code> template
+          that <b>raises</b> if the placeholder is missing — a shared literal key would collide on
+          the index and silently reach only one member. Remaining P1 reminders can now be built on
+          this.
+        </p>
       </li>
       <li>
         <span class="tag">D4 · Constrain <code>type</code></span>
-        <p>It is free-text <code>text</code> today. A check constraint makes the notification
-        screen's per-type icon mapping exhaustive instead of a silent fallback, and stops a typo
-        creating an unrenderable row.</p>
+        <p>
+          It is free-text <code>text</code> today. A check constraint makes the notification
+          screen's per-type icon mapping exhaustive instead of a silent fallback, and stops a typo
+          creating an unrenderable row.
+        </p>
       </li>
       <li>
         <span class="tag">D5 · Never notify the actor</span>
-        <p>Every "everyone" row means all <em>except</em> whoever did it. One helper, so it isn't
-        re-derived across twenty triggers.</p>
+        <p>
+          Every "everyone" row means all <em>except</em> whoever did it. One helper, so it isn't
+          re-derived across twenty triggers.
+        </p>
       </li>
       <li>
         <span class="tag">D6 · Cron is UTC; Bahrain is UTC+3, no DST</span>
-        <p>Chores already fire 03:30 UTC = 06:30 local. Put the reminder sweep at 04:00 UTC =
-        07:00 local — one sweep for all scheduled types, not a job per type.</p>
+        <p>
+          Chores already fire 03:30 UTC = 06:30 local. Put the reminder sweep at 04:00 UTC = 07:00
+          local — one sweep for all scheduled types, not a job per type.
+        </p>
       </li>
       <li>
         <span class="tag">D7 · Volume is a non-issue</span>
-        <p>Ten members, so an "everyone" event is nine rows and nine pushes. Nothing here needs
-        batching. If <code>spending_added</code> proves noisy, it is the first to demote.</p>
+        <p>
+          Ten members, so an "everyone" event is nine rows and nine pushes. Nothing here needs
+          batching. If <code>spending_added</code> proves noisy, it is the first to demote.
+        </p>
       </li>
     </ul>
 
     <h2>The matrix</h2>
     <p>
-      <span class="p p0">P0</span> wire now ·
-      <span class="p p1">P1</span> needs D3 schema or a new route ·
-      <span class="p p2">P2</span> do last ·
-      <span class="p live">live</span> already shipped
+      <span class="p p0">P0</span> wire now · <span class="p p1">P1</span> needs D3 schema or a new
+      route · <span class="p p2">P2</span> do last · <span class="p live">live</span> already
+      shipped
     </p>
   </section>
 
   <div class="bleed">
     <div class="scroller">
       <table>
-        <caption>Votes</caption>
+        <caption>
+          Votes
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -480,7 +679,11 @@
             <td class="rec">all except <code>created_by</code></td>
             <td class="ty"><code>vote_created</code></td>
             <td class="dl"><code>/votes/{id}</code></td>
-            <td class="copy"><span class="ar"><b>تصويت يديد</b><br>{name} فتح تصويت: '{title}' — شارك برايك</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>تصويت يديد</b><br />{name} فتح تصويت: '{title}' — شارك برايك</span
+              >
+            </td>
             <td><span class="p live">live</span> <span class="p p0">fix link</span></td>
           </tr>
           <tr>
@@ -490,18 +693,29 @@
             <td class="rec">all except closer</td>
             <td class="ty"><code>vote_closed</code></td>
             <td class="dl"><code>/votes/{id}</code></td>
-            <td class="copy"><span class="ar"><b>طلعت النتيجة</b><br>تصويت '{title}' سكّر — شوف الفوز لمنو</span></td>
+            <td class="copy">
+              <span class="ar"><b>طلعت النتيجة</b><br />تصويت '{title}' سكّر — شوف الفوز لمنو</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
           <tr>
             <td class="n">3</td>
-            <td class="ev">Deadline in 24h, no ballot yet</td>
-            <td class="src">daily sweep · <code>deadline</code></td>
+            <td class="ev">
+              Deadline approaching, no ballot yet — <b>8 escalating tiers</b>: 1d · 12h · 6h · 1h ·
+              30m · 10m · 5m · 1m
+            </td>
+            <td class="src">per-minute sweep · <code>deadline</code></td>
             <td class="rec">members with no ballot</td>
-            <td class="ty"><code>vote_closing_soon</code></td>
+            <td class="ty"><code>vote_closing</code></td>
             <td class="dl"><code>/votes/{id}</code></td>
-            <td class="copy"><span class="ar"><b>باقي يوم على التصويت</b><br>'{title}' يسكّر باچر — رايك ناقص</span></td>
-            <td><span class="p p1">P1</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>باقي يوم على التصويت</b><br />«{title}» يسكّر باچر — رايك بعده ناقص<br /><br /><b
+                  >آخر دقيقة</b
+                ><br />«{title}» يسكّر بعد دقيقة — أدرك صوّتك</span
+              >
+            </td>
+            <td><span class="p live">done</span></td>
           </tr>
         </tbody>
       </table>
@@ -509,9 +723,20 @@
 
     <div class="scroller">
       <table>
-        <caption>Instant (quick) votes</caption>
+        <caption>
+          Instant (quick) votes
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -521,7 +746,9 @@
             <td class="rec">all except <code>created_by</code></td>
             <td class="ty"><code>instant_vote_created</code></td>
             <td class="dl"><code>/instant-vote/{id}</code></td>
-            <td class="copy"><span class="ar"><b>تصويت سريع</b><br>{name} يبي رايكم بسرعة: '{title}'</span></td>
+            <td class="copy">
+              <span class="ar"><b>تصويت سريع</b><br />{name} يبي رايكم بسرعة: '{title}'</span>
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -531,7 +758,9 @@
             <td class="rec">all except creator</td>
             <td class="ty"><code>instant_vote_result</code></td>
             <td class="dl"><code>/instant-vote/{id}</code></td>
-            <td class="copy"><span class="ar"><b>طلع الاختيار</b><br>القرار: {place}</span></td>
+            <td class="copy">
+              <span class="ar"><b>طلع الاختيار</b><br />القرار: {place}</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
         </tbody>
@@ -541,16 +770,27 @@
     <div class="wrap">
       <p class="note">
         <b>The silent gap that matters most.</b> The <em>fast</em> feature is the one with no
-        notification at all — the trigger only exists on <code>votes</code>. A quick poll
-        currently only works if everyone happens to already be in the app.
+        notification at all — the trigger only exists on <code>votes</code>. A quick poll currently
+        only works if everyone happens to already be in the app.
       </p>
     </div>
 
     <div class="scroller">
       <table>
-        <caption>Requests · طلب</caption>
+        <caption>
+          Requests · طلب
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -560,7 +800,11 @@
             <td class="rec">all except <code>proposer_id</code></td>
             <td class="ty"><code>request_created</code></td>
             <td class="dl"><code>/requests</code></td>
-            <td class="copy"><span class="ar"><b>طلب يديد</b><br>{name} يقترح '{title}' بـ {cost} — وافق أو لا</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>طلب يديد</b><br />{name} يقترح '{title}' بـ {cost} — وافق أو لا</span
+              >
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -570,7 +814,11 @@
             <td class="rec">the proposer</td>
             <td class="ty"><code>request_approved</code></td>
             <td class="dl"><code>/requests</code></td>
-            <td class="copy"><span class="ar"><b>طلبك تمشّى</b><br>'{title}' وصل عدد الموافقات ودخل المشتريات</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>طلبك تمشّى</b><br />'{title}' وصل عدد الموافقات ودخل المشتريات</span
+              >
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -580,7 +828,9 @@
             <td class="rec">all except proposer</td>
             <td class="ty"><code>request_promoted</code></td>
             <td class="dl"><code>/spending</code></td>
-            <td class="copy"><span class="ar"><b>صار في الخطة</b><br>'{title}' دخل المشتريات المخططة</span></td>
+            <td class="copy">
+              <span class="ar"><b>صار في الخطة</b><br />'{title}' دخل المشتريات المخططة</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
           <tr>
@@ -590,7 +840,9 @@
             <td class="rec">the proposer</td>
             <td class="ty"><code>request_rejected</code></td>
             <td class="dl"><code>/requests</code></td>
-            <td class="copy"><span class="ar"><b>طلبك ما مشى</b><br>'{title}' ما جمع موافقات كافية</span></td>
+            <td class="copy">
+              <span class="ar"><b>طلبك ما مشى</b><br />'{title}' ما جمع موافقات كافية</span>
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
         </tbody>
@@ -606,9 +858,20 @@
 
     <div class="scroller">
       <table>
-        <caption>Fund &amp; payments</caption>
+        <caption>
+          Fund &amp; payments
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -618,7 +881,11 @@
             <td class="rec">everyone</td>
             <td class="ty"><code>month_opened</code></td>
             <td class="dl"><code>/payments</code></td>
-            <td class="copy"><span class="ar"><b>فتحنا شهر يديد</b><br>قسط {month} صار متاح — {amount} لكل واحد</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>فتحنا شهر يديد</b><br />قسط {month} صار متاح — {amount} لكل واحد</span
+              >
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -628,7 +895,11 @@
             <td class="rec">each drawn member</td>
             <td class="ty"><code>rotation_drawn</code></td>
             <td class="dl"><code>/payments</code></td>
-            <td class="copy"><span class="ar"><b>طلعت عليك القرعة</b><br>هالشهر عليك {extra} زيادة — دوران الكبار</span></td>
+            <td class="copy">
+              <span class="ar"
+                ><b>طلعت عليك القرعة</b><br />هالشهر عليك {extra} زيادة — دوران الكبار</span
+              >
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -638,7 +909,9 @@
             <td class="rec">that <code>member_id</code></td>
             <td class="ty"><code>payment_confirmed</code></td>
             <td class="dl"><code>/payments</code></td>
-            <td class="copy"><span class="ar"><b>وصل قسطك</b><br>القايد ثبّت دفعتك لشهر {month} — عافيه</span></td>
+            <td class="copy">
+              <span class="ar"><b>وصل قسطك</b><br />القايد ثبّت دفعتك لشهر {month} — عافيه</span>
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -648,7 +921,9 @@
             <td class="rec">admins only</td>
             <td class="ty"><code>payment_claim_pending</code></td>
             <td class="dl"><code>/payments</code></td>
-            <td class="copy"><span class="ar"><b>دفعة تنطر تثبيت</b><br>{name} قال إنه دفع قسط {month}</span></td>
+            <td class="copy">
+              <span class="ar"><b>دفعة تنطر تثبيت</b><br />{name} قال إنه دفع قسط {month}</span>
+            </td>
             <td><span class="p p1">P1</span></td>
           </tr>
           <tr>
@@ -658,7 +933,9 @@
             <td class="rec">members still <code>unpaid</code></td>
             <td class="ty"><code>payment_due_reminder</code></td>
             <td class="dl"><code>/payments</code></td>
-            <td class="copy"><span class="ar"><b>قسط الشهر</b><br>باقي قسط {month} — لا تنساه</span></td>
+            <td class="copy">
+              <span class="ar"><b>قسط الشهر</b><br />باقي قسط {month} — لا تنساه</span>
+            </td>
             <td><span class="p p1">P1</span></td>
           </tr>
           <tr>
@@ -668,7 +945,9 @@
             <td class="rec">everyone</td>
             <td class="ty"><code>month_closed</code></td>
             <td class="dl"><code>/budget</code></td>
-            <td class="copy"><span class="ar"><b>سكّرنا الشهر</b><br>شهر {month} خلص — شوف الحساب</span></td>
+            <td class="copy">
+              <span class="ar"><b>سكّرنا الشهر</b><br />شهر {month} خلص — شوف الحساب</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
         </tbody>
@@ -684,9 +963,20 @@
 
     <div class="scroller">
       <table>
-        <caption>Events · مناسبة</caption>
+        <caption>
+          Events · مناسبة
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -696,7 +986,9 @@
             <td class="rec">all except <code>created_by</code></td>
             <td class="ty"><code>event_created</code></td>
             <td class="dl"><code>/events/{id}</code></td>
-            <td class="copy"><span class="ar"><b>مناسبة يديدة</b><br>{name} رتّب '{title}' {when} — تحضر؟</span></td>
+            <td class="copy">
+              <span class="ar"><b>مناسبة يديدة</b><br />{name} رتّب '{title}' {when} — تحضر؟</span>
+            </td>
             <td><span class="p p0">P0</span></td>
           </tr>
           <tr>
@@ -706,7 +998,9 @@
             <td class="rec">RSVP going + never answered</td>
             <td class="ty"><code>event_reminder</code></td>
             <td class="dl"><code>/events/{id}</code></td>
-            <td class="copy"><span class="ar"><b>باچر الموعد</b><br>'{title}' باچر {time} — {place}</span></td>
+            <td class="copy">
+              <span class="ar"><b>باچر الموعد</b><br />'{title}' باچر {time} — {place}</span>
+            </td>
             <td><span class="p p1">P1</span></td>
           </tr>
           <tr>
@@ -716,7 +1010,9 @@
             <td class="rec">RSVP going</td>
             <td class="ty"><code>event_updated</code></td>
             <td class="dl"><code>/events/{id}</code></td>
-            <td class="copy"><span class="ar"><b>تغيّر الموعد</b><br>'{title}' صار {when} — {place}</span></td>
+            <td class="copy">
+              <span class="ar"><b>تغيّر الموعد</b><br />'{title}' صار {when} — {place}</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
         </tbody>
@@ -725,9 +1021,20 @@
 
     <div class="scroller">
       <table>
-        <caption>Spending, members, chores</caption>
+        <caption>
+          Spending, members, chores
+        </caption>
         <thead>
-          <tr><th>#</th><th>Event</th><th>Fires on</th><th>Recipients</th><th>Type</th><th>Deep link</th><th>Draft copy</th><th>P</th></tr>
+          <tr>
+            <th>#</th>
+            <th>Event</th>
+            <th>Fires on</th>
+            <th>Recipients</th>
+            <th>Type</th>
+            <th>Deep link</th>
+            <th>Draft copy</th>
+            <th>P</th>
+          </tr>
         </thead>
         <tbody>
           <tr>
@@ -737,7 +1044,9 @@
             <td class="rec">all except <code>created_by</code></td>
             <td class="ty"><code>spending_added</code></td>
             <td class="dl"><code>/spending</code></td>
-            <td class="copy"><span class="ar"><b>صرفة يديدة</b><br>{name} صرف {amount} على '{title}'</span></td>
+            <td class="copy">
+              <span class="ar"><b>صرفة يديدة</b><br />{name} صرف {amount} على '{title}'</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
           <tr>
@@ -747,7 +1056,9 @@
             <td class="rec">all except them</td>
             <td class="ty"><code>member_joined</code></td>
             <td class="dl"><code>/members/{id}</code></td>
-            <td class="copy"><span class="ar"><b>وصل واحد يديد</b><br>{name} دخل الديوانية — رحّبوا فيه</span></td>
+            <td class="copy">
+              <span class="ar"><b>وصل واحد يديد</b><br />{name} دخل الديوانية — رحّبوا فيه</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
           <tr>
@@ -757,7 +1068,9 @@
             <td class="rec">that member</td>
             <td class="ty"><code>admin_granted</code></td>
             <td class="dl"><code>/profile</code></td>
-            <td class="copy"><span class="ar"><b>صرت القايد</b><br>عطوك صلاحيات القايد</span></td>
+            <td class="copy">
+              <span class="ar"><b>صرت القايد</b><br />عطوك صلاحيات القايد</span>
+            </td>
             <td><span class="p p2">P2</span></td>
           </tr>
           <tr>
@@ -767,7 +1080,9 @@
             <td class="rec">the assignee</td>
             <td class="ty"><code>chore_assigned</code></td>
             <td class="dl"><code>/chores</code></td>
-            <td class="copy"><span class="ar"><b>دورك اليوم</b><br>عليك '{title}' اليوم — لا تنساها</span></td>
+            <td class="copy">
+              <span class="ar"><b>دورك اليوم</b><br />عليك '{title}' اليوم — لا تنساها</span>
+            </td>
             <td><span class="p live">live</span></td>
           </tr>
           <tr>
@@ -777,7 +1092,9 @@
             <td class="rec">the assignee</td>
             <td class="ty"><code>chore_overdue</code></td>
             <td class="dl"><code>/chores</code></td>
-            <td class="copy"><span class="ar"><b>فاتتك مهمة</b><br>'{title}' من أمس بعدها معلّقة</span></td>
+            <td class="copy">
+              <span class="ar"><b>فاتتك مهمة</b><br />'{title}' من أمس بعدها معلّقة</span>
+            </td>
             <td><span class="p p1">P1</span></td>
           </tr>
         </tbody>
@@ -788,7 +1105,7 @@
   <section class="wrap">
     <h2>Schema work</h2>
     <p>Needed once, before any P1 reminder.</p>
-<pre><code><span class="sql-c">-- D3: idempotent scheduled notifications.</span>
+    <pre><code><span class="sql-c">-- D3: idempotent scheduled notifications.</span>
 alter table public.notifications
   add column ref_id uuid,       <span class="sql-c">-- the vote/event/payment this is about</span>
   add column dedupe_key text;   <span class="sql-c">-- 'vote_closing_soon:&lt;vote_id&gt;:&lt;member_id&gt;'</span>
@@ -803,40 +1120,54 @@ alter table public.notifications add constraint notifications_type_check
     <p>
       <code>notify_members(targets uuid[], type, title, body, url, ref_id, dedupe_key)</code> and
       <code>notify_all_except(actor uuid, type, title, body, url, ref_id)</code> — both
-      <code>security definer</code>, <code>search_path=''</code>, and <b>no
-      <code>authenticated</code> grant</b>. Trigger-only.
+      <code>security definer</code>, <code>search_path=''</code>, and
+      <b>no <code>authenticated</code> grant</b>. Trigger-only.
     </p>
     <p>
-      One sweep, not five: <code>send_scheduled_notifications()</code> at 04:00 UTC covering rows
-      3, 14, 17 and 23, each insert <code>on conflict (dedupe_key) do nothing</code>.
+      One sweep, not five: <code>send_scheduled_notifications()</code> at 04:00 UTC covering rows 3,
+      14, 17 and 23, each insert <code>on conflict (dedupe_key) do nothing</code>.
     </p>
 
     <h2>Sequencing</h2>
     <p>Each step is independently shippable, and steps 1–2 touch no client code at all.</p>
     <ol class="seq">
-      <li><b>Schema and helpers</b> — one migration, nothing user-visible.</li>
-      <li><b>The nine P0 triggers</b> — rows 1, 4, 6, 7, 9, 10, 11, 12, 16. This is the batch that
-      makes the app feel alive: pure trigger work, no new UI, no new routes.</li>
-      <li><b>UI pass</b> — per-type icon and color on the notifications screen, now that D4 closes
-      the set. Confirm every deep link actually resolves.</li>
-      <li><b>P1</b> — the cron sweep, <code>payment_claim_pending</code>, and
-      <code>/requests/$id</code>.</li>
+      <li><b>Schema and helpers</b> — <b>done</b>, shipped with the deadline ladder.</li>
+      <li>
+        <b>The nine P0 triggers</b> — rows 1, 4, 6, 7, 9, 10, 11, 12, 16. This is the batch that
+        makes the app feel alive: pure trigger work, no new UI, no new routes.
+      </li>
+      <li>
+        <b>UI pass</b> — per-type icon and color on the notifications screen, now that D4 closes the
+        set. Confirm every deep link actually resolves.
+      </li>
+      <li>
+        <b>P1</b> — the cron sweep, <code>payment_claim_pending</code>, and
+        <code>/requests/$id</code>.
+      </li>
       <li><b>P2</b> — the rest, reassessed after living with P0 and P1 for a few weeks.</li>
-      <li><b>Revoke <code>notify_member</code></b> from <code>authenticated</code>, closing the
-      forge-a-notification hole.</li>
+      <li>
+        <b>Revoke <code>notify_member</code></b> from <code>authenticated</code>, closing the
+        forge-a-notification hole.
+      </li>
     </ol>
 
     <h2>Open questions</h2>
     <ol class="qs">
-      <li><b>The copy.</b> Every Arabic string above is my draft. You're the native speaker —
-      correct them before they're hardcoded into migrations, because changing copy later means a
-      new migration.</li>
-      <li><b>Row 8</b> — telling everyone a request was promoted: useful, or noise on top of row 7?</li>
+      <li>
+        <b>The copy.</b> Every Arabic string above is my draft. You're the native speaker — correct
+        them before they're hardcoded into migrations, because changing copy later means a new
+        migration.
+      </li>
+      <li>
+        <b>Row 8</b> — telling everyone a request was promoted: useful, or noise on top of row 7?
+      </li>
       <li><b>Row 19</b> — notify on every purchase, or fold spending into a weekly digest?</li>
       <li><b>Row 14</b> — which day of the month, and repeat daily until paid or fire once?</li>
       <li><b>Row 17</b> — remind everyone, or only people who RSVP'd going?</li>
-      <li><b>Quiet hours</b> — the 07:00 local sweep is deliberate, but anything trigger-driven
-      fires whenever the action happens, 2am included. Cap it, or accept it among ten friends?</li>
+      <li>
+        <b>Quiet hours</b> — the 07:00 local sweep is deliberate, but anything trigger-driven fires
+        whenever the action happens, 2am included. Cap it, or accept it among ten friends?
+      </li>
     </ol>
   </section>
 </main>
