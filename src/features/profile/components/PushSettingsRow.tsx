@@ -1,58 +1,102 @@
 /**
  * PushSettingsRow — the التنبيهات (Web Push) settings row. A ListRow that shows
- * the current notification state and a toggle Button, driven entirely through the
- * `~/lib/push` API (`pushSupported` / `getPermission` / `subscribeToPush` /
+ * the HONEST state of push on this device and a toggle Button, driven entirely
+ * through the `~/lib/push` API (`getPushStatus` / `subscribeToPush` /
  * `unsubscribeFromPush`). No raw `Notification` / `PushManager` is touched here —
  * the capability gate lives behind lib/push, per the `#available` discipline.
  *
- * State model (a small signal, not a resource — it's permission + a one-shot
- * mutation, not fetched data):
- *   • unsupported → device can't do Web Push; toggle is disabled.
+ * STATE MODEL — deliberately NOT `Notification.permission`.
+ * OS permission cannot be revoked from a web page, so a permission-derived toggle
+ * can never turn off: that was the «طفّيها ما يسوي شي» bug. `getPushStatus()`
+ * reports the state that actually decides whether a push arrives — a live browser
+ * subscription AND a `push_subscriptions` row for this member:
+ *   • unsupported → device can't do Web Push (on iOS: not installed); no toggle.
  *   • denied      → the OS blocked it; we can't re-prompt, so we explain.
- *   • granted     → subscribed; the toggle unsubscribes this device.
- *   • default     → not asked yet; the toggle runs the subscribe flow.
+ *   • on          → subscribed and recorded; the toggle unsubscribes this device.
+ *   • off         → not subscribed (even if the OS permission is still granted —
+ *                   the subtitle says so); the toggle runs the subscribe flow.
+ *   • unknown     → we couldn't check (offline / service worker not ready yet);
+ *                   we say so instead of guessing, and the toggle retries.
+ *
+ * Failures are surfaced (toast + inline line), never swallowed.
  */
 import { Bell, BellOff } from 'lucide-solid';
 import type { Component, JSX } from 'solid-js';
-import { Show, createMemo, createSignal } from 'solid-js';
-import { Button, IconTile, ListRow } from '~/components/ui';
-import { getPermission, pushSupported, subscribeToPush, unsubscribeFromPush } from '~/lib/push';
+import { Show, Suspense, createResource, createSignal } from 'solid-js';
+import { Button, IconTile, ListRow, Skeleton } from '~/components/ui';
+import { getPushStatus, subscribeToPush, unsubscribeFromPush, type PushStatus } from '~/lib/push';
+import { toast } from '~/lib/toast';
+
+/** Warm copy for each failure reason — no dead ends, always a next step. */
+const ENABLE_FAILURE: Record<string, string> = {
+  denied: 'رفضت الإذن — فعّلها من إعدادات جهازك إذا غيّرت رايك.',
+  'no-service-worker': 'التطبيق ما خلّص تحضير — سكّره وافتحه مرة ثانية وجرّب.',
+  unsupported: 'جهازك ما يدعم التنبيهات — لازم تثبّت التطبيق على الشاشة الرئيسية.',
+  failed: 'ما زبطت، حاول مرة ثانية.',
+};
 
 export const PushSettingsRow: Component = () => {
-  // `permission` mirrors Notification.permission via the lib/push gate; bump it
-  // after every (un)subscribe so the row re-renders its state.
-  const [permission, setPermission] = createSignal<NotificationPermission>(getPermission());
+  // Fetched state (browser subscription + DB row), not a permission read — so it
+  // is a resource, refetched after every (un)subscribe.
+  const [status, { refetch, mutate }] = createResource<PushStatus>(getPushStatus);
   const [busy, setBusy] = createSignal(false);
   const [hint, setHint] = createSignal<string | null>(null);
 
-  const supported = pushSupported();
+  const state = (): PushStatus['state'] => status()?.state ?? 'unknown';
+  const isOn = (): boolean => state() === 'on';
 
-  const subtitle = createMemo<string>(() => {
-    if (!supported) return 'غير مدعومة على جهازك';
-    switch (permission()) {
-      case 'granted':
-        return 'مفعّلة';
+  const subtitle = (): string => {
+    const s = status();
+    if (!s) return 'لحظة…';
+    switch (s.state) {
+      case 'unsupported':
+        return 'ما تشتغل على هذا الجهاز';
       case 'denied':
         return 'مرفوضة من إعدادات جهازك';
+      case 'on':
+        return 'مفعّلة على هذا الجهاز';
+      case 'unknown':
+        return 'ما قدرنا نتأكد — جرّب مرة ثانية';
       default:
-        return 'مطفّية';
+        return 'مطفّية على هذا الجهاز';
     }
-  });
+  };
+
+  /**
+   * The line under the row: the result of the last action if there is one, else a
+   * standing explanation when the state needs one. The 'off + granted' case MUST
+   * be explained — otherwise the member sees «مطفّية» here while their phone
+   * settings say the app is allowed to notify, and thinks one of them is lying.
+   */
+  const note = (): string | null => {
+    const h = hint();
+    if (h) return h;
+    const s = status();
+    if (!s) return null;
+    if (s.state === 'off' && s.permission === 'granted') {
+      return 'إذن التنبيهات معطى من نظام جهازك، بس ما في اشتراك على هذا الجهاز — اضغط «فعّلها» ونرجّعها.';
+    }
+    if (s.state === 'denied') {
+      return 'التنبيهات مرفوضة من إعدادات جهازك — سمّح لنا من الإعدادات وبعدين فعّلها من هني.';
+    }
+    return null;
+  };
 
   async function enable(): Promise<void> {
     setBusy(true);
     setHint(null);
     try {
       const res = await subscribeToPush();
-      setPermission(getPermission());
-      if (!res.ok) {
-        setHint(
-          res.reason === 'denied'
-            ? 'رفضت الإذن — فعّلها من إعدادات جهازك إذا غيّرت رايك.'
-            : 'ما زبطت، حاول مرة ثانية.',
-        );
+      if (res.ok) {
+        mutate({ state: 'on', permission: 'granted' });
+        toast.success('فعّلناها 🎉', 'من الحين توصلك التنبيهات على هذا الجهاز.');
+      } else {
+        const msg = ENABLE_FAILURE[res.reason ?? 'failed'] ?? ENABLE_FAILURE['failed'];
+        setHint(msg ?? null);
+        toast.error('ما قدرنا نفعّل التنبيهات', msg);
       }
     } finally {
+      void refetch();
       setBusy(false);
     }
   }
@@ -61,18 +105,28 @@ export const PushSettingsRow: Component = () => {
     setBusy(true);
     setHint(null);
     try {
-      await unsubscribeFromPush();
-      setPermission(getPermission());
+      const res = await unsubscribeFromPush();
+      if (res.ok) {
+        setHint(
+          'طفّيناها على هذا الجهاز. إذن التنبيهات باقي معطى من نظام جهازك — إذا تبى تشيله بالمرّة شيله من الإعدادات.',
+        );
+      } else {
+        const msg =
+          res.reason === 'unsupported'
+            ? 'جهازك ما يدعم التنبيهات.'
+            : 'ما قدرنا نطفّيها — التنبيهات باقية مفعّلة. جرّب مرة ثانية.';
+        setHint(msg);
+        toast.error('ما قدرنا نطفّي التنبيهات', msg);
+      }
     } finally {
+      void refetch();
       setBusy(false);
     }
   }
 
-  const isOn = (): boolean => supported && permission() === 'granted';
-
   const trailing = (): JSX.Element => {
     // Denied / unsupported can't be toggled from here.
-    if (!supported || permission() === 'denied') {
+    if (state() === 'unsupported' || state() === 'denied') {
       return (
         <Button variant="secondary" disabled>
           —
@@ -94,14 +148,29 @@ export const PushSettingsRow: Component = () => {
 
   return (
     <div class="flex flex-col gap-1">
-      <ListRow
-        leading={<IconTile icon={isOn() ? Bell : BellOff} />}
-        title="التنبيهات"
-        subtitle={subtitle()}
-        trailing={trailing()}
-      />
-      <Show when={hint()}>
-        {(msg) => <p class="text-ink-soft px-1 text-[11px] font-medium">{msg()}</p>}
+      <Suspense
+        fallback={
+          <ListRow
+            leading={<IconTile icon={BellOff} />}
+            title="التنبيهات"
+            subtitle={<Skeleton variant="line" width="45%" height={11} />}
+            trailing={
+              <Button variant="secondary" disabled>
+                لحظة…
+              </Button>
+            }
+          />
+        }
+      >
+        <ListRow
+          leading={<IconTile icon={isOn() ? Bell : BellOff} />}
+          title="التنبيهات"
+          subtitle={subtitle()}
+          trailing={trailing()}
+        />
+      </Suspense>
+      <Show when={note()}>
+        {(msg) => <p class="text-ink-soft px-1 text-[11px] leading-relaxed font-medium">{msg()}</p>}
       </Show>
     </div>
   );

@@ -49,7 +49,7 @@ import type { Notification, NotificationType } from '~/features/notifications/sc
 import { useAuth } from '~/lib/auth';
 import { setBadge, clearBadge } from '~/lib/capabilities';
 import { formatRelativeTime, isToday, toArabicDigits } from '~/lib/format';
-import { getPermission, pushSupported, subscribeToPush } from '~/lib/push';
+import { getPushStatus, subscribeToPush } from '~/lib/push';
 
 export const Route = createFileRoute('/_app/notifications')({
   component: NotificationsScreen,
@@ -83,8 +83,12 @@ function SectionError(props: { reset: () => void }) {
   );
 }
 
-/** "فعّل التنبيهات" — only when push is supported and not yet granted. */
-function EnablePushCard() {
+/**
+ * "فعّل التنبيهات" — shown only when this device is genuinely NOT subscribed
+ * (`getPushStatus()` → 'off'), not merely when permission isn't granted: a device
+ * can have permission and still have no usable subscription/row.
+ */
+function EnablePushCard(props: { onDone: () => void }) {
   const [busy, setBusy] = createSignal(false);
   // null until the member acts, then a warm result line.
   const [result, setResult] = createSignal<'granted' | 'denied' | 'failed' | null>(null);
@@ -95,6 +99,7 @@ function EnablePushCard() {
     const res = await subscribeToPush();
     setBusy(false);
     setResult(res.ok ? 'granted' : res.reason === 'denied' ? 'denied' : 'failed');
+    props.onDone();
   };
 
   return (
@@ -200,8 +205,14 @@ function NotificationsScreen() {
   const today = createMemo(() => (items() ?? []).filter((n) => isToday(new Date(n.created_at))));
   const earlier = createMemo(() => (items() ?? []).filter((n) => !isToday(new Date(n.created_at))));
 
-  // Push enable affordance: signal-backed so it re-reads permission after subscribe.
-  const showPushCard = createMemo(() => pushSupported() && getPermission() !== 'granted');
+  // Push enable affordance, driven by the REAL subscription state (browser
+  // subscription + DB row), not by Notification.permission. `.state`/`.latest` are
+  // read instead of calling the resource so a pending check never suspends the
+  // whole screen behind a card that is usually hidden.
+  const [pushStatus, { refetch: refetchPush }] = createResource(getPushStatus);
+  const showPushCard = createMemo(
+    () => pushStatus.state === 'ready' && pushStatus.latest?.state === 'off',
+  );
 
   const onOpen = (n: Notification): void => {
     void (async () => {
@@ -245,7 +256,7 @@ function NotificationsScreen() {
         </header>
 
         <Show when={showPushCard()}>
-          <EnablePushCard />
+          <EnablePushCard onDone={() => void refetchPush()} />
         </Show>
 
         <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>

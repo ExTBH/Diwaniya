@@ -73,6 +73,22 @@ function asString(v: unknown): string | undefined {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * A log-safe handle for an endpoint: its push-service host plus the last 8 chars.
+ * Enough to correlate a delivery failure with a `push_subscriptions` row from the
+ * dashboard logs, without writing the full endpoint (it is a device credential)
+ * or any key material.
+ */
+function endpointTag(endpoint: string): string {
+  let host = 'unknown';
+  try {
+    host = new URL(endpoint).host;
+  } catch {
+    // keep 'unknown'
+  }
+  return `${host}/…${endpoint.slice(-8)}`;
+}
+
 /** Constant-time string compare so the secret check can't be timing-probed. */
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -172,6 +188,18 @@ Deno.serve(async (req) => {
   }
 
   const subscriptions = (subs ?? []) as SubscriptionRow[];
+
+  // Observability: "no pushes arrive for one member" is impossible to diagnose
+  // from prod without knowing whether the fan-out found any endpoint at all. Log
+  // the member + endpoint COUNT (no payload copy, no endpoint, no keys).
+  console.log(
+    JSON.stringify({
+      event: 'send_push.dispatch',
+      member_id: memberId,
+      endpoints: subscriptions.length,
+    }),
+  );
+
   if (subscriptions.length === 0) {
     return json(req, { ok: true, sent: 0, failed: 0 });
   }
@@ -195,11 +223,23 @@ Deno.serve(async (req) => {
         failed++;
         // 404 / 410 → the subscription is gone; prune it (service role).
         const statusCode = (err as { statusCode?: number }).statusCode;
-        if (statusCode === 404 || statusCode === 410) {
+        const pruned = statusCode === 404 || statusCode === 410;
+        if (pruned) {
           await admin.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
         }
-        // Other failures are per-subscription and must not abort the rest;
-        // we deliberately do NOT log the error object (it can echo headers).
+        // Other failures are per-subscription and must not abort the rest.
+        // We deliberately do NOT log the error object (it can echo headers) —
+        // only the status code and a log-safe endpoint handle. A pruned row here
+        // is what the client's launch-time `syncPushSubscription` repairs.
+        console.log(
+          JSON.stringify({
+            event: 'send_push.failed',
+            member_id: memberId,
+            endpoint: endpointTag(sub.endpoint),
+            status: statusCode ?? null,
+            pruned,
+          }),
+        );
       }
     }),
   );
