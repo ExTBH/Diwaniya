@@ -49,6 +49,26 @@ export async function fetchCurrentFundMonth(): Promise<FundMonth | null> {
 }
 
 /**
+ * One month's row by its `month` key, or null when that month was never opened.
+ *
+ * Exists so a screen can read the month's STORED `target` — the number the group
+ * actually sees on the fund card — separately from the target a composition
+ * IMPLIES. `set_major_rotation` keeps the two in step, except when القايد has
+ * hand-set a custom target, which it refuses to clobber; the admin rotation section
+ * compares them to surface exactly that case.
+ */
+export async function fetchFundMonth(month: string): Promise<FundMonth | null> {
+  const { data, error } = await supabase
+    .from('fund_months')
+    .select('*')
+    .eq('month', month)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? fundMonthSchema.parse(data) : null;
+}
+
+/**
  * Whole-number of days from "today" to the end of `month` (inclusive of the
  * last day). Pure date math on the month's first day; clamped at 0 once the
  * month has fully elapsed. The app's notion of "now" is whatever new Date() is.

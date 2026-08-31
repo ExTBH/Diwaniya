@@ -435,13 +435,16 @@
     },
     "majorSplitRotation": {
       "ar": "دوران الكبار",
-      "desc": "Each month 3 members are drawn at random to pay an extra fixed cut, on top of the normal split. Only employed members ('الموظفين') are in the draw pool.",
-      "count": 3,
-      "extraAmount": 30,
+      "desc": "Each month some members pay an extra cut on top of the normal split. القايد either runs the random draw (using the defaults below) or composes the month by hand — any number of members, a custom amount each, so amounts may differ within one month. Any member may be included; the random draw still prefers الموظفين.",
+      "countDefault": 3,
+      "extraAmountDefault": 30,
+      "customComposition": true,
+      "amountsMayVaryWithinMonth": true,
       "unit": "BHD",
-      "eligibility": "employed members only",
-      "selection": "random",
-      "drawTiming": "end of month"
+      "eligibility": "any member; the random draw pool is الموظفين",
+      "selection": "random draw or manual composition",
+      "drawTiming": "end of month",
+      "fundTarget": "the month's target follows the real composition, unless القايد has set a custom target"
     },
     "request": {
       "ar": "طلب",

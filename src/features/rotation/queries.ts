@@ -1,5 +1,14 @@
 import { supabase } from '~/lib/supabase/client';
-import { rotationMemberSchema, type RotationMember } from './schema';
+import { profileSchema, type Profile } from '~/features/members/schema';
+import {
+  rotationApplyResultSchema,
+  rotationCompositionInputSchema,
+  rotationMemberSchema,
+  type RotationApplyResult,
+  type RotationCompositionInput,
+  type RotationEntryInput,
+  type RotationMember,
+} from './schema';
 
 /**
  * Major-split rotation (دوران الكبار) data access. Every row that crosses the
@@ -15,7 +24,7 @@ import { rotationMemberSchema, type RotationMember } from './schema';
 const ROTATION_SELECT = '*, profiles(display_name, avatar_url)' as const;
 
 /**
- * The members drawn for `month`, joined to their profile for display.
+ * The members on `month`'s rotation, joined to their profile for display.
  * RLS: any authenticated member may read. Returns [] for a month with no draw yet.
  */
 export async function fetchMonthRotation(month: string): Promise<RotationMember[]> {
@@ -30,25 +39,96 @@ export async function fetchMonthRotation(month: string): Promise<RotationMember[
 }
 
 /**
- * Run (or re-run) the major-split draw for `month`. Admin-only action — القايد
- * draws `diwaniya.major_count` random employed members, each paying
- * `diwaniya.major_extra` on top of the base split.
+ * The RANDOM draw's pool: الموظفين. Deliberately NOT the composition pool.
+ *
+ * Any member may be on a hand-composed month — the employed-only DB trigger
+ * (`major_rotation_enforce_employed`) is gone, and the compose sheet offers every
+ * member (it reads `fetchMembers`). The random draw, per the design system, still
+ * prefers الموظفين, so it keeps this narrower pool. Nothing server-side enforces
+ * the distinction anymore: it is a property of the draw, not an eligibility rule.
+ */
+export async function fetchDrawPool(): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('is_employed', true)
+    .order('display_name', { ascending: true });
+
+  if (error) throw error;
+  return profileSchema.array().parse(data);
+}
+
+/** What one composition write settled: the persisted rows + the month-target story. */
+export interface RotationApplied {
+  rotation: RotationMember[];
+  result: RotationApplyResult;
+}
+
+/**
+ * Replace `month`'s major-split composition with `entries` — ANY number of members
+ * (employed or not) at ANY per-member amount — sync every payment row to match, and
+ * carry the month's stored target along.
+ *
+ * THE INVARIANT this exists to protect: `payments.major_extra` must equal the
+ * member's OWN `major_rotation.extra_amount` for every listed member, and 0 for
+ * every member not listed; and `fund_months.target` must equal
+ * `base_split × member_target + sum(extra_amount)`. Get any of that wrong and the
+ * group's dues or its goal are wrong for real money. It used to be four independent
+ * PostgREST calls that could half-fail (and the target simply never moved); it is
+ * now one `set_major_rotation` RPC = one Postgres transaction, so a partial apply is
+ * not representable. See the migration header for the security note (SECURITY
+ * INVOKER — a transaction wrapper, not an RLS bypass).
+ *
+ * THE ONE CASE THE TARGET DOES NOT FOLLOW: if القايد has hand-set a custom target,
+ * the function refuses to clobber it and reports `target_synced: false` plus the
+ * `target_expected` it would have written. Callers must SURFACE that, never retry
+ * past it — see ComposeRotationSheet's toast and RotationAdminSection's mismatch
+ * line.
+ *
+ * An empty `entries` array is valid and clears the month (everyone back to 0).
+ */
+export async function applyRotation(input: RotationCompositionInput): Promise<RotationApplied> {
+  const { month, entries } = rotationCompositionInputSchema.parse(input);
+
+  const { data, error } = await supabase.rpc('set_major_rotation', {
+    p_month: month,
+    p_entries: entries,
+  });
+
+  if (error) throw error;
+
+  // The RPC returns jsonb — typed only as `Json`, so Zod is what gives it a shape.
+  const result = rotationApplyResultSchema.parse(data);
+
+  return { rotation: await fetchMonthRotation(month), result };
+}
+
+/**
+ * Run (or re-run) the RANDOM major-split draw for `month` — the fast path القايد
+ * uses most months. Admin-only: draws `diwaniya.major_count` random employed
+ * members, each paying the configured `diwaniya.major_extra`.
+ *
+ * THE POOL STAYS الموظفين. Hand-composition opened up to every member, but the
+ * draw did not: the design system specifies "any member may be included; the random
+ * draw still prefers الموظفين". Since the DB trigger that used to enforce that is
+ * gone, `fetchDrawPool()` below is now the ONLY thing keeping the draw employed-only
+ * — do not widen it to `fetchMembers`.
+ *
+ * The count and the amount here are the CONFIGURED DEFAULTS, not a hard rule —
+ * `applyRotation` accepts any number of members at any per-member amount, and the
+ * compose sheet uses it directly for a hand-picked month.
  *
  * INTEGRITY MODEL — the randomness happens CLIENT-SIDE here, which is acceptable
- * only because the real guards are server-side: RLS restricts every write below
- * to admins, and a BEFORE INSERT/UPDATE trigger (enforce_major_employed) rejects
- * any non-employed member_id no matter what the client sends. A non-admin cannot
- * reach these writes at all. A future hardening could move the draw into an Edge
- * Function so the randomness itself is server-authoritative; for now this is the
- * locked decision — an admin-triggered client draw.
- *
- * TRANSACTIONALITY — the steps below are separate PostgREST calls and are NOT
- * wrapped in a single DB transaction. That is acceptable for an admin-only action
- * in a 10-person app; if a step throws, the caller surfaces the error and the
- * admin re-runs the draw (it is idempotent: existing rows for the month are
- * deleted before re-inserting). Any failure aborts the remaining steps.
+ * only because the guards that matter are server-side: the RPC below refuses
+ * non-admins and RLS restricts every write it performs. (Employment is no longer
+ * among those guards — see above.) A future hardening could move the randomness
+ * into an Edge Function so it is server-authoritative; for now this is the locked
+ * decision — an admin-triggered client draw. The WRITE, however, is fully
+ * transactional: this shares the single atomic `applyRotation` path with the manual
+ * composition, so the two can never drift in how they keep payments and the month
+ * target in sync.
  */
-export async function runDraw(month: string): Promise<RotationMember[]> {
+export async function runDraw(month: string): Promise<RotationApplied> {
   // 1) Read the group config (singleton): how many to draw + how much each pays.
   const { data: config, error: configError } = await supabase
     .from('diwaniya')
@@ -57,18 +137,11 @@ export async function runDraw(month: string): Promise<RotationMember[]> {
     .single();
 
   if (configError) throw configError;
-  const majorCount = config.major_count;
-  const majorExtra = config.major_extra;
 
-  // 2) Eligible pool: employed members only (the DB trigger also enforces this).
-  const { data: employed, error: employedError } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('is_employed', true);
+  // 2) The draw's pool: employed members only — client-side now, see above.
+  const employed = await fetchDrawPool();
 
-  if (employedError) throw employedError;
-
-  // 3) Shuffle the pool and take the first `majorCount` (client-side randomness —
+  // 3) Shuffle the pool and take the first `major_count` (client-side randomness —
   //    see the integrity note above). Fisher–Yates on a copy; never mutate input.
   const pool = employed.map((p) => p.id);
   for (let i = pool.length - 1; i > 0; i--) {
@@ -78,47 +151,11 @@ export async function runDraw(month: string): Promise<RotationMember[]> {
     pool[i] = b;
     pool[j] = a;
   }
-  const drawn = pool.slice(0, majorCount);
 
-  // 4a) Clear any existing draw for the month (redraw is destructive + idempotent).
-  const { error: deleteError } = await supabase.from('major_rotation').delete().eq('month', month);
+  const entries: RotationEntryInput[] = pool
+    .slice(0, config.major_count)
+    .map((memberId) => ({ member_id: memberId, extra_amount: config.major_extra }));
 
-  if (deleteError) throw deleteError;
-
-  // 4b) Insert the drawn members at the configured extra amount.
-  if (drawn.length > 0) {
-    const { error: insertError } = await supabase
-      .from('major_rotation')
-      .insert(drawn.map((memberId) => ({ month, member_id: memberId, extra_amount: majorExtra })));
-
-    if (insertError) throw insertError;
-  }
-
-  // 5) Keep the payments board in sync with the draw. Drawn members owe the extra
-  //    this month; everyone else owes 0. These are admin updates — the payments
-  //    enforce-update trigger permits an admin to change major_extra.
-  const drawnSet = new Set(drawn);
-
-  // 5a) Reset every NON-drawn member's major_extra to 0 for this month.
-  const resetQuery = supabase.from('payments').update({ major_extra: 0 }).eq('month', month);
-  const { error: resetError } =
-    drawn.length > 0
-      ? await resetQuery.not('member_id', 'in', `(${drawn.join(',')})`)
-      : await resetQuery;
-
-  if (resetError) throw resetError;
-
-  // 5b) Set the drawn members' major_extra to the configured amount.
-  if (drawnSet.size > 0) {
-    const { error: setError } = await supabase
-      .from('payments')
-      .update({ major_extra: majorExtra })
-      .eq('month', month)
-      .in('member_id', [...drawnSet]);
-
-    if (setError) throw setError;
-  }
-
-  // 6) Return the fresh, profile-joined draw for display.
-  return fetchMonthRotation(month);
+  // 4) One atomic apply: rotation rows + the payments.major_extra sync.
+  return applyRotation({ month, entries });
 }

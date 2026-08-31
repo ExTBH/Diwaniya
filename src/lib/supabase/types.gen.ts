@@ -570,9 +570,11 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          dedupe_key: string | null
           id: string
           member_id: string
           read: boolean
+          ref_id: string | null
           title: string
           type: string
           url: string | null
@@ -580,9 +582,11 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           member_id: string
           read?: boolean
+          ref_id?: string | null
           title: string
           type: string
           url?: string | null
@@ -590,9 +594,11 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          dedupe_key?: string | null
           id?: string
           member_id?: string
           read?: boolean
+          ref_id?: string | null
           title?: string
           type?: string
           url?: string | null
@@ -1100,9 +1106,11 @@ export type Database = {
         Returns: {
           body: string | null
           created_at: string
+          dedupe_key: string | null
           id: string
           member_id: string
           read: boolean
+          ref_id: string | null
           title: string
           type: string
           url: string | null
@@ -1114,7 +1122,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      notify_members: {
+        Args: {
+          p_body?: string
+          p_dedupe_key?: string
+          p_ref_id?: string
+          p_title: string
+          p_type: string
+          p_url?: string
+          targets: string[]
+        }
+        Returns: number
+      }
       ping_keepalive: { Args: never; Returns: undefined }
+      send_vote_closing_reminders: { Args: never; Returns: number }
+      set_major_rotation: {
+        Args: { p_entries: Json; p_month: string }
+        Returns: Json
+      }
       set_member_employed: {
         Args: { employed: boolean; target: string }
         Returns: {

@@ -1,7 +1,13 @@
 /**
- * MajorMembersCard — Home "الكبار هالشهر" list: the members drawn for the major
- * split (دوران الكبار) this month, each an Avatar + name + a gold "+{extra}" badge.
- * Empty draw → a warm EmptyState. Amounts go through lib/format.
+ * MajorMembersCard — Home "الكبار هالشهر" list: the members on the major split
+ * (دوران الكبار) this month, each an Avatar + name + a gold "+{extra}" badge, and
+ * the month's total underneath. Empty rotation → a warm EmptyState. Amounts go
+ * through lib/format.
+ *
+ * Every figure here is per-row: the badge shows that member's OWN extra_amount and
+ * the total sums the rows, so a month القايد hand-composed (any number of members,
+ * any per-member amount) renders truthfully. Nothing assumes a count of 3 or one
+ * uniform cut.
  *
  * Pure presentational: takes the already-fetched rotation rows so the route owns
  * the resource/Suspense/ErrorBoundary wrapping.
@@ -9,7 +15,7 @@
 import { useNavigate } from '@tanstack/solid-router';
 import { Dices } from 'lucide-solid';
 import type { Component } from 'solid-js';
-import { For, Show } from 'solid-js';
+import { For, Show, createMemo } from 'solid-js';
 import { Badge, Card, ListRow } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import type { RotationMember } from '~/features/rotation/schema';
@@ -26,6 +32,7 @@ function initialOf(name: string): string {
 
 export const MajorMembersCard: Component<MajorMembersCardProps> = (props) => {
   const navigate = useNavigate();
+  const total = createMemo(() => props.members.reduce((sum, m) => sum + m.extra_amount, 0));
   return (
     <section class="flex flex-col gap-2.5">
       <h2 class="text-ink font-heading text-[18px] font-bold">الكبار هالشهر</h2>
@@ -71,6 +78,12 @@ export const MajorMembersCard: Component<MajorMembersCardProps> = (props) => {
               );
             }}
           </For>
+
+          {/* The month's real total — sums the rows above, never count × amount. */}
+          <div class="flex items-center justify-between gap-2 px-[13px] pt-0.5">
+            <span class="text-ink-soft text-[12px] font-bold">مجموع زيادة الكبار</span>
+            <span class="num text-maroon text-[14px] font-bold">{formatBHD(total())}</span>
+          </div>
         </div>
       </Show>
     </section>

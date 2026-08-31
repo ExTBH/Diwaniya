@@ -9,12 +9,13 @@
  * calls the admin-gated `set_member_employed` RPC.
  */
 import { useNavigate } from '@tanstack/solid-router';
-import { Briefcase, Crown, Phone, UserMinus } from 'lucide-solid';
+import { Crown, Phone, UserMinus } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { Badge, Button, ListRow } from '~/components/ui';
 import { toArabicDigits } from '~/lib/format';
 import type { Profile } from '../schema';
+import { EmployedTag } from './EmployedTag';
 import { MemberAvatar } from './MemberAvatar';
 
 export interface MemberRowProps {
@@ -90,15 +91,7 @@ export const MemberRow: Component<MemberRowProps> = (props) => {
       }
       subtitle={
         <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <Show
-            when={props.member.is_employed}
-            fallback={<span class="text-ink-soft">مو موظف</span>}
-          >
-            <span class="inline-flex items-center gap-1">
-              <Briefcase size="1em" aria-hidden="true" />
-              موظف
-            </span>
-          </Show>
+          <EmployedTag employed={props.member.is_employed} />
           <Show when={props.isMajor}>
             <span class="text-gold-bright font-bold">· كبير هالشهر</span>
           </Show>
