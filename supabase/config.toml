@@ -453,3 +453,15 @@ project_id = "nfqgbxsfvocqbptqxept"
 
 [remotes.production.auth]
 site_url = "https://diwaniya.extbh.dev"
+
+# Production SMTP (Resend) — pass comes from the SMTP_PASS env var in CI.
+# Local dev keeps the bundled test mailbox ([inbucket]); this block only
+# applies on `supabase config push` against the linked production project.
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(SMTP_PASS)"
+admin_email = "no-reply@diwaniya.extbh.dev"
+sender_name = "الديوانية"
