@@ -25,6 +25,7 @@ the queued tasks, with diagnostics already gathered.
 ## Queued tasks (user-reported, in priority order)
 
 ### 1. Can't delete a vote or an instant (quick) vote
+
 - DB is ready: `votes_delete_own`/`votes_delete_admin` and `instant_votes_delete_own`/
   `instant_votes_delete_admin` policies + grants all exist
   (`supabase/migrations/20260620151910_votes_events_food.sql:104-120,613-619`).
@@ -35,6 +36,7 @@ the queued tasks, with diagnostics already gathered.
   Cascade check: vote_options/ballots FKs — verify `on delete cascade` exists before assuming.
 
 ### 2. Web Push: user gets NO pushes on their device (friend gets them fine)
+
 - Symptoms: in-app notifications + counter work (rows are created), pushes deliver to the
   friend's device, not to the user's. Reinstalling the PWA fixed the friend, not the user.
 - Debug path: check `push_subscriptions` rows for the user's member_id on prod (are there stale
@@ -49,6 +51,7 @@ the queued tasks, with diagnostics already gathered.
 - Task 4 (disable button bug) is in the same files — fix together.
 
 ### 3. Pull-to-refresh should hard-refresh and purge caches
+
 - Goal: avoid delete-and-reinstall of the PWA to pick up new deploys. Make the existing
   pull-to-refresh (`src/components/shell/PullToRefresh.tsx`) do a REAL refresh: clear
   `caches` (CacheStorage), `registration.update()` the service worker (skipWaiting flow if
@@ -59,6 +62,7 @@ the queued tasks, with diagnostics already gathered.
   design tokens for any new indicator, and it must respect `design/design-system.json`.
 
 ### 4. Disabling notifications does nothing (after enabling, the toggle won't turn off)
+
 - UI: `src/features/profile/components/PushSettingsRow.tsx`; logic: `unsubscribeFromPush()` in
   `src/lib/push/index.ts`. Errors may be swallowed; likely `getSubscription()` returns null
   (subscription already gone → row never deleted → UI still shows enabled), or the DB delete
