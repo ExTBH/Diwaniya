@@ -12,6 +12,9 @@ export const profileSchema = z.object({
   avatar_url: z.string().nullable(),
   is_employed: z.boolean(),
   has_entered: z.boolean(),
+  // DISPLAY ONLY mirror of the JWT app_metadata claim (قايد badge). Server-managed
+  // by auth triggers; authorization always reads the JWT via public.is_admin().
+  is_admin: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
 });

@@ -726,6 +726,7 @@ export type Database = {
           display_name: string
           has_entered: boolean
           id: string
+          is_admin: boolean
           is_employed: boolean
           phone: string | null
           updated_at: string
@@ -736,6 +737,7 @@ export type Database = {
           display_name?: string
           has_entered?: boolean
           id: string
+          is_admin?: boolean
           is_employed?: boolean
           phone?: string | null
           updated_at?: string
@@ -746,6 +748,7 @@ export type Database = {
           display_name?: string
           has_entered?: boolean
           id?: string
+          is_admin?: boolean
           is_employed?: boolean
           phone?: string | null
           updated_at?: string
@@ -1120,6 +1123,7 @@ export type Database = {
           display_name: string
           has_entered: boolean
           id: string
+          is_admin: boolean
           is_employed: boolean
           phone: string | null
           updated_at: string

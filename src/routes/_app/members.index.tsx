@@ -3,8 +3,8 @@
  *
  * Each member is a ListRow: avatar + name, with tags the client can actually
  * know — موظف (employment, a profile column), كبير هالشهر (this month's major-split
- * draw), and أنت (the signed-in user). Admin status is a JWT claim that's only
- * readable about *yourself*, so there is deliberately NO admin badge per member.
+ * draw), أنت (the signed-in user), and قايد (profiles.is_admin — the server-managed
+ * DISPLAY mirror of the JWT admin claim; authorization always reads the JWT).
  *
  * القايد (admin) gets an employment toggle on each row, calling the admin-gated
  * `set_member_employed` RPC — applied optimistically, then reconciled by a refetch

@@ -2,8 +2,11 @@ import { supabase } from '~/lib/supabase/client';
 import {
   inviteMemberInputSchema,
   removeMemberInputSchema,
+  setMemberAdminInputSchema,
+  setMemberAdminResponseSchema,
   type InviteMemberInput,
   type RemoveMemberInput,
+  type SetMemberAdminResponse,
 } from './schema';
 
 /**
@@ -86,4 +89,37 @@ export async function removeMember(input: RemoveMemberInput): Promise<void> {
   if (!res?.ok) {
     throw new Error(res?.error ?? 'remove_failed');
   }
+}
+
+/**
+ * Grant or revoke قايد (admin) on a member via the `set-admin` Edge Function.
+ * The function verifies the caller's admin claim from their JWT, refuses
+ * self-change (`cannot_change_self`), and updates auth app_metadata with the
+ * service role; a DB trigger mirrors it into profiles.is_admin (display) right
+ * away, but the TARGET's own JWT only refreshes on their next token refresh or
+ * re-login (`takes_effect: 'on_next_token_refresh'`). Throws an Error whose
+ * message is the function's error code so the UI can branch on it.
+ */
+export async function setMemberAdmin(
+  memberId: string,
+  isAdmin: boolean,
+): Promise<SetMemberAdminResponse> {
+  const body = setMemberAdminInputSchema.parse({ member_id: memberId, is_admin: isAdmin });
+
+  const result: { data: unknown; error: unknown } = await supabase.functions.invoke('set-admin', {
+    body,
+  });
+
+  // supabase-js surfaces non-2xx as FunctionsHttpError with the Response
+  // attached — pull the body's error code out so the UI can branch on it.
+  if (result.error) {
+    const ctx = (result.error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      const res = (await ctx.json().catch(() => null)) as { error?: string } | null;
+      if (res?.error) throw new Error(res.error);
+    }
+    throw result.error instanceof Error ? result.error : new Error('set_admin_failed');
+  }
+
+  return setMemberAdminResponseSchema.parse(result.data);
 }

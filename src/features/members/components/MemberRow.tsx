@@ -3,12 +3,13 @@
  * subtitle tags (موظف · كبير هالشهر · أنت) and, for القايد only, an employment toggle.
  *
  * Tags carry meaning the client can actually know: employment is a profile column,
- * كبير comes from this month's draw, أنت is the signed-in user. Admin status is a
- * JWT claim and is NOT readable for other members — so there is deliberately no
- * admin badge here. The toggle calls the admin-gated `set_member_employed` RPC.
+ * كبير comes from this month's draw, أنت is the signed-in user, and قايد comes from
+ * profiles.is_admin — a server-managed DISPLAY mirror of the JWT admin claim
+ * (authorization itself always reads the JWT, never this column). The toggle
+ * calls the admin-gated `set_member_employed` RPC.
  */
 import { useNavigate } from '@tanstack/solid-router';
-import { Briefcase, Phone, UserMinus } from 'lucide-solid';
+import { Briefcase, Crown, Phone, UserMinus } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { Badge, Button, ListRow } from '~/components/ui';
@@ -74,6 +75,13 @@ export const MemberRow: Component<MemberRowProps> = (props) => {
           {name()}
           <Show when={props.isMe}>
             <span class="text-maroon text-[11px] font-bold">· أنت</span>
+          </Show>
+          {/* قايد — profiles.is_admin, the display mirror of the JWT claim. */}
+          <Show when={props.member.is_admin}>
+            <span class="text-gold inline-flex items-center gap-1 text-[11px] font-bold">
+              <Crown size="1em" aria-hidden="true" />
+              قايد
+            </span>
           </Show>
           <Show when={!props.member.has_entered}>
             <Badge variant="warning">معزوم — ما دش بعد</Badge>

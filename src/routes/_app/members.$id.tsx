@@ -4,8 +4,14 @@
  *
  * Hero: avatar + name + a subtitle line (موظف · من ربع التأسيس / من ربع التأسيس), a
  * كبير-هالشهر badge when the member is in this month's major-split draw, an "أنت" tag
- * when viewing yourself, and القايد only when this is *you* AND you're admin — admin
- * status is a JWT claim readable only about yourself, never about other members.
+ * when viewing yourself, and a القايد badge from profiles.is_admin — the
+ * server-managed DISPLAY mirror of the JWT admin claim (authorization itself
+ * always reads the JWT via public.is_admin(), never this column).
+ *
+ * القايد tools (never on self): employment toggle, edit details, and promote/demote
+ * قايد — the latter confirms in a bottom sheet then calls the service-role
+ * `set-admin` Edge Function; the target's own JWT only picks the change up on
+ * their next token refresh or re-login, so the copy says so.
  *
  * Then three roll-up stat cards (paid months / total paid / events attending) via
  * fetchMyStats (RLS scopes the rows; reused for the viewed id), and contact actions
@@ -19,8 +25,18 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Briefcase, ChevronRight, Crown, MessageCircle, Phone, UserPen, Users } from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
-import { Avatar, Badge, Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  SaduBand,
+  Sheet,
+  SkeletonCard,
+} from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
+import { setMemberAdmin } from '~/features/admin/queries';
 import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
@@ -105,6 +121,39 @@ function MemberProfileScreen() {
     }
   }
 
+  // Admin: promote/demote قايد. Confirmed in a bottom sheet, then the
+  // service-role `set-admin` Edge Function flips the app_metadata claim; a DB
+  // trigger mirrors it into profiles.is_admin immediately, so mutating the
+  // resource in place matches server truth (no refetch needed on success).
+  const [roleTarget, setRoleTarget] = createSignal<Profile | null>(null);
+  const [roleBusy, setRoleBusy] = createSignal(false);
+
+  async function handleConfirmRole(): Promise<void> {
+    const target = roleTarget();
+    if (!target || roleBusy()) return;
+    const next = !target.is_admin;
+    setRoleBusy(true);
+    try {
+      await setMemberAdmin(target.id, next);
+      memberActions.mutate((m) => (m ? { ...m, is_admin: next } : m));
+      toast.success(
+        next
+          ? `صار ${memberNameOf(target)} قايد — يفعل عنده من تسجيله الياي.`
+          : `شلنا القيادة عن ${memberNameOf(target)} — يفعل عنده من تسجيله الياي.`,
+      );
+      setRoleTarget(null);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      toast.error(
+        code === 'cannot_change_self'
+          ? 'ما تقدر تغير صلاحياتك بنفسك يا القايد.'
+          : 'ما زبطت، جرب مرة ثانية.',
+      );
+    } finally {
+      setRoleBusy(false);
+    }
+  }
+
   // Admin persistence for the edit sheet — writes another member's details via
   // adminUpdateMember (RLS-gated), never the auth store (it's not the current user).
   async function saveMemberDetails(
@@ -180,6 +229,7 @@ function MemberProfileScreen() {
                     employPending={employPending()}
                     onToggleEmployed={() => void toggleEmployed(m())}
                     onEditDetails={() => setEditOpen(true)}
+                    onChangeRole={() => setRoleTarget(m())}
                   />
                   {/* Admin: edit this member's details. The generalized sheet
                       persists via adminUpdateMember (NOT the auth store) and
@@ -199,6 +249,55 @@ function MemberProfileScreen() {
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {/* Promote/demote confirmation — iOS-style bottom sheet. The copy carries
+          the JWT-freshness hint: the target's own token only picks up the new
+          claim on their next refresh/login. */}
+      <Sheet
+        open={roleTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open && !roleBusy()) setRoleTarget(null);
+        }}
+        title={roleTarget()?.is_admin ? 'تشيل عنه القيادة؟' : 'تخله قايد؟'}
+      >
+        <Show when={roleTarget()}>
+          {(target) => (
+            <div class="flex flex-col gap-4 pb-2">
+              <Show
+                when={target().is_admin}
+                fallback={
+                  <p class="text-ink text-[14px] leading-relaxed">
+                    بيصير <span class="font-bold">{memberNameOf(target())}</span> قايد — يقدر يفتح
+                    الشهر، يعزم، ويشيل أعضاء. التغيير يفعل عنده من تسجيله الياي.
+                  </p>
+                }
+              >
+                <p class="text-ink text-[14px] leading-relaxed">
+                  بنشيل القيادة عن <span class="font-bold">{memberNameOf(target())}</span> — ما
+                  بيقدر بعدها يعزم ولا يشيل أعضاء ولا يدير الربع. التغيير يفعل عنده من تسجيله الياي.
+                </p>
+              </Show>
+              <Button
+                variant={target().is_admin ? 'primary' : 'gold'}
+                fullWidth
+                leadingIcon={Crown}
+                disabled={roleBusy()}
+                onClick={() => void handleConfirmRole()}
+              >
+                {roleBusy() ? 'لحظة…' : target().is_admin ? 'إي، شِلها عنه' : 'إي، خله قايد'}
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={roleBusy()}
+                onClick={() => setRoleTarget(null)}
+              >
+                لا، خله مثل ما هو
+              </Button>
+            </div>
+          )}
+        </Show>
+      </Sheet>
     </>
   );
 }
@@ -216,6 +315,8 @@ function MemberProfile(props: {
   onToggleEmployed: () => void;
   /** القايد tapped "عدّل التفاصيل" — caller opens the edit sheet. */
   onEditDetails: () => void;
+  /** القايد tapped promote/demote — caller opens the confirmation sheet. */
+  onChangeRole: () => void;
 }): JSX.Element {
   // Admin controls only make sense for *other* members; editing yourself lives
   // on the profile screen, and employment is never self-served.
@@ -248,8 +349,8 @@ function MemberProfile(props: {
               <Show when={props.isMe}>
                 <span class="text-maroon text-[11px] font-bold">أنت</span>
               </Show>
-              {/* القايد — only meaningful (and readable) about yourself. */}
-              <Show when={props.isMe && props.isAdmin}>
+              {/* القايد — profiles.is_admin, the display mirror of the JWT claim. */}
+              <Show when={props.member.is_admin}>
                 <span class="text-gold inline-flex items-center gap-1 text-[11px] font-bold">
                   <Crown size="1em" aria-hidden="true" />
                   القايد
@@ -292,6 +393,17 @@ function MemberProfile(props: {
                 onClick={() => props.onEditDetails()}
               >
                 عدّل التفاصيل
+              </Button>
+              {/* Promote/demote قايد — confirmed in a bottom sheet; the real
+                  guard is the set-admin Edge Function's JWT admin check. */}
+              <Button
+                variant={props.member.is_admin ? 'secondary' : 'gold'}
+                leadingIcon={Crown}
+                onClick={() => props.onChangeRole()}
+              >
+                <Show when={props.member.is_admin} fallback="خله قايد">
+                  شِل عنه القيادة
+                </Show>
               </Button>
             </div>
           </div>

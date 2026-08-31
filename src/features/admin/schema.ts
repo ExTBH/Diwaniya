@@ -26,3 +26,29 @@ export const removeMemberInputSchema = z.object({
 });
 
 export type RemoveMemberInput = z.infer<typeof removeMemberInputSchema>;
+
+/**
+ * Input for the `set-admin` Edge Function call (promote/demote قايد). The
+ * function re-validates server-side and enforces the real guards (admin JWT,
+ * no self-change).
+ */
+export const setMemberAdminInputSchema = z.object({
+  member_id: z.uuid(),
+  is_admin: z.boolean(),
+});
+
+export type SetMemberAdminInput = z.infer<typeof setMemberAdminInputSchema>;
+
+/**
+ * `set-admin` success response. `takes_effect` reminds the UI that the TARGET's
+ * own JWT only picks up the new claim on their next token refresh (~1h) or
+ * re-login; the profiles.is_admin display column is synced immediately.
+ */
+export const setMemberAdminResponseSchema = z.object({
+  ok: z.literal(true),
+  member_id: z.uuid(),
+  is_admin: z.boolean(),
+  takes_effect: z.literal('on_next_token_refresh'),
+});
+
+export type SetMemberAdminResponse = z.infer<typeof setMemberAdminResponseSchema>;
