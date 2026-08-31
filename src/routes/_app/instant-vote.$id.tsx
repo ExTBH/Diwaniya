@@ -14,9 +14,12 @@
  * maps actions (reused food contact pattern; share-style action gated by
  * can.share()). The detail + directory are read via createResource, wrapped in
  * <Suspense> skeleton + <ErrorBoundary> retry. Counts route through lib/format.
+ *
+ * The creator (or القايد) also gets "احذف التصويت" → DeleteInstantVoteSheet →
+ * deleteInstantVote → navigate back (the ballots cascade server-side).
  */
-import { createFileRoute } from '@tanstack/solid-router';
-import { Check, Dice5, MapPin, MessageCircle, Phone, Utensils } from 'lucide-solid';
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { Check, Dice5, MapPin, MessageCircle, Phone, Trash2, Utensils } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -40,6 +43,7 @@ import {
 } from '~/components/ui';
 import { fetchFoodPlaces } from '~/features/food/queries';
 import type { FoodPlace } from '~/features/food/schema';
+import { DeleteInstantVoteSheet } from '~/features/instant-vote/components/DeleteInstantVoteSheet';
 import {
   castInstantBallot,
   fetchInstantVoteDetail,
@@ -73,6 +77,7 @@ function SectionError(props: { reset: () => void }) {
 function InstantVoteDetailScreen() {
   const params = Route.useParams();
   const auth = useAuth();
+  const navigate = useNavigate();
 
   // Detail keyed on (voteId, userId) so it refetches on either change. We always
   // fetch (userId falls back to '' — the _app guard guarantees a session, so this
@@ -105,6 +110,14 @@ function InstantVoteDetailScreen() {
 
   const isCreator = (): boolean => detail()?.created_by === auth.user()?.id;
   const canResolve = (): boolean => isCreator() || auth.isAdmin();
+  // Same authority deletes it (RLS enforces; this only gates the affordance).
+  const canManage = canResolve;
+
+  const [deleteOpen, setDeleteOpen] = createSignal(false);
+
+  function goBack(): void {
+    void navigate({ to: '/instant-vote' });
+  }
 
   // Top-tally place_id (the current leader), if any ballots exist.
   const leadingPlaceId = createMemo<string | null>(() => {
@@ -178,14 +191,29 @@ function InstantVoteDetailScreen() {
                   leadingPlaceId={leadingPlaceId()}
                   busy={busy()}
                   canResolve={canResolve()}
+                  canManage={canManage()}
                   onVote={(id) => void vote(id)}
                   onDrawRandom={() => void drawRandom()}
+                  onDelete={() => setDeleteOpen(true)}
                 />
               )}
             </Show>
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {/* Delete confirm — only meaningful once the vote is loaded. */}
+      <Show when={detail()}>
+        {(d) => (
+          <DeleteInstantVoteSheet
+            open={deleteOpen()}
+            onOpenChange={setDeleteOpen}
+            instantVoteId={d().id}
+            instantVoteTitle={d().title}
+            onDeleted={goBack}
+          />
+        )}
+      </Show>
     </>
   );
 }
@@ -197,8 +225,10 @@ interface DetailBodyProps {
   leadingPlaceId: string | null;
   busy: boolean;
   canResolve: boolean;
+  canManage: boolean;
   onVote: (placeId: string) => void;
   onDrawRandom: () => void;
+  onDelete: () => void;
 }
 
 function DetailBody(props: DetailBodyProps) {
@@ -331,6 +361,20 @@ function DetailBody(props: DetailBodyProps) {
             </Button>
           </Show>
         </Card>
+      </Show>
+
+      {/* Creator / admin delete control — destructive, so it sits last. */}
+      <Show when={props.canManage}>
+        <Button
+          variant="secondary"
+          fullWidth
+          leadingIcon={Trash2}
+          disabled={props.busy}
+          onClick={() => props.onDelete()}
+          class="!border-danger/30 !text-danger"
+        >
+          احذف التصويت
+        </Button>
       </Show>
     </>
   );

@@ -168,6 +168,22 @@ export async function castInstantBallot(
 }
 
 /**
+ * Delete an instant vote (creator-or-admin only — gated by the
+ * instant_votes_delete_own / instant_votes_delete_admin policies). Its ballots
+ * go with it via `on delete cascade`; the food_places it pointed at are
+ * untouched (the FK lives on the ballot/result side).
+ *
+ * `id` is a uuid that already came out of a Zod-parsed instant_votes row
+ * (instantVoteSchema.id is z.uuid()), matching deleteEvent/deleteFoodPlace —
+ * hence no re-parse here.
+ */
+export async function deleteInstantVote(id: string): Promise<void> {
+  const { error } = await supabase.from('instant_votes').delete().eq('id', id);
+
+  if (error) throw error;
+}
+
+/**
  * Set the final result for a vote (creator or admin only — RLS enforced).
  *
  * For 'poll' mode the caller passes the winning place (e.g. the top tally).

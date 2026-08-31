@@ -235,6 +235,22 @@ export async function castBallot(
 }
 
 /**
+ * Delete a vote (creator-or-admin only — gated by the votes_delete_own /
+ * votes_delete_admin policies). The vote's options and every ballot cast on it
+ * go with it via `on delete cascade`, and the winner_option_id back-link is
+ * `on delete set null`, so nothing is orphaned.
+ *
+ * `id` is a uuid that already came out of a Zod-parsed vote row (voteSchema.id
+ * is z.uuid()), matching deleteEvent/deleteSpending/deleteChore — hence no
+ * re-parse here.
+ */
+export async function deleteVote(id: string): Promise<void> {
+  const { error } = await supabase.from('votes').delete().eq('id', id);
+
+  if (error) throw error;
+}
+
+/**
  * Close a vote (creator/admin only — gated by RLS). For 'options' votes a winner
  * is recorded: either the explicitly passed winnerOptionId, or the top option by
  * ballot count computed from the vote's current detail. Returns the updated vote.

@@ -7,14 +7,16 @@
  * (update myBallot + tallies locally) then calls the query and refetches the
  * authoritative state. For a YES/NO vote two buttons (إيه ✓ / لا) carry counts and
  * % bars. When the vote is CLOSED the winner is highlighted and voting is off. The
- * creator (or القايد) sees "اقفل التصويت" → a confirm sheet → closeVote → refetch.
+ * creator (or القايد) sees "اقفل التصويت" → a confirm sheet → closeVote → refetch,
+ * and "احذف التصويت" → DeleteVoteSheet → deleteVote → navigate back (the options
+ * and every ballot cascade server-side).
  *
  * The detail is read through createResource (keyed on id + user id) wrapped in its
  * own <Suspense> skeleton + <ErrorBoundary> retry. All numbers/dates go through
  * lib/format.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
-import { ArrowRight, Check, Inbox, Lock, X } from 'lucide-solid';
+import { ArrowRight, Check, Inbox, Lock, Trash2, X } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -36,6 +38,7 @@ import {
   Sheet,
   SkeletonCard,
 } from '~/components/ui';
+import { DeleteVoteSheet } from '~/features/votes/components/DeleteVoteSheet';
 import { optionIcon } from '~/features/votes/components/optionIcon';
 import { errorText } from '~/features/votes/errorText';
 import { castBallot, closeVote, fetchVoteDetail } from '~/features/votes/queries';
@@ -88,6 +91,12 @@ function VoteDetailScreen() {
     });
   }
 
+  const [deleteOpen, setDeleteOpen] = createSignal(false);
+
+  function goBack(): void {
+    void navigate({ to: '/votes' });
+  }
+
   return (
     <>
       <SaduBand />
@@ -95,7 +104,7 @@ function VoteDetailScreen() {
         {/* Back */}
         <button
           type="button"
-          onClick={() => void navigate({ to: '/votes' })}
+          onClick={goBack}
           class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
         >
           <ArrowRight size="1.1em" />
@@ -123,6 +132,7 @@ function VoteDetailScreen() {
                     currentUserId={auth.user()?.id ?? null}
                     isAdmin={auth.isAdmin()}
                     onChanged={refetch}
+                    onDelete={() => setDeleteOpen(true)}
                   />
                 )}
               </Show>
@@ -130,6 +140,19 @@ function VoteDetailScreen() {
           </ErrorBoundary>
         </section>
       </main>
+
+      {/* Delete confirm — only meaningful once the vote is loaded. */}
+      <Show when={detail()}>
+        {(vote) => (
+          <DeleteVoteSheet
+            open={deleteOpen()}
+            onOpenChange={setDeleteOpen}
+            voteId={vote().id}
+            voteTitle={vote().title}
+            onDeleted={goBack}
+          />
+        )}
+      </Show>
     </>
   );
 }
@@ -139,12 +162,15 @@ interface VoteBodyProps {
   currentUserId: string | null;
   isAdmin: boolean;
   onChanged: () => void | Promise<void>;
+  onDelete: () => void;
 }
 
 function VoteBody(props: VoteBodyProps) {
   const isOpen = (): boolean => props.vote.status === 'open';
-  const canClose = (): boolean =>
-    isOpen() && (props.isAdmin || props.vote.created_by === props.currentUserId);
+  // Creator-or-admin may manage (RLS enforces; this only gates the affordance).
+  // Deleting is allowed whether the vote is open or closed — unlike closing.
+  const canManage = (): boolean => props.isAdmin || props.vote.created_by === props.currentUserId;
+  const canClose = (): boolean => isOpen() && canManage();
 
   // Optimistic ballot override: null means "use the server value".
   const [optimisticBallot, setOptimisticBallot] = createSignal<MyBallot | null | undefined>(
@@ -395,6 +421,20 @@ function VoteBody(props: VoteBodyProps) {
           onClick={() => setConfirmClose(true)}
         >
           اقفل التصويت
+        </Button>
+      </Show>
+
+      {/* Creator / admin delete control — destructive, so it sits last. */}
+      <Show when={canManage()}>
+        <Button
+          variant="secondary"
+          fullWidth
+          leadingIcon={Trash2}
+          disabled={busy()}
+          onClick={() => props.onDelete()}
+          class="!border-danger/30 !text-danger"
+        >
+          احذف التصويت
         </Button>
       </Show>
 
