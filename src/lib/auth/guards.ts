@@ -43,6 +43,47 @@ export function requireInstalled(): void {
   }
 }
 
+/**
+ * Require notifications to be enabled on this device for the signed-in member.
+ *
+ * PLACE IN THE GUARD ORDER — third, and it must stay there:
+ *   1. root route      → `requireInstalled()`  (standalone PWA, auth-free)
+ *   2. `_app` beforeLoad → `requireAuth()`     (a session exists)
+ *   3. `_app` beforeLoad → `requireNotifications()`  ← here
+ *
+ * Both later steps live in `_app`'s `beforeLoad`, which is what guarantees the
+ * ordering: this is per-MEMBER state, so it cannot run before auth; and on iOS
+ * Safari `PushManager` only exists inside an installed standalone PWA, so gating a
+ * non-installed visitor on notifications would demand something their browser
+ * physically cannot offer — the install gate has to clear first.
+ *
+ * Because /login, /install and /enable-notifications all sit OUTSIDE the `_app`
+ * layout, none of them is gated by this, and there is no loop: the gate screen
+ * re-asks the same memoised decision and sends the member on the moment it says
+ * 'pass'.
+ *
+ * `~/lib/push/gate` is `import()`-ed so lib/push (and its zod schema) stays out of
+ * the app-shell chunk — same reason `_app` dynamic-imports the launch sync.
+ *
+ * Fail-open on `unsupported` and on `unknown`; see the mapping table in
+ * `~/lib/push/gate`. A dev-only bypass keeps local development possible (there is
+ * no service worker in `pnpm dev`) and is dead-code-eliminated in production.
+ */
+export async function requireNotifications(redirectHref?: string): Promise<void> {
+  if (import.meta.env.DEV && devState.notificationsBypassed()) return;
+  // Cheap synchronous exit for a device that can't do Web Push at all — no chunk
+  // fetch, no round-trip, and no chance of ever seeing the gate.
+  if (!can.webPush()) return;
+
+  const { notificationGate } = await import('~/lib/push/gate');
+  if ((await notificationGate()) === 'pass') return;
+
+  throw redirect({
+    to: '/enable-notifications',
+    search: redirectHref ? { redirect: redirectHref } : {},
+  });
+}
+
 /** Require the JWT `is_admin` claim; otherwise bounce to home. */
 export async function requireAdmin(): Promise<void> {
   await whenAuthReady();

@@ -16,7 +16,7 @@
 import { createFileRoute, Outlet } from '@tanstack/solid-router';
 import { onCleanup, onMount } from 'solid-js';
 import { BottomNav, CreateSheet, LocationSheet, PullToRefresh } from '~/components/shell';
-import { requireAuth } from '~/lib/auth';
+import { requireAuth, requireNotifications } from '~/lib/auth';
 
 /** Don't re-check more than once every 5 minutes on foreground returns. */
 const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
@@ -25,11 +25,18 @@ const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
 // /login and /install screens too — outside this guarded layout).
 
 export const Route = createFileRoute('/_app')({
-  // Auth only. The install gate is enforced on the ROOT route (see __root.tsx), so
-  // by the time this runs we are already standalone — checking again here would
-  // duplicate a rule that must have exactly one home.
+  // Auth, then notifications. The install gate is enforced on the ROOT route (see
+  // __root.tsx), so by the time this runs we are already standalone — checking
+  // again here would duplicate a rule that must have exactly one home.
+  //
+  // The notifications gate is per-MEMBER, so it comes strictly after auth; and it
+  // relies on the install gate having already run, since iOS Safari only exposes
+  // Web Push inside an installed standalone PWA. Sitting here — inside `_app` —
+  // also means /login, /install and /enable-notifications are outside its reach,
+  // which is what keeps it loop-free.
   beforeLoad: async ({ location }) => {
     await requireAuth(location.href);
+    await requireNotifications(location.href);
   },
   component: AppLayout,
 });
@@ -45,7 +52,14 @@ function AppLayout() {
       const now = Date.now();
       if (now - last < RESYNC_INTERVAL_MS) return;
       last = now;
-      void import('~/lib/push').then(({ syncPushSubscription }) => syncPushSubscription());
+      // The sync can repair state the gate has already memoised (a missing row
+      // re-recorded → 'off' becomes 'on'), so drop the memo afterwards rather than
+      // let a stale decision gate someone we just fixed.
+      void import('~/lib/push').then(async ({ syncPushSubscription }) => {
+        await syncPushSubscription();
+        const { invalidateNotificationGate } = await import('~/lib/push/gate');
+        invalidateNotificationGate();
+      });
     };
 
     run();

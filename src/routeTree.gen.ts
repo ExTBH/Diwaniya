@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as InstallRouteImport } from './routes/install'
+import { Route as EnableNotificationsRouteImport } from './routes/enable-notifications'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
@@ -40,6 +41,11 @@ const LoginRoute = LoginRouteImport.update({
 const InstallRoute = InstallRouteImport.update({
   id: '/install',
   path: '/install',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnableNotificationsRoute = EnableNotificationsRouteImport.update({
+  id: '/enable-notifications',
+  path: '/enable-notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -144,6 +150,7 @@ const AppEventsIdRoute = AppEventsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/enable-notifications': typeof EnableNotificationsRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/admin': typeof AppAdminRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/votes/': typeof AppVotesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/enable-notifications': typeof EnableNotificationsRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/admin': typeof AppAdminRoute
@@ -191,6 +199,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/enable-notifications': typeof EnableNotificationsRoute
   '/install': typeof InstallRoute
   '/login': typeof LoginRoute
   '/_app/admin': typeof AppAdminRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/enable-notifications'
     | '/install'
     | '/login'
     | '/admin'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/votes/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/enable-notifications'
     | '/install'
     | '/login'
     | '/admin'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/enable-notifications'
     | '/install'
     | '/login'
     | '/_app/admin'
@@ -288,6 +300,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  EnableNotificationsRoute: typeof EnableNotificationsRoute
   InstallRoute: typeof InstallRoute
   LoginRoute: typeof LoginRoute
 }
@@ -306,6 +319,13 @@ declare module '@tanstack/solid-router' {
       path: '/install'
       fullPath: '/install'
       preLoaderRoute: typeof InstallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enable-notifications': {
+      id: '/enable-notifications'
+      path: '/enable-notifications'
+      fullPath: '/enable-notifications'
+      preLoaderRoute: typeof EnableNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -499,6 +519,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  EnableNotificationsRoute: EnableNotificationsRoute,
   InstallRoute: InstallRoute,
   LoginRoute: LoginRoute,
 }

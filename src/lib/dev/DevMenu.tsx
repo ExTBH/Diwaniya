@@ -24,6 +24,7 @@ const ROUTES: { to: string; label: string }[] = [
   { to: '/more', label: 'المزيد' },
   { to: '/profile', label: 'الملف' },
   { to: '/install', label: 'التثبيت' },
+  { to: '/enable-notifications', label: 'بوابة التنبيهات' },
   { to: '/login', label: 'الدخول' },
 ];
 
@@ -153,6 +154,17 @@ export const DevMenu: Component = () => {
             />
             <span class="text-ink-mute text-[11px]">
               تجاوز شرط التثبيت (يخلّيك تدخل بدون standalone)
+            </span>
+          </Section>
+
+          <Section title="بوابة التنبيهات">
+            <OptionRow
+              options={['off', 'on'] as const}
+              value={devState.notificationsBypassed() ? 'on' : 'off'}
+              onSelect={(v) => devState.setNotificationsBypassed(v === 'on')}
+            />
+            <span class="text-ink-mute text-[11px]">
+              تجاوز شرط تفعيل التنبيهات (لازم في dev — ما في service worker)
             </span>
           </Section>
 

@@ -16,14 +16,27 @@ export type PaymentState = 'unpaid' | 'pending' | 'paid';
 export type PushPermission = 'default' | 'granted' | 'denied';
 
 const BYPASS_KEY = 'dwn-dev-bypass-install';
+/**
+ * Notifications-gate bypass. Local dev registers NO service worker (see
+ * vite.config.ts), so `getPushStatus()` can never report a real subscription and
+ * the gate would otherwise make the app untestable on localhost.
+ */
+const BYPASS_NOTIF_KEY = 'dwn-dev-bypass-notifications';
 
-function readBypass(): boolean {
+function readFlag(key: string): boolean {
   if (typeof localStorage === 'undefined') return false;
-  return localStorage.getItem(BYPASS_KEY) === '1';
+  return localStorage.getItem(key) === '1';
+}
+
+function writeFlag(key: string, on: boolean): void {
+  if (typeof localStorage === 'undefined') return;
+  if (on) localStorage.setItem(key, '1');
+  else localStorage.removeItem(key);
 }
 
 const dev = createRoot(() => {
-  const [bypass, setBypass] = createSignal<boolean>(readBypass());
+  const [bypass, setBypass] = createSignal<boolean>(readFlag(BYPASS_KEY));
+  const [notifBypass, setNotifBypass] = createSignal<boolean>(readFlag(BYPASS_NOTIF_KEY));
   const [role, setRole] = createSignal<SimulatedRole>(null);
   const [payment, setPayment] = createSignal<PaymentState>('unpaid');
   const [push, setPush] = createSignal<PushPermission>('default');
@@ -33,6 +46,7 @@ const dev = createRoot(() => {
   return {
     // --- accessors ---
     installBypassed: bypass,
+    notificationsBypassed: notifBypass,
     simulatedRole: role,
     paymentState: payment,
     pushPermission: push,
@@ -42,13 +56,17 @@ const dev = createRoot(() => {
     // --- setters ---
     setInstallBypassed(next: boolean): void {
       setBypass(next);
-      if (typeof localStorage !== 'undefined') {
-        if (next) localStorage.setItem(BYPASS_KEY, '1');
-        else localStorage.removeItem(BYPASS_KEY);
-      }
+      writeFlag(BYPASS_KEY, next);
     },
     toggleInstallBypass(): void {
       this.setInstallBypassed(!bypass());
+    },
+    setNotificationsBypassed(next: boolean): void {
+      setNotifBypass(next);
+      writeFlag(BYPASS_NOTIF_KEY, next);
+    },
+    toggleNotificationsBypass(): void {
+      this.setNotificationsBypassed(!notifBypass());
     },
     setSimulatedRole: setRole,
     setPaymentState: setPayment,

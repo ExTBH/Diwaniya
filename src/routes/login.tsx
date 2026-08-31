@@ -12,6 +12,7 @@ import { Show, createSignal } from 'solid-js';
 import { Button, InputGroup, SaduBand } from '~/components/ui';
 import { signInWithOtp, useAuth, verifyOtp, whenAuthReady } from '~/lib/auth';
 import { toArabicDigits, toLatinDigits } from '~/lib/format';
+import { safeRedirect } from '~/lib/redirect';
 
 // Dev convenience: all seeded members are `<name>@diwaniya.test`. In dev the email
 // field becomes an InputGroup where you type just the name and the domain is
@@ -23,25 +24,8 @@ interface LoginSearch {
   redirect?: string;
 }
 
-/** Only allow internal, same-origin paths as a post-login destination. */
-function safeRedirect(target: string | undefined): string {
-  if (!target) return '/';
-  let path = target;
-  try {
-    // `location.href` yields a full URL — reduce it to path + search + hash.
-    if (/^https?:\/\//i.test(target)) {
-      const u = new URL(target);
-      path = u.pathname + u.search + u.hash;
-    }
-  } catch {
-    return '/';
-  }
-  // Reject anything that isn't an internal path; "//host" is protocol-relative.
-  if (!path.startsWith('/') || path.startsWith('//')) return '/';
-  // Never loop back to the auth screen.
-  if (path === '/login' || path.startsWith('/login?')) return '/';
-  return path;
-}
+// `safeRedirect` (post-gate destination sanitising) is shared with the
+// notifications gate — see `~/lib/redirect`.
 
 export const Route = createFileRoute('/login')({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({

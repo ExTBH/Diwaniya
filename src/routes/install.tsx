@@ -22,24 +22,16 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Button, Card, IconTile, SaduBand } from '~/components/ui';
 import { can } from '~/lib/capabilities';
 import { toArabicDigits } from '~/lib/format';
+import { detectIos } from '~/lib/platform';
 import type { LucideIcon } from 'lucide-solid';
 
 /**
  * iOS Safari's "Add to Home Screen" entry point moved in iOS 26: it used to live
- * directly under the Share button; now it's behind the "•••" (more) menu first.
- * Detect the major iOS/Safari version so we show the right steps.
- *
- * UA-based (there's no Web API for this): iPhone/iPad report `OS 26_0` / `Version/26`;
- * iPadOS reports as "Macintosh" + touch, so we fall back to the Safari `Version/`.
+ * directly under the Share button; now it's behind the "•••" (more) menu first —
+ * hence the version-aware steps below. `detectIos` now lives in `~/lib/platform`,
+ * shared with the notifications gate (which needs the same iOS/Android split to
+ * explain where the OS permission toggle is).
  */
-function detectIos(): { isIOS: boolean; major: number | null } {
-  if (typeof navigator === 'undefined') return { isIOS: false, major: null };
-  const ua = navigator.userAgent;
-  const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || iPadOS;
-  const m = /OS (\d+)_/.exec(ua) ?? /Version\/(\d+)/.exec(ua);
-  return { isIOS, major: m ? Number(m[1]) : null };
-}
 
 interface InstallStep {
   icon: LucideIcon;
