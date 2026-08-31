@@ -25,3 +25,5 @@ supabase/.temp
 # Playwright MCP verification artifacts
 .playwright-mcp/
 p[0-9]-*.png
+login-live.png
+.playwright-mcp/
