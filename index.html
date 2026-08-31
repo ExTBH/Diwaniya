@@ -2,9 +2,22 @@
 <html lang="ar" dir="rtl" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      `interactive-widget=resizes-content`: the on-screen keyboard must resize the LAYOUT
+      viewport, not just the visual one. Android Chrome's default (`resizes-visual`) leaves
+      the layout viewport at full height, so our bottom sheets (`position: fixed; bottom: 0`,
+      `max-h-[88dvh]`) stay laid out *behind* the keyboard and only become visible if Chrome
+      happens to pan the visual viewport — which it does not do reliably for an input that
+      Kobalte focuses programmatically while the sheet is still mid slide-up. With
+      `resizes-content` the keyboard shrinks the layout viewport (and, per css-viewport-1,
+      the `dvh` unit with it), so `bottom: 0` lands on top of the keyboard and `88dvh` caps
+      the sheet to the space that is actually visible — no JS, no viewport listeners.
+      Unknown viewport keys are ignored, so this is a no-op on iOS Safari (which never
+      resizes the layout viewport for the keyboard) — Android-only change by construction.
+    -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#6e1f2a" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1a0d0a" media="(prefers-color-scheme: dark)" />
