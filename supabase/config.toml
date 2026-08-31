@@ -143,9 +143,9 @@ max_catalogs = 2
 # Analytics Buckets is available to Supabase Pro plan.
 # [storage.analytics.buckets.my-warehouse]
 
-# Store vector embeddings in S3 for large and durable datasets
+# Store vector embeddings in S3 for large and durable datasets (paid tier; unused)
 [storage.vector]
-enabled = true
+enabled = false
 max_buckets = 10
 max_indexes = 5
 
@@ -446,3 +446,10 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Production overrides — applied by `supabase config push` when linked to this project.
+[remotes.production]
+project_id = "nfqgbxsfvocqbptqxept"
+
+[remotes.production.auth]
+site_url = "https://diwaniya.extbh.dev"

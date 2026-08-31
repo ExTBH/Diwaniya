@@ -35,6 +35,11 @@ jobs:
       - name: Push migrations
         run: supabase db push
 
+      # Sync config.toml (auth settings, email templates, [remotes.production]
+      # overrides) to the hosted project so config changes deploy like code.
+      - name: Push config
+        run: supabase config push
+
       # Only deploy functions once a real function exists (Phase 6) — skipped while
       # supabase/functions holds only placeholders.
       - name: Deploy Edge Functions
