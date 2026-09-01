@@ -205,6 +205,37 @@
     animation: dwn-scrim-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
+  /*
+   * Photo viewer (design-system `photoViewer`): the scrim and the panel fade in
+   * over 0.2s while the image scales 0.98 -> 1.
+   */
+  @keyframes dwn-photo-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dwn-photo-zoom {
+    from {
+      transform: scale(0.98);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  .dwn-photo-scrim[data-expanded],
+  .dwn-photo-panel[data-expanded] {
+    animation: dwn-photo-fade 0.2s ease;
+  }
+
+  .dwn-photo-panel[data-expanded] .dwn-photo-img {
+    animation: dwn-photo-zoom 0.2s ease;
+  }
+
   /* Continuous spin for the pull-to-refresh indicator while refreshing. */
   @keyframes dwn-spin {
     to {
@@ -343,6 +374,9 @@
     .dwn-bone::after,
     .dwn-sheet-panel[data-expanded],
     .dwn-scrim[data-expanded],
+    .dwn-photo-scrim[data-expanded],
+    .dwn-photo-panel[data-expanded],
+    .dwn-photo-panel[data-expanded] .dwn-photo-img,
     .dwn-spin,
     .dwn-wordmark-loading,
     .dwn-toast[data-opened],

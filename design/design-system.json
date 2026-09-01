@@ -374,6 +374,20 @@
       "animation": "slide-up 0.28s cubic-bezier(0.2,0.8,0.2,1)",
       "usage": "iOS-style; create menu, location share. Preferred over full-screen modals."
     },
+    "photoViewer": {
+      "scrim": "rgba(20,8,6,0.92)",
+      "image": { "fit": "contain", "maxWidth": "100vw", "maxHeight": "100dvh", "radius": 0 },
+      "close": {
+        "placement": "top inline-end, inside the safe area",
+        "hitTarget": 44,
+        "icon": "x",
+        "color": "onMaroon"
+      },
+      "animation": "fade 0.2s ease + image scale 0.98→1",
+      "dismiss": "tap the scrim, the close button, or Esc",
+      "usage": "the ONE full-screen exception to bottomSheet: a member's photo at full size, where the content IS the screen and a sheet would crop it",
+      "note": "not a gallery — single image, no zoom/pan/swipe. The viewer shows what the avatar already loaded (the persisted signed url); it never mints a new one."
+    },
     "bottomNav": {
       "height": 72,
       "bg": "navBg",

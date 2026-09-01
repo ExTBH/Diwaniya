@@ -19,7 +19,6 @@ import { Crown, LogOut, Moon, Sun, UserPen } from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -29,6 +28,7 @@ import {
   Skeleton,
   Switch,
 } from '~/components/ui';
+import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import { PushSettingsRow } from '~/features/profile/components/PushSettingsRow';
 import { fetchMyStats } from '~/features/profile/queries';
@@ -96,7 +96,8 @@ function ProfileScreen() {
         {/* Hero — avatar + name + subtitle line. */}
         <Card>
           <div class="flex items-center gap-3">
-            <Avatar
+            {/* Your own photo — tap it to see it big (initials-only: not tappable). */}
+            <AvatarPhoto
               size="header"
               initials={initials()}
               src={auth.profile()?.avatar_url ?? undefined}
