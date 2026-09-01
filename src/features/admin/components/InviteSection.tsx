@@ -4,6 +4,9 @@
  * the roster before their first login (they can still rename themselves later);
  * phone/employment come later via the profile + Members screen toggle. Calls
  * the inviteMember helper (the service-role invite-member Edge Function).
+ * The member is created with a CONFIRMED email and is mailed a live login code,
+ * so "invite" is complete in one step. Re-inviting an existing member resends
+ * that code — and repairs anyone left unconfirmed by the earlier invite bug.
  * Disabled while pending; inline warm Arabic success/error; clears on success.
  */
 import { UserPlus } from 'lucide-solid';
@@ -33,11 +36,21 @@ export const InviteSection: Component = () => {
     }
     setBusy(true);
     try {
-      await inviteMember({
+      const { mailed } = await inviteMember({
         email: value,
         display_name: displayName,
       });
-      toast.success(`دعينا ${displayName} للديوانية`);
+      if (mailed) {
+        toast.show(`دعينا ${displayName} للديوانية`, 'success', 'وصله رمز دخول على إيميله.');
+      } else {
+        // The account exists and works; only the mail failed. Say exactly that,
+        // so القايد resends instead of re-adding.
+        toast.show(
+          `ضفنا ${displayName}`,
+          'info',
+          'بس ما قدرنا نرسل له الرمز — اضغط دعوة مرة ثانية عشان نعيد الإرسال.',
+        );
+      }
       setEmail('');
       setName('');
     } catch {

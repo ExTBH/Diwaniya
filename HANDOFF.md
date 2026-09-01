@@ -118,15 +118,21 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
     spare terminal avoids it entirely.
 13. Docker Desktop wedges; the local edge-runtime container can stay dead after restarts. See
     CLAUDE.md.
-14. **Do NOT "helpfully" confirm an invited member's email.** `invite-member` calls
-    `inviteUserByEmail` and deliberately leaves the address unconfirmed, because
-    `email_confirm: true` CONSUMES the invite token — the welcome mail then ships
-    with a dead button (`otp_expired`). Measured, not guessed. The cost of leaving
-    it unconfirmed is that `/auth/v1/otp` refuses them (`signup_disabled`, because
-    `enable_signup = false`) until they click the link once; clicking confirms
-    them and every later login works normally. A member who never clicks is
-    unstuck by re-inviting, which sends a fresh invite — an already-CONFIRMED
-    member gets a login code instead.
+14. **An invited member MUST be created with `email_confirm: true`.** This cost a
+    production outage: `invite-member` briefly used `inviteUserByEmail`, which
+    leaves the address unconfirmed, and with `enable_signup = false` GoTrue then
+    refuses `/auth/v1/otp` with `signup_disabled`. The login screen renders that
+    as «تأكد إن إيميلك مدعوّ للديوانية», so 17 newly invited members were told
+    they were not invited while sitting in the members list.
+    The trap that makes this non-obvious: you cannot have both. `email_confirm:
+true` CONSUMES the invite token, so confirming after inviting ships a welcome
+    mail with a dead button (`otp_expired`) — verified by isolating both
+    orderings. There is no ordering that gives a live link AND a usable login.
+    So: create CONFIRMED, then send a real login code with `signInWithOtp`.
+    `templates/invite.html` is consequently unused — kept, not deleted, because
+    the real fix is a welcome sent through Resend's HTTP API carrying a
+    `generateLink` magiclink, which owes nothing to GoTrue's one-time token.
+    Re-inviting now also REPAIRS a stranded member (confirms + resends).
 
 ## Queued tasks (priority order)
 
