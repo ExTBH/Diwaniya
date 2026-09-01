@@ -5,12 +5,15 @@
  * type-based IconTile + title/body + relative time, with a gold unread dot when
  * unread and a small dismiss (X) affordance. Tapping a row marks it read and
  * navigates to its url. A "علّم الكل مقروء" text button appears while anything is
- * unread. When push is supported but not yet granted, a "فعّل التنبيهات" card lets
- * the member enable web push.
+ * unread — and once nothing is unread it gives way to "امسح الكل", which clears
+ * the list behind a confirm sheet. When push is supported but not yet granted, a
+ * "فعّل التنبيهات" card lets the member enable web push.
  *
  * Data is read through createResource (keyed on the user id) and wrapped in its own
- * <Suspense> skeleton + <ErrorBoundary> retry. Every mutation refetches the list so
- * read/dismiss state stays in sync; the app-icon badge tracks the unread count via
+ * <Suspense> skeleton + <ErrorBoundary> retry. Mutations do NOT refetch — they
+ * mutate() the held list optimistically, because a refetch re-suspends the
+ * resource and flashes the whole list back to a skeleton to change one row (see
+ * applyOptimistic); the app-icon badge tracks the unread count via
  * the capability helper (a no-op when unsupported). All numbers go through
  * lib/format — never raw digits in the UI.
  */
@@ -33,6 +36,7 @@ import {
   Receipt,
   RotateCcw,
   ShoppingCart,
+  Trash2,
   Trophy,
   UserPlus,
   Vote,
@@ -52,9 +56,10 @@ import {
   createResource,
   createSignal,
 } from 'solid-js';
-import { Button, Card, EmptyState, IconTile, SaduBand, SkeletonCard } from '~/components/ui';
+import { Button, Card, EmptyState, IconTile, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
 import {
   dismiss,
+  dismissAll,
   fetchNotifications,
   markAllRead,
   markRead,
@@ -64,6 +69,7 @@ import { useAuth } from '~/lib/auth';
 import { setBadge, clearBadge } from '~/lib/capabilities';
 import { formatRelativeTime, isToday, toArabicDigits } from '~/lib/format';
 import { getPushStatus, subscribeToPush } from '~/lib/push';
+import { toast } from '~/lib/toast';
 
 export const Route = createFileRoute('/_app/notifications')({
   component: NotificationsScreen,
@@ -239,7 +245,11 @@ function NotificationsScreen() {
   const userId = createMemo(() => auth.user()?.id ?? null);
 
   // List keyed on the user id; a null source means it simply doesn't fetch.
-  const [items, { refetch }] = createResource(userId, (id) => fetchNotifications(id));
+  // `mutate` is how every mutation below updates it — see applyOptimistic.
+  const [items, { mutate }] = createResource(userId, (id) => fetchNotifications(id));
+
+  // "نمسح كل التذكيرات؟" confirm sheet.
+  const [confirmClear, setConfirmClear] = createSignal(false);
 
   const unreadCount = createMemo(() => (items() ?? []).filter((n) => !n.read).length);
 
@@ -262,28 +272,71 @@ function NotificationsScreen() {
     () => pushStatus.state === 'ready' && pushStatus.latest?.state === 'off',
   );
 
+  /**
+   * Every mutation here writes the list LOCALLY and leaves it there.
+   *
+   * It used to `refetch()`, which reads as the whole page reloading: reading a
+   * resource inside <Suspense> re-suspends it while the refetch is in flight, so
+   * dismissing one reminder swapped the entire list for the skeleton and then
+   * rebuilt it — a full flash to remove one row. The server is already the
+   * source of truth for what we just told it; mutate() applies the same change
+   * to the list we're holding, with no round trip and no re-suspend.
+   *
+   * On failure the previous list goes back and the member is told, so the UI
+   * never quietly disagrees with the database.
+   */
+  function applyOptimistic(
+    next: (list: Notification[]) => Notification[],
+    write: () => Promise<void>,
+  ): void {
+    const previous = items() ?? [];
+    mutate(next(previous));
+
+    void write().catch(() => {
+      mutate(previous);
+      toast.error('ما ضبطت، حاول مرة ثانية.');
+    });
+  }
+
   const onOpen = (n: Notification): void => {
-    void (async () => {
-      if (!n.read) {
-        await markRead(n.id);
-        void refetch();
-      }
-      if (n.url) void navigate({ to: n.url });
-    })();
+    if (!n.read) {
+      applyOptimistic(
+        (list) => list.map((row) => (row.id === n.id ? { ...row, read: true } : row)),
+        () => markRead(n.id),
+      );
+    }
+    if (n.url) void navigate({ to: n.url });
   };
 
   const onDismiss = (id: string): void => {
-    void (async () => {
-      await dismiss(id);
-      void refetch();
-    })();
+    applyOptimistic(
+      (list) => list.filter((row) => row.id !== id),
+      () => dismiss(id),
+    );
   };
 
-  const onMarkAll = async (): Promise<void> => {
+  const onMarkAll = (): void => {
     const id = userId();
     if (!id) return;
-    await markAllRead(id);
-    void refetch();
+    applyOptimistic(
+      (list) => list.map((row) => (row.read ? row : { ...row, read: true })),
+      () => markAllRead(id),
+    );
+  };
+
+  /**
+   * "امسح الكل" — offered only once nothing is unread, so it can never bin a
+   * reminder the member hasn't seen. Confirmed first: it clears the whole list
+   * and there is no undo.
+   */
+  const onDeleteAll = (): void => {
+    const id = userId();
+    if (!id) return;
+    setConfirmClear(false);
+    applyOptimistic(
+      () => [],
+      () => dismissAll(id),
+    );
   };
 
   return (
@@ -292,11 +345,28 @@ function NotificationsScreen() {
       <main class="flex flex-col gap-[14px] px-[18px] py-6">
         <header class="flex items-center justify-between gap-3">
           <h1 class="font-heading text-maroon text-3xl font-bold">التذكيرات</h1>
-          <Show when={unreadCount() > 0}>
+          {/* One slot, two states: while anything is unread the action is to
+              read it; once it's all read the only thing left to do with the
+              list is clear it. */}
+          <Show
+            when={unreadCount() > 0}
+            fallback={
+              <Show when={(items() ?? []).length > 0}>
+                <button
+                  type="button"
+                  class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[13px] font-bold"
+                  onClick={() => setConfirmClear(true)}
+                >
+                  <Trash2 size="1.05em" aria-hidden="true" />
+                  امسح الكل
+                </button>
+              </Show>
+            }
+          >
             <button
               type="button"
               class="text-maroon inline-flex min-h-[44px] items-center px-1 text-[13px] font-bold"
-              onClick={() => void onMarkAll()}
+              onClick={onMarkAll}
             >
               علّم الكل مقروء
             </button>
@@ -348,6 +418,23 @@ function NotificationsScreen() {
           </Suspense>
         </ErrorBoundary>
       </main>
+
+      {/* Clearing the whole list has no undo, so it gets a confirm — the same
+          bottom-sheet shape the other destructive flows use. */}
+      <Sheet open={confirmClear()} onOpenChange={setConfirmClear} title="نمسح كل التذكيرات؟">
+        <div class="flex flex-col gap-4">
+          <p class="text-ink-soft text-[14px] leading-relaxed">
+            بتنمسح كل التذكيرات عندك — {toArabicDigits((items() ?? []).length)} تذكير. ما فيه رجعة،
+            بس ما بتفوتك أي شي جاي.
+          </p>
+          <Button variant="primary" fullWidth leadingIcon={Trash2} onClick={onDeleteAll}>
+            امسحها كلها
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => setConfirmClear(false)}>
+            لا، خلّها
+          </Button>
+        </div>
+      </Sheet>
     </>
   );
 }
