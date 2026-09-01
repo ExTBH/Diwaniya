@@ -14,6 +14,7 @@
  * bucket cap rejected exactly the photos members actually take. Compression is
  * best-effort: if it fails, or produces something bigger, or the browser silently
  * hands back a PNG instead of WebP, we upload the original and say nothing.
+ * Resizing is pica's Lanczos filter, in a worker — see `prepareAvatar`.
  *
  * ## Why the download URL is minted ONCE and persisted
  *
@@ -65,8 +66,8 @@ export const AVATAR_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 /** Longest edge kept after compression — enough for the fullscreen viewer. */
 const AVATAR_MAX_EDGE = 1024;
 
-/** Target for the compressed file. Well under the bucket cap, on purpose. */
-const AVATAR_TARGET_MB = 0.6;
+/** WebP quality for the re-encode. 0.82 lands a 1024px photo well under 200 KB. */
+const AVATAR_WEBP_QUALITY = 0.82;
 
 /** Mirrors the bucket's server-side `allowed_mime_types`. */
 export const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -127,36 +128,71 @@ export function validateAvatarFile(file: File): string | null {
  * Shrink + re-encode to WebP before upload, so what leaves the phone is a few
  * hundred KB instead of the several MB the camera produced.
  *
- * `browser-image-compression` is imported HERE, dynamically, so it is not in any
+ * `image-blob-reduce` (pica) is imported HERE, dynamically, so it is not in any
  * chunk until a member actually picks a photo — this module is itself already
  * lazily imported by the edit sheet, so the library sits two dynamic imports
  * deep and never touches the initial load.
  *
+ * pica resizes with a Lanczos filter in a web worker, which is why the 1024px
+ * result stays sharp rather than looking like a browser downscale.
+ *
+ * ## Why this resizes to a CANVAS and encodes by hand
+ *
+ * The library's documented way to change the output format is to override
+ * `_create_blob`. Doing that is BROKEN for our case, and silently so — measured
+ * in a browser, not guessed:
+ *
+ *     ['encoded', 'image/webp', 2322]   ← pica really did encode WebP
+ *     ['out',     'image/jpeg', 2322]   ← what toBlob() handed back
+ *
+ * When the input is a JPEG, `toBlob` re-attaches the ORIGINAL file's EXIF
+ * segments to whatever `_create_blob` produced and relabels it `image/jpeg`. So
+ * JPEG headers get spliced into WebP bytes: the result does not decode
+ * (`createImageBitmap` throws `InvalidStateError`), and — worse — it arrives
+ * wearing an ALLOWLISTED content-type, so the guard below would have waved it
+ * through and we'd have uploaded corrupt avatars. Every phone photo is a JPEG,
+ * so that is every real upload.
+ *
+ * `toCanvas` runs the same decode → orientation → Lanczos resize pipeline and
+ * stops before that post-processing, so we take the canvas and encode it
+ * ourselves. EXIF is not lost in any way that matters: orientation is already
+ * baked into the pixels by the transform step, which is the only tag that
+ * affects how the photo looks.
+ *
  * ## Why the mime comes from the BLOB and not from what we asked for
  *
- * `canvas.toBlob(cb, 'image/webp')` is specified to fall back to `image/png`
- * when the browser can't encode the requested type, and it does so SILENTLY —
- * you get a PNG blob back and no error. Trusting our own request would then have
- * us upload PNG bytes labelled `image/webp`: the bucket accepts it (both are
- * allowlisted), the object is stored with a lying content-type, and it renders
- * as a broken image. So the produced blob's own `type` decides the content-type
- * and the file extension. If it comes back as something outside the allowlist,
- * or compression throws at all, we upload the ORIGINAL file untouched — a bigger
- * upload is a far better outcome than a failed one.
+ * That encode ultimately goes through `canvas.toBlob`, which is specified to
+ * fall back to `image/png` when the browser can't encode the requested type, and
+ * it does so SILENTLY — you get a PNG blob back and no error. Trusting our own
+ * request would then have us upload PNG bytes labelled `image/webp`: the bucket
+ * accepts it (both are allowlisted), the object is stored with a lying
+ * content-type, and it renders as a broken image. So the produced blob's own
+ * `type` decides the content-type and the file extension. If it comes back as
+ * something outside the allowlist, or compression throws at all, we upload the
+ * ORIGINAL file untouched — a bigger upload is far better than a failed one.
  */
 async function prepareAvatar(file: File): Promise<{ body: Blob; mime: string }> {
   const original = { body: file, mime: file.type };
 
   try {
-    const { default: imageCompression } = await import('browser-image-compression');
+    const { default: imageBlobReduce } = await import('image-blob-reduce');
 
-    const compressed = await imageCompression(file, {
-      fileType: 'image/webp',
-      maxSizeMB: AVATAR_TARGET_MB,
-      maxWidthOrHeight: AVATAR_MAX_EDGE,
-      useWebWorker: true,
-      initialQuality: 0.82,
-    });
+    const reducer = imageBlobReduce();
+
+    // Resize on a canvas, then encode it ourselves — see the docstring for why
+    // going through toBlob() would hand back corrupt bytes for a JPEG input.
+    const canvas = await reducer.toCanvas(file, { max: AVATAR_MAX_EDGE });
+
+    let compressed: Blob;
+    try {
+      compressed = await reducer.pica.toBlob(canvas, 'image/webp', AVATAR_WEBP_QUALITY);
+    } finally {
+      // iOS caps total canvas memory hard, and toCanvas hands us ownership —
+      // the library's own cleanup step only runs on the toBlob path we skipped.
+      // Zeroing the dimensions is what frees the backing store.
+      canvas.width = 0;
+      canvas.height = 0;
+    }
 
     // The allowlist check is what makes the silent-PNG-fallback case safe, and
     // it's also our guard against the library ever handing back something odd.
