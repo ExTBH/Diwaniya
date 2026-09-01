@@ -598,9 +598,11 @@
         <p>
           Every event is derivable from a row change, so it lives in a trigger or a cron sweep. A
           client call is skippable — offline, a crash, a second client, an Edge Function doing the
-          same write. No client code creates a notification. <b>Still outstanding:</b> revoking
-          <code>notify_member</code> from <code>authenticated</code>, which lets any member forge a
-          notification to anyone. The matrix being complete removes the last excuse for keeping it.
+          same write. No client code creates a notification. <b>And the consequence has landed:</b>
+          <code>notify_member</code> and <code>notify_all</code> are revoked from
+          <code>authenticated</code>, so a member can no longer forge a notification to anyone.
+          القايد's legitimate manual message goes through <code>admin_notify()</code> instead — the
+          same definer pattern, gated on <code>is_admin()</code> rather than on nothing.
         </p>
       </li>
       <li>
@@ -1124,6 +1126,14 @@
   <section class="wrap">
     <h2>Schema work</h2>
     <p>All of it is now in place; the sketch below is what shipped.</p>
+    <p class="note">
+      <b>The manual door.</b>
+      <code>admin_notify(p_title, p_body default null, p_member_ids default null)</code> — القايد
+      sends a <code>generic</code> notification to the chosen members, or to everyone when the ids
+      are omitted. Admin-gated inside, ids intersected with <code>public.profiles</code> so a stale
+      roster cannot target a ghost, and deliberately <b>no url</b>: an admin-typed path would be
+      handed straight to the router. It is what made revoking <code>notify_member</code> possible.
+    </p>
     <pre><code><span class="sql-c">-- D3: idempotent scheduled notifications.</span>
 alter table public.notifications
   add column ref_id uuid,       <span class="sql-c">-- the vote/event/payment this is about</span>

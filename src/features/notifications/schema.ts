@@ -77,3 +77,27 @@ export const notificationSchema = z.object({
 });
 
 export type Notification = z.infer<typeof notificationSchema>;
+
+/**
+ * Input for the `admin_notify` RPC — القايد's manual notification.
+ *
+ * Kept 1:1 with the function's own validation (title required and <= 80 chars,
+ * body optional and <= 300) so the member gets a warm Arabic message instead of
+ * a raw Postgres exception. The DB re-checks all of it: this schema is UX, the
+ * function is the boundary.
+ *
+ * `memberIds: null` means EVERY member — the same convention the RPC uses, so
+ * "the whole diwaniya" needs no separate flag that could disagree with the list.
+ */
+export const adminNotifyInputSchema = z.object({
+  title: z.string().trim().min(1, 'لازم عنوان').max(80, 'العنوان طويل'),
+  body: z
+    .string()
+    .trim()
+    .max(300, 'الرسالة طويلة')
+    .transform((v) => (v === '' ? null : v))
+    .nullable(),
+  memberIds: z.array(z.uuid()).min(1).nullable(),
+});
+
+export type AdminNotifyInput = z.infer<typeof adminNotifyInputSchema>;

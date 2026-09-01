@@ -54,8 +54,10 @@ the reminder would arrive after the thing it was reminding you about had already
 
 These shape every row in the matrix, so settle them first.
 
-**D1 — Triggers, not client calls.** Every event below is derivable from a row change, so it
-belongs in an `AFTER INSERT/UPDATE` trigger, not a client `notify_member()` call. A client call
+**D1 — Triggers, not client calls.** ✅ holds, and the consequence has landed: `notify_member`
+and `notify_all` are revoked from `authenticated`, with `admin_notify()` (admin-gated) as the one
+manual door. Every event below is derivable from a row change, so it belongs in an
+`AFTER INSERT/UPDATE` trigger, not a client `notify_member()` call. A client call
 is skippable (offline, crash, a second client, an Edge Function doing the same write); a trigger
 is not. Consequence: once the matrix is implemented, **revoke `notify_member` from
 `authenticated`** — it currently lets any member forge a notification to anyone, which the
@@ -221,11 +223,20 @@ before its deadline therefore fires the 30m tier only — the 1d/12h/6h/1h tiers
 its whole life, with no `created_at` bookkeeping. Every insert is
 `on conflict (dedupe_key) do nothing`, so a tier fires at most once per member per vote, ever.
 
-**Still outstanding: `revoke execute on function public.notify_member(...) from authenticated`**
-(D1). The matrix is complete, so the justification for keeping it — "we might still need to send
-one by hand" — is thin. It is the last item on the list and belongs with HANDOFF's queued task 1,
-which sweeps the other pre-existing exposures in the same migration. Every function the three
-notification batches added IS revoked from `anon`/`authenticated` by name.
+**D1's last item is done.** `notify_member` and `notify_all` are both revoked from
+`anon`/`authenticated`, so a member can no longer forge a notification to anyone. The one
+argument for keeping `notify_member` reachable was "القايد might need to send one by hand" — and
+that now has its own door, gated on `is_admin()` instead of on nothing:
+
+```sql
+-- Manual notification, admin-only. Omitting p_member_ids means everyone.
+public.admin_notify(p_title text, p_body text default null, p_member_ids uuid[] default null)
+```
+
+It writes a `generic` notification through `notify_members`, intersects the ids with
+`public.profiles` so a stale roster cannot target a ghost, and deliberately sets **no url** — an
+admin-typed path would be handed straight to the router. The migration asserts the revokes
+against `information_schema.role_routine_grants` rather than trusting them.
 
 ---
 
@@ -245,7 +256,8 @@ notification batches added IS revoked from `anon`/`authenticated` by name.
    `IconTile`, so «طلبك ما مشى» and «وصل قسطك» look identical at a glance. That wants a
    design-system change first (`iconTile.coloredVariant` exists, but no per-type mapping does),
    so it is deliberately still open.
-6. **Revoke `notify_member`** from `authenticated` — the last item, see §4.
+6. ~~**Revoke `notify_member`** from `authenticated`~~ ✅ done, together with `notify_all`, once
+   `admin_notify()` gave القايد a supported way to send the legitimate manual message. See §4.
 
 Each step was independently shippable, and steps 1–2 touched no client code at all.
 

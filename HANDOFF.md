@@ -20,6 +20,10 @@ at them rather than repeating them.
 - **A per-minute pg_cron job is now live in production** (`send-vote-closing-reminders`,
   `* * * * *`) — the first thing in this app running that often. Worth a glance at the Supabase
   logs for a day. Its early-exit is an index-only probe, so idle cost is near zero.
+- **القايد can send a manual notification** from `/admin` — a title, an optional message, and
+  either الكل or a chip-picked subset. That closed plan D1's last item: `notify_member` and
+  `notify_all` are now revoked from `authenticated`, so a member can no longer forge a
+  notification to anyone.
 - **The notification matrix is complete**: all **23 of 23** events notify, up from 3. Shipped as
   two branches — `feat/notifications-p0` (8 events) and `feat/notifications-p1-p2` (12 more, plus
   the `/requests/$id` route). 24 notification types, all mirrored in the client's enum + icon map.
@@ -91,9 +95,10 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 9. **Never create notification rows client-side** — triggers / cron / definer helpers only.
    `notify_members()` takes its dedupe key as a `{member}` **template** and raises without the
    placeholder: a shared literal key collides on the unique index and silently reaches only one
-   member. Note `notify_member` is still granted to `authenticated` (any member can forge a
-   notification to anyone) — a documented trusted-group trade-off, revocable once triggers cover
-   the matrix.
+   member. `notify_member` / `notify_all` are **no longer client-callable** (revoked from
+   `authenticated`); القايد's manual message goes through `admin_notify()`, which is admin-gated
+   inside. If you need a new manual path, extend that one rather than re-granting the old two.
+
 10. **Money invariants.** `set_major_rotation()` is the single atomic writer for دوران الكبار:
     listed members get their own amount, every other member of the month gets `0`, in one
     transaction. `runDraw` routes through it too, so the random and manual paths cannot drift.
@@ -113,7 +118,9 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 
 Because of gotcha 1, these are callable by **any logged-in member** in production today:
 `ping_keepalive()` and `generate_chore_occurrences()`. (`on_vote_created()` was on this list; the
-P0 batch replaces that function and revokes it.) The trigger function errors out without a trigger
+P0 batch replaced and revoked it. `notify_member`/`notify_all` were too; the manual-notification
+migration revoked both, and asserts it against `information_schema.role_routine_grants` — copy
+that assertion pattern for the rest.) The trigger function errors out without a trigger
 record, but **`generate_chore_occurrences()` inserts chore occurrences and notifications for
 everyone** — a member can call it directly.
 
@@ -135,20 +142,16 @@ None of this was provable in Playwright. In priority order:
 
 ### 3. Notifications — what's left
 
-The matrix is done. Two things it deliberately did not do:
+The matrix is done and the manual door is built. One thing deliberately left:
 
 - **Per-type colour on `/notifications`.** Every row renders a maroon `IconTile`, so «طلبك ما مشى»
   and «وصل قسطك» look identical at a glance. The icons differ; the colour does not. This needs
   `design/design-system.json` to gain a per-type mapping FIRST (`iconTile.coloredVariant` exists
   but nothing maps types to it) — design system before code, so it was not smuggled into the
   migration PRs.
-- **`revoke execute on public.notify_member(...) from authenticated`** — plan D1's last item.
-  With the matrix complete there is no longer a reason to keep the forge-a-notification hole
-  open. Do it inside queued task 1, which sweeps the other pre-existing exposures anyway.
-
-Copy is hardcoded in the migrations by decision, so a wording change is a new migration. If that
-starts to bite, the escape hatch is a `notification_templates` table the triggers read from —
-considered and deliberately not built.
+  Copy is hardcoded in the migrations by decision, so a wording change is a new migration. If that
+  starts to bite, the escape hatch is a `notification_templates` table the triggers read from —
+  considered and deliberately not built.
 
 **Watch `spending_added` (row 19).** It is the one row most likely to be noisy: every purchase,
 to everyone. The group chose that over a weekly digest; demoting it is a change to one function.

@@ -5,6 +5,11 @@
  * caller (the caller owns formatting); the raw <input> stays Western-digit for
  * editing, while display-only stats elsewhere go through lib/format.
  *
+ * `multiline` swaps the <input> for a <textarea> with the same token classes —
+ * same border, surface, radius and focus treatment, just taller. Used for the
+ * القايد notification body, where a one-line input would hide most of what is
+ * being sent.
+ *
  * Pure presentational + controlled: the parent owns the signal.
  */
 import type { Component, JSX } from 'solid-js';
@@ -26,6 +31,9 @@ export interface AdminFieldProps {
   placeholder?: string;
   /** Force LTR for emails / IBANs / phone numbers. */
   ltr?: boolean;
+  /** Render a textarea instead of an input (same styling, `rows` tall). */
+  multiline?: boolean;
+  rows?: number;
   disabled?: boolean;
 }
 
@@ -39,6 +47,8 @@ export const AdminField: Component<AdminFieldProps> = (props) => {
     'inputmode',
     'placeholder',
     'ltr',
+    'multiline',
+    'rows',
     'disabled',
   ]);
 
@@ -48,16 +58,31 @@ export const AdminField: Component<AdminFieldProps> = (props) => {
       <Show when={local.hint}>
         <span class="text-ink-soft text-[11px]">{local.hint}</span>
       </Show>
-      <input
-        class={inputClass}
-        type={local.type ?? 'text'}
-        inputmode={local.inputmode}
-        dir={local.ltr ? 'ltr' : undefined}
-        placeholder={local.placeholder}
-        value={local.value}
-        disabled={local.disabled}
-        onInput={(e) => local.onInput(e.currentTarget.value)}
-      />
+      <Show
+        when={local.multiline}
+        fallback={
+          <input
+            class={inputClass}
+            type={local.type ?? 'text'}
+            inputmode={local.inputmode}
+            dir={local.ltr ? 'ltr' : undefined}
+            placeholder={local.placeholder}
+            value={local.value}
+            disabled={local.disabled}
+            onInput={(e) => local.onInput(e.currentTarget.value)}
+          />
+        }
+      >
+        <textarea
+          class={`${inputClass} resize-y py-3 leading-relaxed`}
+          rows={local.rows ?? 3}
+          dir={local.ltr ? 'ltr' : undefined}
+          placeholder={local.placeholder}
+          value={local.value}
+          disabled={local.disabled}
+          onInput={(e) => local.onInput(e.currentTarget.value)}
+        />
+      </Show>
     </label>
   );
 };
