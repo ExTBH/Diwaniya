@@ -6,40 +6,38 @@
 // invitation, (3) optionally flags them is_employed on their auto-created
 // profile, and (4) records the invite in public.invitations.
 //
-// ── WHY inviteUserByEmail AND NOT createUser ────────────────────────────────
-// This used to call `createUser({ email_confirm: true })`, which provisions the
-// account and sends NOTHING. The invited member existed in the database and had
-// no idea — somebody had to tell them out of band before they would ever open
-// the app. The `invite` email template (supabase/templates/invite.html, subject
-// «مرحبا فيك بالديوانية 👋») was written and deployed and had never once been
-// sent, because nothing called the API that uses it.
+// ── HOW THE INVITE MAIL WORKS, AND WHY IT IS NOT `inviteUserByEmail` ────────
+// Two failure modes have been lived through here; this is the shape that
+// survives both.
 //
-// `inviteUserByEmail` creates the user AND sends that template with a
-// {{ .ConfirmationURL }} first-entry link.
+// ORIGINALLY this called `createUser({ email_confirm: true })`, which
+// provisions the account and sends NOTHING. Invited members existed in the
+// database and had no idea — somebody had to tell them out of band.
 //
-// ── WHY THE ACCOUNT IS LEFT UNCONFIRMED ─────────────────────────────────────
-// inviteUserByEmail leaves the address email-UNCONFIRMED until the link is
-// clicked. The obvious "improvement" is to confirm it immediately so OTP login
-// also works from minute one — and that is WRONG, measured against the local
-// stack rather than guessed: `email_confirm: true` CONSUMES the invite token, so
-// the welcome email ships with a dead button (`otp_expired`). A welcome mail
-// whose one call-to-action fails is worse than no mail at all.
+// THE FIX FOR THAT was `inviteUserByEmail`, which creates AND mails the
+// `invite` template. It caused a WORSE outage: that call leaves the address
+// email-UNCONFIRMED, and with `enable_signup = false` GoTrue refuses
+// /auth/v1/otp for an unconfirmed address with `signup_disabled`. The login
+// screen renders that as «تأكد إن إيميلك مدعوّ للديوانية», so every newly
+// invited member was told they had not been invited — while sitting in the
+// members list. Seventeen accounts were locked out this way.
 //
-// Leaving it unconfirmed is safe because clicking the link confirms them, and
-// from that moment ordinary OTP login works everywhere — including inside the
-// installed PWA, even though the link itself very likely opened in Safari and
-// left its session there. The link-click is self-healing in exactly the way this
-// install-gated app needs.
+// The obvious patch — confirm them right after inviting — does not work
+// either: `email_confirm: true` CONSUMES the invite token, so the welcome mail
+// ships with a dead button (`otp_expired`). Verified by isolating both
+// orderings; there is no ordering that yields a live link AND a usable login.
 //
-// The one stuck case is a member who never clicks at all: with
-// `enable_signup = false`, /auth/v1/otp refuses an unconfirmed address with
-// `signup_disabled`, so they cannot log themselves in. That is what re-invite is
-// for — inviting an already-invited, still-unconfirmed member sends a FRESH
-// invite (verified: it returns 200 and mails again, it does not 422).
+// SO: create the account CONFIRMED (login works immediately and forever, which
+// is the property that actually matters), then send a real login code with
+// `signInWithOtp`. The member gets mail they can act on the moment it arrives,
+// through the same door they will use every day after.
 //
-// Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY are
-// auto-injected by the edge runtime. The service-role key is used ONLY inside
-// this function and is never logged or returned to the client.
+// The cost, stated plainly: `supabase/templates/invite.html` («مرحبا فيك
+// بالديوانية 👋») is unused again, because GoTrue will only send it via the one
+// API that leaves the account unusable. The template is kept, not deleted — the
+// real fix is to send a welcome through Resend's HTTP API carrying a
+// `generateLink` magiclink, which owes nothing to GoTrue's one-time invite
+// token. That is a bigger change than an outage deserves.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -141,24 +139,16 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: created, error: createError } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { display_name: displayName },
+  // email_confirm: true is the load-bearing part — see the header. is_admin is
+  // set as an app_metadata CLAIM, never user_metadata, which is member-writable.
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    app_metadata: { is_admin: makeAdmin },
+    user_metadata: { display_name: displayName },
   });
 
   let userId = created?.user?.id ?? null;
-
-  // is_admin must live in app_metadata: inviteUserByEmail's `data` lands in
-  // user_metadata, which is member-writable, so trusting it there would let
-  // anyone crown themselves. Note this deliberately does NOT touch email_confirm
-  // — see the header for why that would break the invite link.
-  if (userId && makeAdmin) {
-    const { error: claimError } = await admin.auth.admin.updateUserById(userId, {
-      app_metadata: { is_admin: true },
-    });
-    if (claimError) {
-      return json(req, { ok: false, error: 'claim_update_failed' }, 500);
-    }
-  }
 
   if (createError) {
     // Idempotent on re-invite: look up the existing user and continue so the
@@ -190,22 +180,21 @@ Deno.serve(async (req) => {
     return json(req, { ok: false, error: 'user_unresolved' }, 500);
   }
 
-  // --- 3b. Re-inviting someone who has ALREADY been through the door. -------
-  // inviteUserByEmail only 422s for a member who is already CONFIRMED (an
-  // unconfirmed invitee just gets a fresh invite mail, handled above). For a
-  // confirmed member the invite template makes no sense — they are not new — so
-  // send a login code instead. Either way, pressing "invite" puts something in
-  // their inbox, which is the entire point of this fix.
+  // --- 3b. Re-invite doubles as the REPAIR path. ---------------------------
+  // An account already in the database may be one of the members stranded
+  // unconfirmed by the inviteUserByEmail episode: they cannot request a login
+  // code at all until the address is confirmed. So a re-invite confirms them,
+  // which turns "invite them again" into the one-tap fix for a locked-out
+  // member — no SQL, no support call.
   //
-  // Best-effort: a mail failure must not fail the call, because the account and
-  // the ledger are the durable part and both are already correct.
-  if (createError) {
-    const { error: otpError } = await admin.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false },
+  // Harmless for a member who was already fine: confirming a confirmed address
+  // is a no-op.
+  if (createError && userId) {
+    const { error: repairError } = await admin.auth.admin.updateUserById(userId, {
+      email_confirm: true,
     });
-    if (otpError) {
-      console.error('re-invite login code failed', otpError.message);
+    if (repairError) {
+      return json(req, { ok: false, error: 'confirm_failed' }, 500);
     }
   }
 
@@ -243,5 +232,26 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json(req, { ok: true, user_id: userId });
+  // --- 6. Mail them a live login code. -------------------------------------
+  // This is the whole point: pressing "invite" must put something ACTIONABLE in
+  // their inbox. It runs for a brand-new member and for a re-invite alike, so
+  // "invite them again" is also how you resend to someone who lost the first
+  // one. The address is confirmed by now (created that way, or repaired above),
+  // which is what makes this call legal at all under `enable_signup = false`.
+  //
+  // Best-effort by design: the account, the profile and the ledger are the
+  // durable part and are all correct by this point, so a mail hiccup must not
+  // turn into a failed invite that القايد retries and double-books. It is
+  // reported back so the UI can say "created, but the mail didn't go".
+  const { error: mailError } = await admin.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+
+  if (mailError) {
+    console.error('invite mail failed', mailError.message);
+    return json(req, { ok: true, user_id: userId, mailed: false });
+  }
+
+  return json(req, { ok: true, user_id: userId, mailed: true });
 });

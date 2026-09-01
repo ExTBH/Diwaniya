@@ -28,12 +28,23 @@ import {
  * it. Input is validated client-side before the call (defence-in-depth — the
  * function validates again server-side).
  */
-export async function inviteMember(input: InviteMemberInput): Promise<{ userId: string }> {
+export async function inviteMember(
+  input: InviteMemberInput,
+): Promise<{ userId: string; mailed: boolean }> {
   const body = inviteMemberInputSchema.parse(input);
 
   interface InviteResponse {
     ok: boolean;
     user_id?: string;
+    /**
+     * Whether the login-code email actually went out. The account, profile and
+     * ledger are written BEFORE the mail attempt and are correct regardless, so
+     * the function reports a mail failure instead of failing the invite — which
+     * would otherwise tempt القايد into retrying and double-booking. Surfaced so
+     * the UI can say "added, but the mail didn't go" rather than claiming
+     * success the member never saw.
+     */
+    mailed?: boolean;
     error?: string;
   }
 
@@ -50,7 +61,7 @@ export async function inviteMember(input: InviteMemberInput): Promise<{ userId: 
     throw new Error(res?.error ?? 'invite_failed');
   }
 
-  return { userId: res.user_id };
+  return { userId: res.user_id, mailed: res.mailed !== false };
 }
 
 /**
