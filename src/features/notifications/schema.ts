@@ -37,6 +37,8 @@ export const notificationTypeSchema = z.enum([
   'spending_added',
   'member_joined',
   'admin_granted',
+  // A rejected طلب put back to the group.
+  'request_reopened',
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

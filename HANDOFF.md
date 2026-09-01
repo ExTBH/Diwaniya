@@ -182,6 +182,11 @@ to everyone. The group chose that over a weekly digest; demoting it is a change 
 
 ### 4. Small debts
 
+- Un-APPROVING a request is still not possible, deliberately: promotion writes a
+  `planned_spending` row, and reopening would strand it. `reopenRequest` guards with
+  `.eq('status','rejected')` so it can only ever move a rejection back. Doing it
+  properly means answering "does the planned purchase disappear, and what if it was
+  already bought?".
 - The pending-invite list on `/admin` shows display names, not emails, because
   `public.invitations` is keyed by email with no link to the profile and
   `profiles` has no email column. Names are always set (القايد must type one to

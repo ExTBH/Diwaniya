@@ -6,17 +6,20 @@
  * and asks the host to refetch — the server may promote the request to
  * 'approved' on the threshold-th approval, which the refetch reflects.
  *
- * Admins (القايد) get a "رفض" control on open requests. All numbers route
- * through lib/format; the approve control keeps a >=44px hit target.
+ * Admins (القايد) get a "رفض" control on open requests, and — on a REJECTED one
+ * — "رجّعه للتصويت", because a rejection that cannot be taken back is a decision
+ * القايد has to get right first time. All numbers route through lib/format; the
+ * approve control keeps a >=44px hit target.
  */
-import { Check, ThumbsUp, X } from 'lucide-solid';
+import { Check, RotateCcw, ThumbsUp, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show, createSignal } from 'solid-js';
 import { Badge, Button, Card, ProgressBar } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { useAuth } from '~/lib/auth';
 import { formatBHD, toArabicDigits } from '~/lib/format';
-import { approveRequest, rejectRequest, withdrawApproval } from '../queries';
+import { toast } from '~/lib/toast';
+import { approveRequest, rejectRequest, reopenRequest, withdrawApproval } from '../queries';
 import type { RequestWithMeta } from '../schema';
 
 export interface RequestCardProps {
@@ -80,6 +83,24 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
       await props.onChanged();
     } catch {
       // Leave the row as-is; a retry is a tap away.
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * Admin-only: take the rejection back. The approvals the طلب already had were
+   * never deleted, so it resumes at the count it was rejected on rather than
+   * starting from zero.
+   */
+  async function reopen(): Promise<void> {
+    if (busy()) return;
+    setBusy(true);
+    try {
+      await reopenRequest(props.request.id);
+      await props.onChanged();
+    } catch {
+      toast.error('ما قدرنا نرجّع الطلب. جرّب مرة ثانية.');
     } finally {
       setBusy(false);
     }
@@ -169,6 +190,28 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
               رفض
             </Button>
           </Show>
+        </div>
+      </Show>
+
+      {/* Admin: take a rejection back. «رفض» used to be one-way in the UI even
+          though the database always allowed reversing it — every control lived
+          inside the isOpen() branch above, so a rejected card had nothing on it
+          at all. Only rejected is reversible: reopening an APPROVED request
+          would strand the planned_spending row its promotion created. */}
+      <Show when={status() === 'rejected' && auth.isAdmin()}>
+        <div class="flex flex-col gap-1.5">
+          <Button
+            variant="secondary"
+            fullWidth
+            leadingIcon={RotateCcw}
+            disabled={busy()}
+            onClick={() => void reopen()}
+          >
+            {busy() ? 'نرجّعه…' : 'رجّعه للتصويت'}
+          </Button>
+          <p class="text-ink-soft text-[11px] leading-relaxed">
+            يرجع مفتوح بنفس الموافقات اللي جمعها، ونخبر الربع.
+          </p>
         </div>
       </Show>
     </Card>

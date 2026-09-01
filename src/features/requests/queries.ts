@@ -145,8 +145,11 @@ export async function withdrawApproval(requestId: string, memberId: string): Pro
 }
 
 /**
- * Admin (القايد) rejects a request. 'rejected' is the one status a client may
- * set, and RLS gates this update to admins only.
+ * Admin (القايد) rejects a request. RLS gates this update to admins only.
+ *
+ * Reversible — see `reopenRequest`. `enforce_request_update` has always allowed
+ * القايد to move a request off 'rejected'; only ENTERING 'approved' by hand is
+ * refused, because that has to come from the approval threshold.
  */
 export async function rejectRequest(requestId: string): Promise<Request> {
   const { data, error } = await supabase
@@ -158,4 +161,29 @@ export async function rejectRequest(requestId: string): Promise<Request> {
 
   if (error) throw error;
   return requestSchema.parse(data);
+}
+
+/**
+ * Admin (القايد) takes a rejection back: 'rejected' → 'open', so the طلب is
+ * collecting approvals again. Whatever approvals it already had are untouched —
+ * they were never deleted on rejection — so a request that was one short of the
+ * threshold picks up exactly where it was.
+ *
+ * `.eq('status', 'rejected')` is not a UX filter, it is the guard: it makes the
+ * call a no-op on anything else, so this can never be used to drag an APPROVED
+ * request back to open and strand the `planned_spending` row its promotion
+ * created. `maybeSingle` therefore returns null when someone else got there
+ * first, which the caller treats as "already handled" rather than an error.
+ */
+export async function reopenRequest(requestId: string): Promise<Request | null> {
+  const { data, error } = await supabase
+    .from('requests')
+    .update({ status: 'open' })
+    .eq('id', requestId)
+    .eq('status', 'rejected')
+    .select()
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? requestSchema.parse(data) : null;
 }
