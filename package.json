@@ -42,6 +42,7 @@
     "@tanstack/solid-router": "^1.170.16",
     "boneyard-js": "^1.8.1",
     "clsx": "^2.1.1",
+    "image-blob-reduce": "^5.0.1",
     "lucide-solid": "^1.21.0",
     "qrcode": "^1.5.4",
     "solid-js": "^1.9.13",
