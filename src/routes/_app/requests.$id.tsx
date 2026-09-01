@@ -118,6 +118,10 @@ function RequestDetailScreen() {
                   request={req()}
                   threshold={diwaniya()?.approval_threshold ?? 0}
                   onChanged={() => void refetch()}
+                  // Deleting from HERE can't just refetch — the طلب is gone, so
+                  // this screen would settle on its "ما لقينا الطلب" state. Go
+                  // back to the list instead.
+                  onDeleted={goBack}
                 />
               )}
             </Show>

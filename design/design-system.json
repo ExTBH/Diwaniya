@@ -340,6 +340,24 @@
       "activeText": "onMaroon",
       "usage": "صرف/مخطط toggle"
     },
+    "switch": {
+      "track": { "width": 50, "height": 30, "radius": "pill" },
+      "trackOff": "chip",
+      "trackOn": "maroon",
+      "thumb": {
+        "size": 26,
+        "radius": "circle",
+        "bg": "surface",
+        "shadow": "0 1px 3px var(--shadow)"
+      },
+      "travel": 20,
+      "hitTarget": 44,
+      "transition": "background-color 0.18s ease, transform 0.18s ease",
+      "disabled": { "opacity": 0.5, "cursor": "not-allowed" },
+      "usage": "boolean settings in a listRow trailing slot (الوضع الليلي، التنبيهات)",
+      "rtl": "thumb rests at the inline-start edge when off and travels to inline-end when on — mirrored by direction, never hardcoded left/right",
+      "a11y": "built on the Kobalte Switch primitive: real input, role/aria-checked and keyboard toggle come from the primitive, not from a styled div"
+    },
     "iconTile": {
       "size": 38,
       "radius": 11,

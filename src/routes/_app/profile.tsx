@@ -4,19 +4,30 @@
  * Hero: avatar + name + a subtitle line ("موظف · من ربع التأسيس", a كبير-هالشهر
  * badge when the member is in this month's major-split draw, and القايد/مشرف for
  * admins). Then three roll-up stat cards (paid months / total paid / events
- * attending), an "عدّل ملفك" edit flow, a settings list (dark mode, push, members,
- * reminders, help), and finally logout + version.
+ * attending), an "عدّل ملفك" edit flow, a two-row settings list (dark mode and
+ * push, each a Switch), and finally logout + version. الأعضاء / التذكيرات /
+ * المساعدة used to sit here too; the first two only duplicated /more and the
+ * third was an inert paragraph dressed as a row.
  *
  * Each resource-reading section owns its own <Suspense> skeleton + <ErrorBoundary>
  * retry: the stat cards key off the user id, the كبير badge off the current month.
  * The edit flow saves via updateOwnProfile then refreshProfile so the hero updates
  * in place. All counts/amounts route through lib/format; push is gated via lib/push.
  */
-import { Link, createFileRoute, useNavigate } from '@tanstack/solid-router';
-import { AlarmClock, CircleHelp, Crown, LogOut, Moon, Sun, UserPen, Users } from 'lucide-solid';
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { Crown, LogOut, Moon, Sun, UserPen } from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
-import { Badge, Button, Card, IconTile, ListRow, SaduBand, Skeleton } from '~/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  IconTile,
+  ListRow,
+  SaduBand,
+  Skeleton,
+  Switch,
+} from '~/components/ui';
 import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import { PushSettingsRow } from '~/features/profile/components/PushSettingsRow';
@@ -169,44 +180,23 @@ function ProfileScreen() {
 
         {/* Settings */}
         <div class="flex flex-col gap-[9px] pt-1">
-          {/* Dark mode (restyled as a ListRow). */}
+          {/* Dark mode — a switch, not a button: it's a boolean, and the row
+              already says which way it's set. */}
           <ListRow
             leading={<IconTile icon={theme.theme() === 'dark' ? Moon : Sun} />}
             title="الوضع الليلي"
             subtitle={theme.theme() === 'dark' ? 'مفعّل' : 'مطفّي'}
             trailing={
-              <Button variant="secondary" onClick={() => theme.toggleTheme()}>
-                {theme.theme() === 'dark' ? 'نهاري' : 'ليلي'}
-              </Button>
+              <Switch
+                checked={theme.theme() === 'dark'}
+                onChange={() => theme.toggleTheme()}
+                ariaLabel="الوضع الليلي"
+              />
             }
           />
 
           {/* Push notifications — gated via lib/push. */}
           <PushSettingsRow />
-
-          {/* Members. */}
-          <Link to="/members" class="block no-underline transition-transform active:scale-[0.99]">
-            <ListRow leading={<IconTile icon={Users} />} title="الأعضاء" subtitle="ربع الديوانية" />
-          </Link>
-
-          {/* Reminders. */}
-          <Link
-            to="/notifications"
-            class="block no-underline transition-transform active:scale-[0.99]"
-          >
-            <ListRow
-              leading={<IconTile icon={AlarmClock} />}
-              title="التذكيرات"
-              subtitle="آخر الأخبار والتنبيهات"
-            />
-          </Link>
-
-          {/* Help — inert info row. */}
-          <ListRow
-            leading={<IconTile icon={CircleHelp} />}
-            title="المساعدة"
-            subtitle="الديوانية صندوق الربع — ادفع، صوّت، واحضر المناسبات"
-          />
         </div>
 
         <Button variant="secondary" fullWidth leadingIcon={LogOut} onClick={() => void onLogout()}>

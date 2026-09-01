@@ -39,6 +39,8 @@ export type { ProgressBarProps } from './ProgressBar';
 
 export { Segmented } from './Segmented';
 export type { SegmentedProps, SegmentedOption } from './Segmented';
+export { Switch } from './Switch';
+export type { SwitchProps } from './Switch';
 
 export { ListRow } from './ListRow';
 export type { ListRowProps } from './ListRow';

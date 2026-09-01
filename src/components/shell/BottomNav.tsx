@@ -59,7 +59,17 @@ export const BottomNav: Component = () => {
     <nav
       class="bg-nav-bg fixed inset-x-0 bottom-0 z-30 mx-auto flex w-full max-w-md items-stretch"
       style={{
-        height: '72px',
+        // The safe-area inset is ADDED to the 72px, not carved out of it.
+        // Everything is border-box (Tailwind preflight), so a bare
+        // `height: 72px` with `padding-bottom: env(...)` spends the inset out of
+        // the bar's own content box: on Android the inset is 0 and the bar looks
+        // right, but on an iPhone with a home indicator it's 34px, leaving
+        // 72 − 34 − 1.5 = 36.5px for icons and labels — the bar rendering at half
+        // height. calc() keeps the design system's 72px of actual bar on every
+        // device and lets the inset sit underneath it, which is also what
+        // _app.tsx already assumes when it pads content by
+        // `72px + env(safe-area-inset-bottom)`.
+        height: 'calc(72px + env(safe-area-inset-bottom))',
         'border-top': '1.5px solid var(--nav-border)',
         'padding-bottom': 'env(safe-area-inset-bottom)',
       }}

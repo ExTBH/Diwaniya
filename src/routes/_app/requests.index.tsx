@@ -5,7 +5,8 @@
  * threshold a server trigger promotes the request to 'approved' and creates a
  * planned_spending row. This screen lists every request (OPEN first, then
  * approved, then rejected, each newest-first) and lets members cast/withdraw
- * their approval optimistically; admins (القايد) can reject open requests.
+ * their approval optimistically; admins (القايد) can reject open requests, and
+ * can delete any request outright (confirm sheet, from inside RequestCard).
  *
  * The list + the threshold (from the diwaniya) are read through createResource
  * and wrapped in their own <Suspense> skeleton + <ErrorBoundary> retry. The
