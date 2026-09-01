@@ -10,8 +10,9 @@
  * fallback when unsupported.
  *
  * Optional category filter chips (the distinct categories present) filter the
- * list client-side. Admins additionally get a "ضيف مطعم" CTA + per-card
- * edit/delete controls (delete → confirm sheet → deleteFoodPlace → refetch). The
+ * list client-side. Every member gets the "ضيف مطعم" CTA; admins additionally
+ * get the per-card edit/delete controls (delete → confirm sheet →
+ * deleteFoodPlace → refetch) — adding is shared, curating is القايد's. The
  * list is wrapped in <Suspense> (skeleton) + <ErrorBoundary> (retry); mutations
  * bump a refetch signal so the resource re-runs.
  */
@@ -198,12 +199,12 @@ function FoodScreen() {
           </div>
         </Show>
 
-        {/* Admin: add a place. */}
-        <Show when={auth.isAdmin()}>
-          <Button variant="primary" fullWidth leadingIcon={Plus} onClick={openCreate}>
-            ضيف مطعم
-          </Button>
-        </Show>
+        {/* Any member may add a place — whoever just ordered from it has the
+            number in their hand. Editing/removing stays القايد's (no created_by
+            column, so no per-row ownership to scope an edit to). */}
+        <Button variant="primary" fullWidth leadingIcon={Plus} onClick={openCreate}>
+          ضيف مطعم
+        </Button>
 
         {/* The directory list. */}
         <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
@@ -222,13 +223,9 @@ function FoodScreen() {
                 <EmptyState
                   icon={Utensils}
                   title={activeCategory() ? 'ما فيه مطاعم بهالتصنيف' : 'ما فيه مطاعم بالدليل بعد'}
-                  description={
-                    auth.isAdmin()
-                      ? 'ضيف أول مطعم عشان الجماعة يطلبون منه 🍽️'
-                      : 'أول ما يضيفون مطاعم، بتطلع هني 🍽️'
-                  }
+                  description="ضيف أول مطعم عشان الجماعة يطلبون منه 🍽️"
                   action={
-                    <Show when={auth.isAdmin() && !activeCategory()}>
+                    <Show when={!activeCategory()}>
                       <Button variant="secondary" leadingIcon={Plus} onClick={openCreate}>
                         ضيف مطعم
                       </Button>
@@ -255,16 +252,18 @@ function FoodScreen() {
         </ErrorBoundary>
       </main>
 
-      {/* Admin create/edit sheet. */}
-      <Show when={auth.isAdmin()}>
-        <FoodPlaceSheet
-          open={sheetOpen()}
-          onOpenChange={setSheetOpen}
-          place={editTarget()}
-          onSaved={() => refetch()}
-        />
+      {/* Create/edit sheet — open to everyone, because adding is. It only ever
+          opens in EDIT mode from the per-card pencil, which is still admin-only,
+          and the update policy would reject a non-admin edit regardless. */}
+      <FoodPlaceSheet
+        open={sheetOpen()}
+        onOpenChange={setSheetOpen}
+        place={editTarget()}
+        onSaved={() => refetch()}
+      />
 
-        {/* Delete confirm sheet. */}
+      {/* Admin: delete confirm sheet. */}
+      <Show when={auth.isAdmin()}>
         <Sheet
           open={deleteTarget() !== null}
           onOpenChange={(open) => {
