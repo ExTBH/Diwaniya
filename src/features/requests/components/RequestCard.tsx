@@ -8,12 +8,14 @@
  *
  * Admins (القايد) get a "رفض" control on open requests, and — on a REJECTED one
  * — "رجّعه للتصويت", because a rejection that cannot be taken back is a decision
- * القايد has to get right first time. All numbers route through lib/format; the
- * approve control keeps a >=44px hit target.
+ * القايد has to get right first time. They also get "امسح الطلب" at ANY status,
+ * behind a confirm sheet: رفض parks a طلب on the list forever, and some طلبات
+ * shouldn't stay there at all. All numbers route through lib/format; the approve
+ * control keeps a >=44px hit target.
  */
-import { Check, RotateCcw, ThumbsUp, X } from 'lucide-solid';
+import { Check, RotateCcw, ThumbsUp, Trash2, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
-import { Show, createSignal } from 'solid-js';
+import { Show, Suspense, createSignal, lazy } from 'solid-js';
 import { Badge, Button, Card, ProgressBar } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { useAuth } from '~/lib/auth';
@@ -22,11 +24,20 @@ import { toast } from '~/lib/toast';
 import { approveRequest, rejectRequest, reopenRequest, withdrawApproval } from '../queries';
 import type { RequestWithMeta } from '../schema';
 
+/** Destructive confirm flow — its own async chunk, mounted only once opened. */
+const DeleteRequestSheet = lazy(() => import('./DeleteRequestSheet'));
+
 export interface RequestCardProps {
   request: RequestWithMeta;
   threshold: number;
   /** Re-fetch the requests list after a mutation settles. */
   onChanged: () => void | Promise<void>;
+  /**
+   * Called after the طلب is deleted, instead of `onChanged`. The list leaves
+   * this unset (refetching drops the row); the DETAIL route passes a navigate,
+   * because refetching a deleted طلب there only yields "ما لقينا الطلب".
+   */
+  onDeleted?: () => void | Promise<void>;
 }
 
 /** First grapheme of a display name, for the avatar fallback. */
@@ -37,6 +48,26 @@ function initial(name: string): string {
 export const RequestCard: Component<RequestCardProps> = (props) => {
   const auth = useAuth();
   const [busy, setBusy] = createSignal(false);
+
+  // The delete sheet stays mounted once opened, so closing it doesn't unmount
+  // (and re-fetch) its lazy chunk on every toggle.
+  const [deleteOpen, setDeleteOpen] = createSignal(false);
+  const [deleteMounted, setDeleteMounted] = createSignal(false);
+
+  function openDelete(): void {
+    setDeleteMounted(true);
+    setDeleteOpen(true);
+  }
+
+  /**
+   * After a delete: hand off to the host's own handler when it has one (the
+   * detail route navigates away), otherwise just refetch — a list drops the row
+   * on its own. Explicitly one OR the other, never both.
+   */
+  function handleDeleted(): void | Promise<void> {
+    const onDeleted = props.onDeleted;
+    return onDeleted ? onDeleted() : props.onChanged();
+  }
 
   // Optimistic overrides: null means "use the server value from props".
   const [optimisticMine, setOptimisticMine] = createSignal<boolean | null>(null);
@@ -213,6 +244,35 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
             يرجع مفتوح بنفس الموافقات اللي جمعها، ونخبر الربع.
           </p>
         </div>
+      </Show>
+
+      {/* Admin: wipe the طلب off the board — open, rejected or approved alike.
+          رفض only parks it; this removes it. Destructive, so it goes behind the
+          confirm sheet and wears the danger treatment the events detail uses. */}
+      <Show when={auth.isAdmin()}>
+        <Button
+          variant="secondary"
+          fullWidth
+          leadingIcon={Trash2}
+          disabled={busy()}
+          onClick={openDelete}
+          class="!border-danger/30 !text-danger"
+        >
+          امسح الطلب
+        </Button>
+      </Show>
+
+      <Show when={deleteMounted()}>
+        <Suspense fallback={null}>
+          <DeleteRequestSheet
+            open={deleteOpen()}
+            onOpenChange={setDeleteOpen}
+            requestId={props.request.id}
+            requestTitle={props.request.title}
+            status={status()}
+            onDeleted={handleDeleted}
+          />
+        </Suspense>
       </Show>
     </Card>
   );

@@ -18,6 +18,9 @@ import {
  * their own request_approvals row; a trigger flips status when the snapshotted
  * threshold is reached. The single client-set status is 'rejected', gated to
  * admins by RLS. approvalCount/myApproval here are UX-only derivations.
+ *
+ * Deletes are admins-only too (`requests_delete_admin` + the delete grant); a
+ * member cannot remove even their own طلب. See `deleteRequest`.
  */
 
 /**
@@ -186,4 +189,27 @@ export async function reopenRequest(requestId: string): Promise<Request | null> 
 
   if (error) throw error;
   return data ? requestSchema.parse(data) : null;
+}
+
+/**
+ * Admin (القايد) deletes a request outright — allowed at ANY status (open,
+ * rejected, approved), gated to admins by the `requests_delete_admin` policy.
+ * This is the escape hatch رفض is not: a rejected طلب still sits on the list,
+ * and some طلبات don't deserve the space.
+ *
+ * The request_approvals rows go with it via `on delete cascade`. What does NOT
+ * go with it is the `planned_spending` row an approved request's promotion
+ * created — that FK is `on delete set null`, so the purchase stays in الخطة,
+ * merely detached from the طلب that proposed it. DeleteRequestSheet says so out
+ * loud for an approved طلب; the alternative (cascading the spend away) would let
+ * one tap silently rewrite the fund's plan.
+ *
+ * `id` is a uuid that already came out of a Zod-parsed request row
+ * (requestSchema.id is z.uuid()), matching deleteVote/deleteEvent — hence no
+ * re-parse here.
+ */
+export async function deleteRequest(id: string): Promise<void> {
+  const { error } = await supabase.from('requests').delete().eq('id', id);
+
+  if (error) throw error;
 }
