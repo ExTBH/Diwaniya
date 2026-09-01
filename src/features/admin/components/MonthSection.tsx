@@ -5,13 +5,13 @@
  * the fund month, then provisions every member's unpaid payment row. The unique
  * constraint on an existing month is caught and surfaced as a friendly message.
  *
- * TARGET MATH — the دوران الكبار portion is the SUM of the month's actual
- * major_rotation rows, not `major_count × major_extra`. That product is only valid
- * while every كبير pays the same configured cut; القايد can now hand-compose a
- * month with any number of members at any per-member amount, so the product would
- * quietly understate (or overstate) the month's real goal. The configured pair is
- * used only as the projection for a month that has no rotation yet — which is the
- * normal case when opening a brand-new month.
+ * TARGET MATH — a NEW month opens at `base_split × member_target` and nothing
+ * more. There is no configured الكبار default to project from any more: القايد
+ * composes the month's دوران الكبار afterwards, member by member, and
+ * `set_major_rotation` raises the stored target to match in the same transaction.
+ * So the number shown here before composing is the floor, not a guess, and the
+ * section says so — then hands القايد straight to the composition step, because
+ * a month opened and never composed is the mistake this flow exists to prevent.
  *
  * Owns its own resources + Suspense + ErrorBoundary; the parent passes the config.
  */
@@ -72,18 +72,14 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
 
   const [busy, setBusy] = createSignal(false);
 
-  /**
-   * The month's major portion: the sum of its actual rotation rows once any
-   * exist, otherwise the configured projection (major_count × major_extra).
-   */
+  /** The month's real الكبار portion — the sum of its rotation rows, or zero. */
   const majorTotal = createMemo(() => {
     const rows = rotation.state === 'ready' ? (rotation() ?? []) : [];
-    if (rows.length > 0) return rows.reduce((sum, r) => sum + r.extra_amount, 0);
-    return props.config.major_count * props.config.major_extra;
+    return rows.reduce((sum, r) => sum + r.extra_amount, 0);
   });
 
-  /** True while the major portion is a projection rather than a real composition. */
-  const isProjected = createMemo(
+  /** True while القايد hasn't composed this month's الكبار yet. */
+  const isUncomposed = createMemo(
     () => (rotation.state === 'ready' ? (rotation()?.length ?? 0) : 0) === 0,
   );
 
@@ -96,7 +92,11 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
       await createFundMonth({ month, target: target() });
       const provisioned = await provisionMonthPayments(month);
       await Promise.all([refetch(), refetchRotation()]);
-      toast.success(`فتحنا الشهر، وجهّزنا ${toArabicDigits(provisioned)} دفعة.`);
+      toast.show(
+        `فتحنا الشهر، وجهّزنا ${toArabicDigits(provisioned)} دفعة`,
+        'success',
+        'الحين رتّب الكبار فوق — اختر مين يدفع وحدّد حصة كل واحد.',
+      );
     } catch (err) {
       if (isDuplicate(err)) {
         toast.error('هالشهر مفتوح من قبل — ما نقدر نفتحه مرتين.');
@@ -129,12 +129,12 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
               )}
             </Show>
 
-            <p class="text-ink-soft num text-[12px]">هدف الشهر الجديد: {formatBHD(target())}</p>
-            {/* Say WHERE the الكبار portion came from, so a hand-composed month
-                doesn't look like the numbers drifted from the settings. */}
+            <p class="text-ink-soft num text-[12px]">هدف الشهر: {formatBHD(target())}</p>
+            {/* Where the الكبار portion came from — or that it isn't there yet, so
+                a target that is "just" the base split doesn't look like a bug. */}
             <p class="text-ink-soft text-[11px] leading-relaxed">
               <Show
-                when={isProjected()}
+                when={isUncomposed()}
                 fallback={
                   <span>
                     منها <span class="num">{formatBHD(majorTotal())}</span> من ترتيب الكبار الحالي
@@ -142,9 +142,11 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
                 }
               >
                 <span>
-                  منها <span class="num">{formatBHD(majorTotal())}</span> كبار على الإعدادات (
-                  <span class="num">{toArabicDigits(props.config.major_count)}</span> ×{' '}
-                  <span class="num">{formatBHD(props.config.major_extra)}</span>)
+                  <span class="num">
+                    {toArabicDigits(props.config.member_target)} ×{' '}
+                    {formatBHD(props.config.base_split)}
+                  </span>{' '}
+                  — الكبار ما انرتّبوا بعد، والهدف يزيد أول ما ترتّبهم
                 </span>
               </Show>
             </p>

@@ -81,16 +81,18 @@ end $$;
 
 -- ---------------------------------------------------------------------------
 -- Fund / Payments seed (P5) — current month 2026-06.
--- base_split 60 × 10 members + major_extra 30 × 3 drawn = target 690 BHD.
+-- base_split 60 × 10 members + a hand-composed دوران الكبار of 3 × 30 = target
+-- 690 BHD. The الكبار half lives in public.major_rotation (per member, per
+-- month) — there is no configured default count or cut any more.
 -- ---------------------------------------------------------------------------
 
 insert into public.diwaniya (
-  name, base_split, major_count, major_extra, member_target,
+  name, base_split, member_target,
   vote_majority, approval_threshold,
   benefit_collector_name, benefit_iban, benefit_phone,
   location_name, location_address, location_lat, location_lng
 ) values (
-  'الديوانية', 60, 3, 30, 10,
+  'الديوانية', 60, 10,
   0.5, 4,
   'ناصر القايد', 'BH29BMAG00001299123456', '+97336000000',
   'ديوانية الفريج', 'سند، مملكة البحرين', 26.1486, 50.5860

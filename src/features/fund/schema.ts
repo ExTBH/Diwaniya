@@ -3,7 +3,9 @@ import { z } from 'zod';
 /**
  * Runtime mirror of public.diwaniya — the single group config row (singleton).
  * Kept 1:1 with the migration and the generated DB types (types.gen.ts). numeric
- * money columns (base_split, major_extra) come back from supabase-js as `number`.
+ * money columns (base_split) come back from supabase-js as `number`. دوران الكبار
+ * is NOT configured here — it is composed per month, with each member's own
+ * amount, in public.major_rotation.
  * Parse Supabase rows through this before they enter app state; the client is
  * untrusted of its own network/cache too.
  */
@@ -16,8 +18,6 @@ export const diwaniyaSchema = z.object({
   location_lat: z.number().nullable(),
   location_lng: z.number().nullable(),
   base_split: z.number(),
-  major_count: z.number().int(),
-  major_extra: z.number(),
   member_target: z.number().int(),
   vote_majority: z.number(),
   approval_threshold: z.number().int(),
@@ -44,8 +44,6 @@ export const diwaniyaUpdateSchema = z
     location_lat: z.number().min(-90).max(90).nullable(),
     location_lng: z.number().min(-180).max(180).nullable(),
     base_split: z.number().positive(),
-    major_count: z.number().int().min(0),
-    major_extra: z.number().nonnegative(),
     member_target: z.number().int().positive(),
     vote_majority: z.number().gt(0).lte(1),
     approval_threshold: z.number().int().positive(),

@@ -1,14 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import {
   Wallet,
-  Calendar,
   ClipboardList,
   PartyPopper,
   MessageSquarePlus,
   Vote,
   Zap,
   Utensils,
-  Dices,
   PieChart,
   AlarmClock,
   Users,
@@ -50,10 +48,13 @@ const SECTIONS: HubSection[] = [
   {
     title: 'الفلوس',
     items: [
+      // No 'الإنفاق المخطط' row: it pointed at /spending, which is the same
+      // screen as 'المصاريف' — مخطط is a tab inside it, not a destination.
+      // No 'دوران الكبار' row either: it pointed at /admin, which 'لوحة القايد'
+      // above already is, and for a non-admin it was a link into a guard that
+      // bounces them straight back home.
       { id: 'spending', ar: 'المصاريف', icon: Wallet, to: '/spending' },
-      { id: 'planned', ar: 'الإنفاق المخطط', icon: Calendar, to: '/spending' },
       { id: 'budget', ar: 'الميزانية', icon: PieChart, to: '/budget' },
-      { id: 'rotation', ar: 'دوران الكبار', icon: Dices, to: '/admin' },
     ],
   },
   {

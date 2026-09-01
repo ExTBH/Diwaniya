@@ -205,8 +205,6 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           location_name: string | null
-          major_count: number
-          major_extra: number
           member_target: number
           name: string
           singleton: boolean
@@ -225,8 +223,6 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
-          major_count?: number
-          major_extra?: number
           member_target?: number
           name?: string
           singleton?: boolean
@@ -245,8 +241,6 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
-          major_count?: number
-          major_extra?: number
           member_target?: number
           name?: string
           singleton?: boolean
