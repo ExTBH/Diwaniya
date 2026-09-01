@@ -144,6 +144,7 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          due_on: string | null
           frequency: string
           id: string
           monthday: number | null
@@ -159,6 +160,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          due_on?: string | null
           frequency: string
           id?: string
           monthday?: number | null
@@ -174,6 +176,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          due_on?: string | null
           frequency?: string
           id?: string
           monthday?: number | null
@@ -248,6 +251,105 @@ export type Database = {
           vote_majority?: number
         }
         Relationships: []
+      }
+      electricity_photos: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          object_path: string
+          reading_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          object_path: string
+          reading_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          object_path?: string
+          reading_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "electricity_photos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "electricity_photos_reading_id_fkey"
+            columns: ["reading_id"]
+            isOneToOne: false
+            referencedRelation: "electricity_readings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      electricity_readings: {
+        Row: {
+          amount: number | null
+          created_at: string
+          created_by: string
+          id: string
+          meter_reading: number
+          month: string
+          note: string | null
+          rate: number
+          spending_id: string | null
+          updated_at: string
+          usage_kwh: number | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          meter_reading: number
+          month: string
+          note?: string | null
+          rate: number
+          spending_id?: string | null
+          updated_at?: string
+          usage_kwh?: number | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          meter_reading?: number
+          month?: string
+          note?: string | null
+          rate?: number
+          spending_id?: string | null
+          updated_at?: string
+          usage_kwh?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "electricity_readings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "electricity_readings_spending_id_fkey"
+            columns: ["spending_id"]
+            isOneToOne: false
+            referencedRelation: "spending"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_rsvps: {
         Row: {
@@ -673,30 +775,39 @@ export type Database = {
       }
       planned_spending: {
         Row: {
+          category: string
           created_at: string
+          due_date: string | null
           est_cost: number
           id: string
           purchased_spending_id: string | null
+          source_recurring_id: string | null
           source_request_id: string | null
           status: string
           title: string
           updated_at: string
         }
         Insert: {
+          category?: string
           created_at?: string
+          due_date?: string | null
           est_cost: number
           id?: string
           purchased_spending_id?: string | null
+          source_recurring_id?: string | null
           source_request_id?: string | null
           status?: string
           title: string
           updated_at?: string
         }
         Update: {
+          category?: string
           created_at?: string
+          due_date?: string | null
           est_cost?: number
           id?: string
           purchased_spending_id?: string | null
+          source_recurring_id?: string | null
           source_request_id?: string | null
           status?: string
           title?: string
@@ -708,6 +819,13 @@ export type Database = {
             columns: ["purchased_spending_id"]
             isOneToOne: false
             referencedRelation: "spending"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_spending_source_recurring_id_fkey"
+            columns: ["source_recurring_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_spending"
             referencedColumns: ["id"]
           },
           {
@@ -793,6 +911,65 @@ export type Database = {
           {
             foreignKeyName: "push_subscriptions_member_id_fkey"
             columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_spending: {
+        Row: {
+          active: boolean
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          ends_on: string | null
+          frequency: string
+          id: string
+          lead_days: number
+          month_of_year: number | null
+          monthday: number
+          starts_on: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          frequency: string
+          id?: string
+          lead_days?: number
+          month_of_year?: number | null
+          monthday: number
+          starts_on?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          frequency?: string
+          id?: string
+          lead_days?: number
+          month_of_year?: number | null
+          monthday?: number
+          starts_on?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_spending_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1085,10 +1262,12 @@ export type Database = {
         Returns: number
       }
       ar_bhd: { Args: { amount: number }; Returns: string }
+      ar_day_month: { Args: { d: string }; Returns: string }
       ar_digits: { Args: { input: string }; Returns: string }
       ar_month_year: { Args: { d: string }; Returns: string }
       ar_when: { Args: { ts: string }; Returns: string }
       generate_chore_occurrences: { Args: never; Returns: number }
+      generate_planned_spending: { Args: never; Returns: number }
       get_app_config: { Args: { p_key: string }; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       notify_all: {

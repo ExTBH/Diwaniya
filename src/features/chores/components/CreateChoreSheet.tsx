@@ -17,7 +17,7 @@ import type { Component } from 'solid-js';
 import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
 import { Avatar, Button, InputGroup, Segmented, Sheet } from '~/components/ui';
 import { fetchMembers } from '~/features/members/queries';
-import { toArabicDigits, toLatinDigits } from '~/lib/format';
+import { toArabicDigits, toLatinDigits, todayDateOnly } from '~/lib/format';
 import { toast } from '~/lib/toast';
 import { createChore } from '../queries';
 import {
@@ -40,6 +40,7 @@ const FREQUENCY_OPTIONS = [
   { value: 'daily', label: 'يومي' },
   { value: 'weekly', label: 'أسبوعي' },
   { value: 'monthly', label: 'شهري' },
+  { value: 'once', label: 'مرة وحدة' },
 ];
 
 const MODE_OPTIONS = [
@@ -58,6 +59,8 @@ export const CreateChoreSheet: Component<CreateChoreSheetProps> = (props) => {
   const [frequency, setFrequency] = createSignal<ChoreFrequency>('daily');
   const [weekday, setWeekday] = createSignal('4'); // default الخميس — majlis night
   const [monthday, setMonthday] = createSignal('1');
+  // A one-off defaults to today — the common case is «سوّها اليوم».
+  const [dueOn, setDueOn] = createSignal(todayDateOnly());
   const [mode, setMode] = createSignal<ChoreAssignmentMode>('rotation');
   const [selected, setSelected] = createSignal<string[]>([]);
   const [assigneeCount, setAssigneeCount] = createSignal(1);
@@ -72,6 +75,7 @@ export const CreateChoreSheet: Component<CreateChoreSheetProps> = (props) => {
     setFrequency('daily');
     setWeekday('4');
     setMonthday('1');
+    setDueOn(todayDateOnly());
     setMode('rotation');
     setSelected([]);
     setAssigneeCount(1);
@@ -100,6 +104,7 @@ export const CreateChoreSheet: Component<CreateChoreSheetProps> = (props) => {
       weekday: frequency() === 'weekly' ? Number(weekday()) : null,
       monthday:
         frequency() === 'monthly' && Number.isInteger(monthdayNumber) ? monthdayNumber : null,
+      due_on: frequency() === 'once' ? dueOn() : null,
       assignment_mode: mode(),
       assignees_per_occurrence: mode() === 'rotation' ? count() : 1,
     };
@@ -119,7 +124,10 @@ export const CreateChoreSheet: Component<CreateChoreSheetProps> = (props) => {
     try {
       const row = await createChore(result.data, selected());
       props.onCreated?.(row);
-      toast.success('سوّينا المهمة', 'من بكرة الدور يمشي بروحه');
+      toast.success(
+        'سوّينا المهمة',
+        result.data.frequency === 'once' ? 'حطيناها بالقايمة' : 'من بكرة الدور يمشي بروحه',
+      );
       props.onOpenChange(false);
     } catch {
       toast.error('ما زبطت، حاول مرة ثانية.');
@@ -164,6 +172,23 @@ export const CreateChoreSheet: Component<CreateChoreSheetProps> = (props) => {
               ariaLabel="يوم الأسبوع"
             />
           </div>
+        </Show>
+
+        {/* Once → a single date. `min` is today: the DB rejects a past one-off
+            outright (public.enforce_chore_due_on), so the picker should not offer
+            one. */}
+        <Show when={frequency() === 'once'}>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-ink-soft text-[12px] font-bold">متى لازم تنخلص؟</span>
+            <input
+              type="date"
+              value={dueOn()}
+              min={todayDateOnly()}
+              onInput={(e) => setDueOn(e.currentTarget.value)}
+              aria-label="تاريخ المهمة"
+              class="rounded-card border-line bg-surface text-ink w-full border p-[12px_14px] text-[14px] font-medium focus:ring-2 focus:ring-[var(--maroon)] focus:outline-none"
+            />
+          </label>
         </Show>
 
         {/* Monthly → monthday input */}

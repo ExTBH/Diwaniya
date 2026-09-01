@@ -249,7 +249,12 @@
       "food": "utensils",
       "games": "gamepad-2",
       "movies": "film",
-      "server": "server"
+      "server": "server",
+      "electricity": "zap",
+      "recurring": "repeat",
+      "plannedDue": "calendar-clock",
+      "plannedOverdue": "calendar-x",
+      "oneTimeChore": "calendar-check"
     },
     "shareSheetIcons": {
       "googleMaps": "map",

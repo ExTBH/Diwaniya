@@ -1,12 +1,21 @@
+import { z } from 'zod';
 import { supabase } from '~/lib/supabase/client';
 import {
+  plannedSpendingInsertSchema,
   plannedSpendingSchema,
+  recurringSpendingInsertSchema,
+  recurringSpendingSchema,
+  recurringSpendingUpdateSchema,
   spendingCategoryTotalSchema,
   spendingInsertSchema,
   spendingRowSchema,
   spendingSchema,
   type PlannedSpending,
+  type PlannedSpendingInsert,
   type PlannedStatus,
+  type RecurringSpending,
+  type RecurringSpendingInsert,
+  type RecurringSpendingUpdate,
   type Spending,
   type SpendingCategoryTotal,
   type SpendingInsert,
@@ -144,10 +153,136 @@ export async function fetchPlannedSpending(status?: PlannedStatus): Promise<Plan
     query = query.eq('status', status);
   }
 
-  const { data, error } = await query.order('created_at', { ascending: false });
+  // Dated items first and soonest-first — a bill due tomorrow outranks a coffee
+  // machine somebody proposed this morning. `nullsFirst: false` keeps undated
+  // طلب-promoted items below the calendar, where they belong; created_at breaks
+  // ties and orders the undated tail newest-first, as it always did.
+  const { data, error } = await query
+    .order('due_date', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: false });
 
   if (error) throw error;
   return plannedSpendingSchema.array().parse(data);
+}
+
+/**
+ * Add a planned item by hand (القايد only via RLS) — the path that did not exist
+ * until now, which is why the empty state used to say items appear only when a طلب
+ * is approved.
+ */
+export async function addPlannedSpending(input: PlannedSpendingInsert): Promise<PlannedSpending> {
+  const values = plannedSpendingInsertSchema.parse(input);
+
+  const { data, error } = await supabase.from('planned_spending').insert(values).select().single();
+
+  if (error) throw error;
+  return plannedSpendingSchema.parse(data);
+}
+
+/** Edit a planned item (القايد only — enforce_planned_update() rejects anyone else). */
+export async function updatePlannedSpending(
+  id: string,
+  patch: Partial<PlannedSpendingInsert>,
+): Promise<PlannedSpending> {
+  const values = plannedSpendingInsertSchema.partial().parse(patch);
+
+  const { data, error } = await supabase
+    .from('planned_spending')
+    .update(values)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return plannedSpendingSchema.parse(data);
+}
+
+/** Remove a planned item. RLS gates this to القايد. */
+export async function deletePlannedSpending(id: string): Promise<void> {
+  const { error } = await supabase.from('planned_spending').delete().eq('id', id);
+
+  if (error) throw error;
+}
+
+/**
+ * Recurring bill definitions (إيجار، إنترنت), newest first. Any member may read;
+ * only القايد writes. These are DEFINITIONS — the occurrences they produce are
+ * planned_spending rows.
+ */
+export async function fetchRecurringSpending(): Promise<RecurringSpending[]> {
+  const { data, error } = await supabase
+    .from('recurring_spending')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return recurringSpendingSchema.array().parse(data);
+}
+
+/** Create a recurring definition (القايد). `created_by` is the server-side default. */
+export async function createRecurringSpending(
+  input: RecurringSpendingInsert,
+): Promise<RecurringSpending> {
+  const values = recurringSpendingInsertSchema.parse(input);
+
+  const { data, error } = await supabase
+    .from('recurring_spending')
+    .insert(values)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return recurringSpendingSchema.parse(data);
+}
+
+/**
+ * Edit a recurring definition (القايد). Note this does NOT retro-edit occurrences
+ * already generated: a rent rise applies from the next one, and past months keep
+ * what they were actually billed.
+ */
+export async function updateRecurringSpending(
+  id: string,
+  patch: RecurringSpendingUpdate,
+): Promise<RecurringSpending> {
+  const values = recurringSpendingUpdateSchema.parse(patch);
+
+  const { data, error } = await supabase
+    .from('recurring_spending')
+    .update(values)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return recurringSpendingSchema.parse(data);
+}
+
+/**
+ * Delete a recurring definition (القايد). Prefer `active: false` — deleting sets
+ * `source_recurring_id` to NULL on the occurrences it already produced, which keeps
+ * the history but also means a re-created definition would regenerate those dates
+ * (the unique index has nothing left to conflict with).
+ */
+export async function deleteRecurringSpending(id: string): Promise<void> {
+  const { error } = await supabase.from('recurring_spending').delete().eq('id', id);
+
+  if (error) throw error;
+}
+
+/**
+ * Run the occurrence generator now («ولّدها الحين»). Normally pg_cron's job at 10:05
+ * Bahrain, exposed here so a definition created today produces its occurrence
+ * immediately instead of appearing tomorrow morning.
+ *
+ * Safe to call at will: the generator is windowed and idempotent, and returns how
+ * many occurrences it ACTUALLY created (0 on a no-op re-run). The admin gate lives
+ * inside the function, not in this call.
+ */
+export async function generatePlannedSpending(): Promise<number> {
+  const { data, error } = await supabase.rpc('generate_planned_spending');
+
+  if (error) throw error;
+  return z.number().parse(data);
 }
 
 /**

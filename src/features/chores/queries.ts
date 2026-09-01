@@ -52,6 +52,13 @@ interface PoolJoinRow {
 const OCCURRENCE_EMBED =
   '*, chores(title), profiles!chore_occurrences_member_id_fkey(display_name, avatar_url)';
 
+/**
+ * Same embed with the chore INNER-joined, so `.eq('chores.frequency', 'once')`
+ * filters the occurrence rows instead of merely nulling the embedded chore.
+ */
+const OVERDUE_ONCE_EMBED =
+  '*, chores!inner(title), profiles!chore_occurrences_member_id_fkey(display_name, avatar_url)';
+
 /** Shape of one joined occurrence row returned by the OCCURRENCE_EMBED select. */
 interface OccurrenceJoinRow {
   chore_id: string;
@@ -95,9 +102,14 @@ function composeOccurrence(row: OccurrenceJoinRow): OccurrenceWithChore {
  * row per chore. Ordered newest chore first.
  */
 export async function fetchChores(): Promise<ChoreWithMembers[]> {
+  // Spent one-offs are excluded: once a `once` chore has been expanded the generator
+  // deactivates it, and a finished one-time task is not a chore DEFINITION any more
+  // — it lives on as an occurrence and in fetchChoreOccurrences history. A
+  // deactivated RECURRING chore still lists, as it always did.
   const { data: choreRows, error: choresError } = await supabase
     .from('chores')
     .select('*')
+    .or('frequency.neq.once,active.is.true')
     .order('created_at', { ascending: false });
 
   if (choresError) throw choresError;
@@ -141,19 +153,51 @@ export async function fetchChores(): Promise<ChoreWithMembers[]> {
 }
 
 /**
- * Today's occurrences (all members — the whole board sees who has a turn),
- * joined to the chore title + assignee profile. `due_date` is today's local
- * (Bahrain) date, matching what the server-side generator stamped this morning.
+ * The open board: everything due today, PLUS any still-pending occurrence of a
+ * ONE-TIME chore whose date has passed.
+ *
+ * The carry-over is deliberately limited to `frequency = 'once'`. The chores
+ * generator is today-only with no catch-up — "yesterday's sweep doesn't pile up" —
+ * and carrying every missed daily chore forward is exactly the pile-up that
+ * decision rejects. But a one-off is a to-do: under a today-only query it would be
+ * invisible before its day and gone after it, which are the two states a task
+ * spends most of its life in.
+ *
+ * Two round trips merged here rather than one query: expressing "due today OR (past
+ * AND pending AND the chore is a one-off)" needs an `or` across an embedded
+ * resource, whose PostgREST syntax is unreadable for a ten-row table. The second
+ * query uses an inner-joined embed so the frequency filter actually restricts rows.
  */
-export async function fetchTodayOccurrences(): Promise<OccurrenceWithChore[]> {
-  const { data, error } = await supabase
-    .from('chore_occurrences')
-    .select(OCCURRENCE_EMBED)
-    .eq('due_date', todayLocal())
-    .order('created_at', { ascending: true });
+export async function fetchOpenOccurrences(): Promise<OccurrenceWithChore[]> {
+  const today = todayLocal();
 
-  if (error) throw error;
-  return ((data ?? []) as unknown as OccurrenceJoinRow[]).map(composeOccurrence);
+  const [todayResult, overdueResult] = await Promise.all([
+    supabase
+      .from('chore_occurrences')
+      .select(OCCURRENCE_EMBED)
+      .eq('due_date', today)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('chore_occurrences')
+      .select(OVERDUE_ONCE_EMBED)
+      .eq('status', 'pending')
+      .lt('due_date', today)
+      .eq('chores.frequency', 'once')
+      .order('due_date', { ascending: true }),
+  ]);
+
+  if (todayResult.error) throw todayResult.error;
+  if (overdueResult.error) throw overdueResult.error;
+
+  const overdue = ((overdueResult.data ?? []) as unknown as OccurrenceJoinRow[]).map(
+    composeOccurrence,
+  );
+  const todays = ((todayResult.data ?? []) as unknown as OccurrenceJoinRow[]).map(
+    composeOccurrence,
+  );
+
+  // Overdue first: a task that has already slipped is the one that needs doing.
+  return [...overdue, ...todays];
 }
 
 /**
@@ -231,6 +275,19 @@ export async function createChore(input: ChoreInsert, poolMemberIds: string[]): 
       // If this delete also fails we still surface the original pool error.
       await supabase.from('chores').delete().eq('id', chore.id);
       throw poolError;
+    }
+  }
+
+  // 4) A one-off due TODAY has to appear today. Generation is otherwise a 10:00
+  //    Bahrain cron job, and a task that shows up tomorrow is the same as a task
+  //    that does not work. This is the same RPC as القايد's manual "run now" — the
+  //    admin gate lives inside the function, and it is idempotent, so the worst
+  //    case is a wasted round trip. Best-effort: the chore and its pool are already
+  //    committed, so a failure here means "appears tomorrow", not "was not created".
+  if (chore.frequency === 'once' && chore.due_on === todayLocal()) {
+    const { error: generateError } = await supabase.rpc('generate_chore_occurrences');
+    if (generateError) {
+      console.warn('[chores] could not generate the one-time occurrence now', generateError);
     }
   }
 

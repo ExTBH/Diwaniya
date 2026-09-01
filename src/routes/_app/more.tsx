@@ -67,6 +67,7 @@ const SECTIONS: HubSection[] = [
       { id: 'food', ar: 'دليل المطاعم', icon: Utensils, to: '/food' },
       { id: 'members', ar: 'الأعضاء', icon: Users, to: '/members' },
       { id: 'chores', ar: 'المهام', icon: ClipboardList, to: '/chores' },
+      { id: 'electricity', ar: 'الكهرباء', icon: Zap, to: '/electricity' },
     ],
   },
   {

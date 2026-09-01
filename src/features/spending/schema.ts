@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDateOnly } from '~/lib/format';
 
 /**
  * Spending categories (مصروف). The DB column is free `text` (default 'other'),
@@ -7,7 +8,14 @@ import { z } from 'zod';
  * rows are parsed leniently as `z.string()` — only the *input* is enum-checked,
  * so a row with an unknown category never fails to load.
  */
-export const SPENDING_CATEGORIES = ['food', 'coffee', 'games', 'movies', 'other'] as const;
+export const SPENDING_CATEGORIES = [
+  'food',
+  'coffee',
+  'games',
+  'movies',
+  'electricity',
+  'other',
+] as const;
 
 export type SpendingCategory = (typeof SPENDING_CATEGORIES)[number];
 
@@ -17,6 +25,7 @@ export const SPENDING_CATEGORY_LABELS: Record<SpendingCategory, string> = {
   coffee: 'كافيهات',
   games: 'ألعاب',
   movies: 'أفلام',
+  electricity: 'كهرباء',
   other: 'غير ذلك',
 };
 
@@ -26,6 +35,7 @@ export const SPENDING_CATEGORY_ICONS: Record<SpendingCategory, string> = {
   coffee: 'coffee',
   games: 'gamepad-2',
   movies: 'film',
+  electricity: 'zap',
   other: 'wallet',
 };
 
@@ -115,7 +125,16 @@ export const plannedSpendingSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   est_cost: z.number(),
+  /**
+   * When this is owed. NULLABLE on purpose — a طلب-promoted item genuinely has no
+   * due date, and null means «متى ما صار», not «مستحقة اليوم».
+   */
+  due_date: z.string().nullable(),
+  /** Free text like `spending.category`; seeds the category at اشتريته. */
+  category: z.string(),
   source_request_id: z.uuid().nullable(),
+  /** The recurring definition that generated this occurrence, if any. */
+  source_recurring_id: z.uuid().nullable(),
   status: plannedStatusSchema,
   purchased_spending_id: z.uuid().nullable(),
   created_at: z.string(),
@@ -123,3 +142,115 @@ export const plannedSpendingSchema = z.object({
 });
 
 export type PlannedSpending = z.infer<typeof plannedSpendingSchema>;
+
+/**
+ * Client input for adding a planned item by hand (القايد only via RLS). Omits every
+ * server-managed column, and `source_recurring_id` in particular is absent from the
+ * DB grant entirely — only the security-definer generator writes lineage.
+ */
+export const plannedSpendingInsertSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  est_cost: z.number().nonnegative(),
+  category: spendingCategorySchema,
+  due_date: z.string().nullable().optional(),
+});
+
+export type PlannedSpendingInsert = z.infer<typeof plannedSpendingInsertSchema>;
+
+/**
+ * A planned item's urgency, DERIVED from `due_date` rather than stored. `status`
+ * deliberately has no 'overdue' value: a stored third state needs a cron to
+ * maintain it and is wrong between midnight and whenever that cron runs.
+ */
+export type PlannedUrgency = 'overdue' | 'due' | 'later' | 'undated';
+
+/**
+ * Classify a planned item against a local calendar day. `soonDays` is how far ahead
+ * counts as «مستحق» — the same three days the server defaults `lead_days` to.
+ */
+export function plannedUrgency(
+  item: Pick<PlannedSpending, 'due_date'>,
+  today: string,
+  soonDays = 3,
+): PlannedUrgency {
+  if (!item.due_date) return 'undated';
+  if (item.due_date < today) return 'overdue';
+
+  const limit = new Date(parseDateOnly(today));
+  limit.setDate(limit.getDate() + soonDays);
+  return parseDateOnly(item.due_date) <= limit ? 'due' : 'later';
+}
+
+/** How often a recurring bill comes back. Mirrors the DB CHECK. */
+export const recurringFrequencySchema = z.enum(['monthly', 'yearly']);
+
+export type RecurringFrequency = z.infer<typeof recurringFrequencySchema>;
+
+/**
+ * Runtime mirror of public.recurring_spending — kept 1:1 with the migration and the
+ * generated DB types. This is the DEFINITION; the occurrences it produces are
+ * planned_spending rows, created server-side by generate_planned_spending().
+ */
+export const recurringSpendingSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  amount: z.number(),
+  category: z.string(),
+  frequency: recurringFrequencySchema,
+  monthday: z.number().int().min(1).max(31),
+  month_of_year: z.number().int().min(1).max(12).nullable(),
+  lead_days: z.number().int().min(0).max(31),
+  starts_on: z.string(),
+  ends_on: z.string().nullable(),
+  active: z.boolean(),
+  created_by: z.uuid(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export type RecurringSpending = z.infer<typeof recurringSpendingSchema>;
+
+const recurringInsertBaseSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  amount: z.number().nonnegative(),
+  category: spendingCategorySchema,
+  frequency: recurringFrequencySchema,
+  monthday: z.number().int().min(1).max(31),
+  month_of_year: z.number().int().min(1).max(12).nullable().optional(),
+  lead_days: z.number().int().min(0).max(31).optional(),
+  starts_on: z.string().optional(),
+  ends_on: z.string().nullable().optional(),
+  active: z.boolean().optional(),
+});
+
+/**
+ * Insert schema carrying the same cross-field rules as the DB CHECKs: a yearly bill
+ * needs its month, a monthly one must not carry one. Validating both sides means a
+ * mistake surfaces as an Arabic form error rather than a Postgres constraint name.
+ */
+export const recurringSpendingInsertSchema = recurringInsertBaseSchema.superRefine((value, ctx) => {
+  if (
+    value.frequency === 'yearly' &&
+    (value.month_of_year === null || value.month_of_year === undefined)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['month_of_year'],
+      message: 'A yearly bill needs the month it falls in (1–12).',
+    });
+  }
+  if (value.frequency === 'monthly' && value.month_of_year != null) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['month_of_year'],
+      message: 'A monthly bill must not carry a month_of_year.',
+    });
+  }
+});
+
+export type RecurringSpendingInsert = z.infer<typeof recurringSpendingInsertSchema>;
+
+/** Same shape, all optional — for القايد editing a definition. */
+export const recurringSpendingUpdateSchema = recurringInsertBaseSchema.partial();
+
+export type RecurringSpendingUpdate = z.infer<typeof recurringSpendingUpdateSchema>;

@@ -1,12 +1,17 @@
 # Electricity plan — كهرباء الديوانية
 
-Status: **planned, nothing written.** This is the design agreed before any code — schema,
-triggers, RLS, the image work it forces, and the build order.
+Status: **implemented** in `20260902092000_electricity` + `/electricity`. This document is the
+design it was built from — schema, triggers, RLS, the image work it forced, and the build order —
+kept as the record of why it is shaped this way. §9 lists what is still deliberately out.
 
 The diwaniya pays an electricity bill. Today it exists nowhere in the app: somebody reads the
 meter, works out the bill in their head, and either logs a صرف row for it or forgets to. This
 gives that a home — a monthly meter reading with the bill computed from it, photos of the meter
 as the receipt, and the money landing in الصرف so the books stay true.
+
+Companion document: `docs/planned-spending-plan.md`, which covers **fixed** recurring bills (rent,
+internet) as scheduled `planned_spending` occurrences. The boundary between the two is stated in
+§9 and is worth reading before assuming electricity belongs there — it does not.
 
 ---
 
@@ -57,6 +62,9 @@ member gets it wrong.
 
 ## 2. Schema
 
+One migration, `supabase/migrations/20260902092000_electricity.sql`, containing both tables, the
+four triggers, the bucket and its storage policies.
+
 ### `public.electricity_readings`
 
 One row per month, keyed the way `fund_months` is keyed — a `date` pinned to the first of the
@@ -75,10 +83,20 @@ month, not a `YYYY-MM` string.
 | `created_by`                | `uuid`          | `default auth.uid()`, FK → `profiles(id)`  |
 | `created_at` / `updated_at` | `timestamptz`   |                                            |
 
-`meter_reading` and `rate` are the only inputs. `usage_kwh` and `amount` are server-computed and
-must be **excluded from the column-level INSERT/UPDATE grant**, exactly as `requests.status` and
-`requests.threshold` are — otherwise a client can write a bill that does not follow from the
-meter, and the whole point of deriving it is gone.
+A `check (month = date_trunc('month', month)::date)` keeps the key honest — the unique constraint
+is worthless if one row is `2026-09-01` and another `2026-09-14`.
+
+`meter_reading` and `rate` are the only inputs. `usage_kwh`, `amount` and `spending_id` are
+server-computed and **excluded from the column-level INSERT/UPDATE grants**, exactly as
+`requests.status` / `requests.threshold` and `chores.rotation_pointer` are:
+
+```sql
+grant insert (month, meter_reading, rate, note, created_by) on public.electricity_readings to authenticated;
+grant update (month, meter_reading, rate, note)             on public.electricity_readings to authenticated;
+```
+
+Otherwise a client can write a bill that does not follow from the meter, and the whole point of
+deriving it is gone.
 
 `rate` is stored per row rather than in `diwaniya` config because it changes, and a past month's
 bill must keep the rate it was actually billed at. A rate correction should change one month, not
@@ -106,8 +124,15 @@ render misses the cache every single time. Same rule here.
 
 Private, 2 MiB, `image/jpeg,image/png,image/webp`, keys `<uid>/<random>.webp`. Storage RLS
 mirrors `avatars`: any member may SELECT, writes are folder-scoped to the uploader. Defined in
-**both** a migration and `config.toml`, like `avatars`, so local and prod agree regardless of
-deploy order.
+**both** the migration and `supabase/config.toml`, like `avatars`, so local and prod agree
+regardless of whether `db push` or `config push` runs first:
+
+```toml
+[storage.buckets.meters]
+public = false
+file_size_limit = "2MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+```
 
 Note the split: the storage policy is folder-scoped (anyone could technically write into their
 own folder), but `electricity_photos` INSERT is القايد-only. The table is the gate; an orphan
@@ -133,8 +158,17 @@ Usage is a difference, so any write ripples forward exactly one row. The trigger
 touched month and the month after it** — a bounded two-row cascade, not a full-table recompute,
 and not a stale number left sitting there.
 
+"The month after it" means **the next existing row by `month`**, not `month + 1 month`: skipped
+months are expected (§1), so the successor is `select … where month > old.month order by month
+limit 1`. A `+ 1 month` lookup would silently do nothing in exactly the case the cascade exists
+for.
+
 The same applies to DELETE: removing a month makes the following month's usage span the gap, so
 it recomputes too.
+
+The recursion guard matters, because the recompute is itself an UPDATE on the same table.
+`pg_trigger_depth() > 1` returns early from the AFTER trigger, so month N updating month N+1 does
+not then update N+2 and walk the whole table.
 
 ### 3.3 Meter rollover / a lower reading
 
@@ -161,10 +195,32 @@ All `security definer` with `set search_path = ''`, `revoke execute` from `publi
 `authenticated`, per the pattern every other trigger in this repo follows.
 
 The spending row is an **upsert keyed on `spending_id`**, never a blind insert — editing a
-reading twice must not leave two صرف rows for one month.
+reading twice must not leave two صرف rows for one month. Concretely: if `spending_id` is set and
+still resolves, UPDATE it; otherwise INSERT and assign the id. The written row is
+`title = 'كهرباء ' || public.ar_month_year(new.month)`, `amount = new.amount`,
+`category = 'electricity'`, `spent_on = new.month`.
+
+Both spending triggers are **BEFORE**, not AFTER. The obvious shape — AFTER INSERT, write the
+spending row, then UPDATE the reading with its id — makes the table write to itself and turns
+every save into a recursion problem. Row defaults are applied before BEFORE triggers run, so
+`new.id` already exists there and `new.spending_id` can simply be assigned. They rely on Postgres
+firing same-timing triggers in NAME order: `electricity_compute` (c) before
+`electricity_sync_spending` (s); on DELETE, `electricity_delete_spending` (d) before
+`electricity_recompute_next` (r).
 
 `spending` is admin-only by RLS; the trigger is `security definer` so it writes regardless, which
 is correct — the gate is on who may write the _reading_.
+
+### The side effect nobody asked for but everybody wants
+
+`spending` carries `spending_notify_added` → `on_spending_added()`, so the moment a reading is
+saved the whole group gets «صرفة يديدة … كهرباء سبتمبر» over Web Push, with القايد excluded
+because they are `created_by`. This is free, correct, and worth being deliberate about rather than
+discovering in production.
+
+The §3.2 cascade does **not** re-announce: that trigger is `after insert` only, and a recompute is
+an UPDATE. So correcting a past reading quietly fixes the books without a second push about a bill
+the group already heard about — which is the right amount of noise.
 
 ### The `electricity` spending category
 
@@ -180,7 +236,7 @@ Category icons live in the design system's `iconography.map`, so **that is a
 
 ---
 
-## 5. The refactor this forces
+## 5. The refactor this forces — now unblocked
 
 Compression, WebP conversion and the signed-upload dance currently live _inside_
 `src/lib/storage/avatars.ts`. A second image-upload path is the moment that stops being fine —
@@ -197,8 +253,10 @@ Extract:
 `avatars.ts` becomes a thin caller and keeps its own docstring about folder ownership. Meters uses
 the same seam with a different bucket.
 
-**This depends on the avatar compression PR landing first.** Doing it before that lands would
-mean extracting a module and then immediately rewriting its contents.
+**The blocker is gone.** The avatar compression work landed on `main` (`b3248b7`, `e42ad4a`, PR
+`7759ffb`), and so did the viewer (`82293e7` — `src/components/ui/PhotoViewer.tsx`). This step was
+therefore ordinary refactoring of finished code, and it landed as its own commit before the meters
+UI so the extraction is reviewable without a feature tangled into it.
 
 ---
 
@@ -215,8 +273,10 @@ Suspense skeleton + ErrorBoundary with retry, per the house rules.
 rarely changes, and retyping it invites typos), an optional note, and photos. Two ways in, both
 offered: camera capture (`capture="environment"`) and gallery multi-select.
 
-**Photos.** Thumbnails in the month's row; tapping one opens the `PhotoViewer` — already a
-design-system component from the member-photo work, so it comes for free.
+**Photos.** Thumbnails in the month's row; tapping one opens `PhotoViewer` from
+`src/components/ui` — already shipped by the member-photo work, so it came for free. `capture` is
+an attribute, not a Web API, so it needs no `capabilities` gate: a browser that ignores it just
+shows the normal file picker.
 
 **Voice.** Warm Bahraini per the design system: «قراءة الميتر»، «سجّل القراءة»، «أول قراءة، من
 الشهر الياي نحسب»، «الرقم أقل من الشهر اللي طاف — تأكد من القراءة».
@@ -228,7 +288,7 @@ design-system component from the member-photo work, so it comes for free.
 1. **Migration + RLS + triggers**, then `pnpm db:types`, then the Zod schemas 1:1 with the tables.
    No UI. Testable on its own with `supabase db reset` and a few inserts — including the three
    §3 cases.
-2. **Extract the shared image pipeline** (§5). Blocked on the avatar compression PR.
+2. **Extract the shared image pipeline** (§5). No longer blocked.
 3. **Screen + record sheet.**
 4. **Photos + viewer wiring.**
 5. **`/more` entry**, and the `electricity` category (design system first).
@@ -237,7 +297,21 @@ Each is a PR on its own; 1 is the only one that touches the database.
 
 ---
 
-## 8. Deliberately not in scope
+## 8. Testing the parts that can silently be wrong
+
+Worth writing down because all of them are invisible from the screen — all verified against the
+local database:
+
+- Insert Aug then Sep → Aug baseline has NULL amount and **no** صرف row; Sep has one.
+- Edit Aug's reading → Sep's `usage_kwh` and its صرف row both move; nothing else does.
+- Edit the same reading twice → still exactly one صرف row.
+- Delete Aug → Sep's usage spans the gap; Aug's صرف row is gone.
+- Insert Sep below Aug → rejected, and no partial صرف row is left behind.
+- As a non-admin member: inserting a reading is denied by RLS.
+
+---
+
+## 9. Deliberately not in scope
 
 - **Tiered EWA rates.** Bahrain bills in bands; the group enters one flat rate per month, as
   asked. Tiering is a different feature and a different schema.
@@ -247,3 +321,12 @@ Each is a PR on its own; 1 is the only one that touches the database.
 - **Splitting the bill per member.** It comes out of the fund, which everyone already pays into.
 - **OCR of the meter photo.** Tempting and bad: a misread digit becomes a wrong bill with a
   photo that appears to confirm it.
+- **Modelling electricity as a `recurring_spending` definition.** It is monthly and it is a bill,
+  so the temptation is real, but the two are different animals: a recurring definition knows the
+  amount in advance and produces an obligation somebody confirms; electricity's amount is
+  _derived from evidence_ and is only knowable after the meter is read. Sharing a table would mean
+  a nullable amount, a nullable meter reading and a status that means two things. They stay
+  separate — see `docs/planned-spending-plan.md` §8.
+- **A monthly nag to go read the meter.** The obvious follow-on, and genuinely useful, but it is a
+  28th notification type and belongs with a decision about who gets nagged. The missing month is
+  visible at the top of `/electricity` in the meantime.

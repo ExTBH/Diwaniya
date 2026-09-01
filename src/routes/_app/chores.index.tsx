@@ -30,7 +30,7 @@ import { Button, EmptyState, RaisedCard, SaduBand, SkeletonCard } from '~/compon
 import { ChoreOccurrenceRow } from '~/features/chores/components/ChoreOccurrenceRow';
 import { ChoreRow } from '~/features/chores/components/ChoreRow';
 import { CreateChoreSheet } from '~/features/chores/components/CreateChoreSheet';
-import { fetchChores, fetchTodayOccurrences } from '~/features/chores/queries';
+import { fetchChores, fetchOpenOccurrences } from '~/features/chores/queries';
 import type { OccurrenceWithChore } from '~/features/chores/schema';
 import { useAuth } from '~/lib/auth';
 import { toArabicDigits } from '~/lib/format';
@@ -67,8 +67,9 @@ function ChoresScreen() {
   const auth = useAuth();
   const navigate = useNavigate();
 
-  // Today's board (everyone's turns). Mine are split out reactively below.
-  const [occurrences, occurrencesActions] = createResource(fetchTodayOccurrences);
+  // The open board (everyone's turns): today's, plus any one-time chore whose date
+  // has slipped and is still pending. Mine are split out reactively below.
+  const [occurrences, occurrencesActions] = createResource(fetchOpenOccurrences);
   // Every chore definition with its pool + next-up roll-up.
   const [chores, choresActions] = createResource(fetchChores);
 
@@ -125,7 +126,7 @@ function ChoresScreen() {
         </Show>
 
         {/* Today's board */}
-        <section class="flex flex-col gap-[18px]" aria-label="مهام اليوم">
+        <section class="flex flex-col gap-[18px]" aria-label="المهام المفتوحة">
           <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
             <Suspense fallback={<SkeletonCard lines={3} />}>
               <Show
@@ -133,7 +134,7 @@ function ChoresScreen() {
                 fallback={
                   <EmptyState
                     icon={ClipboardList}
-                    title="ما فيه مهام لليوم"
+                    title="ما فيه مهام"
                     description="الديرة مرتاحة — الدور يمشي بروحه كل يوم الصبح."
                   />
                 }

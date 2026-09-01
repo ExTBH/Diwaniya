@@ -33,6 +33,21 @@ export function formatBHD(amount: number): string {
   return bhdFormatter.format(amount);
 }
 
+const decimalFormatter = new Intl.NumberFormat('ar-BH', { maximumFractionDigits: 5 });
+
+/**
+ * A plain number in ar-BH: Arabic-Indic digits, ٬ thousands grouping and ٫ as the
+ * decimal separator (٤٥٬٢٣٠ / ٠٫٠٢٩).
+ *
+ * Use this rather than `toArabicDigits` for anything numeric. toArabicDigits maps
+ * DIGITS only, so a decimal keeps its ASCII '.' and a meter reading loses its
+ * grouping — «٠.٠٢٩» in the middle of otherwise correct Arabic. toArabicDigits is
+ * for strings that merely contain digits (a year, a count inside a sentence).
+ */
+export function formatNumber(value: number): string {
+  return decimalFormatter.format(value);
+}
+
 const dateFormatter = new Intl.DateTimeFormat('ar-BH', {
   day: 'numeric',
   month: 'long',
@@ -55,6 +70,42 @@ const monthYearFormatter = new Intl.DateTimeFormat('ar-BH', {
  */
 export function formatMonthYear(date: Date): string {
   return monthYearFormatter.format(date);
+}
+
+const dayMonthFormatter = new Intl.DateTimeFormat('ar-BH', {
+  day: 'numeric',
+  month: 'long',
+});
+
+/**
+ * Format a date as «٥ سبتمبر» — day and month, no year. The client mirror of
+ * `public.ar_day_month`, which composes the same label inside notification bodies.
+ * Used wherever a due date is shown next to something else (a planned item's
+ * amount, a one-time chore's title) and the year would be noise.
+ */
+export function formatDayMonth(date: Date): string {
+  return dayMonthFormatter.format(date);
+}
+
+/**
+ * Parse a Postgres `date` (`YYYY-MM-DD`) as a LOCAL calendar day.
+ *
+ * `new Date('2026-09-05')` parses as UTC midnight, which in any negative-offset
+ * timezone renders as the 4th — the classic off-by-one that makes a bill look a day
+ * early. Splitting the parts and using the local Date constructor keeps a date
+ * column meaning the day it says.
+ */
+export function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1);
+}
+
+/** Today as a `YYYY-MM-DD` string in the LOCAL calendar — the inverse of parseDateOnly. */
+export function todayDateOnly(now: Date = new Date()): string {
+  const y = now.getFullYear().toString().padStart(4, '0');
+  const m = (now.getMonth() + 1).toString().padStart(2, '0');
+  const d = now.getDate().toString().padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 const relativeFormatter = new Intl.RelativeTimeFormat('ar-BH', { numeric: 'auto' });

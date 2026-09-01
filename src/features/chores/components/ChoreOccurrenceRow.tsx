@@ -11,6 +11,7 @@ import { Check } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show, createSignal } from 'solid-js';
 import { Avatar, Badge, Button, ListRow } from '~/components/ui';
+import { formatDayMonth, parseDateOnly, todayDateOnly } from '~/lib/format';
 import { toast } from '~/lib/toast';
 import { markOccurrence } from '../queries';
 import type { OccurrenceWithChore } from '../schema';
@@ -28,6 +29,14 @@ export const ChoreOccurrenceRow: Component<ChoreOccurrenceRowProps> = (props) =>
   const [busy, setBusy] = createSignal(false);
 
   const done = (): boolean => props.occurrence.status === 'done';
+
+  /**
+   * A one-time chore whose date has slipped is carried forward onto the board (see
+   * fetchOpenOccurrences), so the row must not keep claiming it is «دورك اليوم».
+   * Derived from the date rather than stored — there is no overdue status.
+   */
+  const overdue = (): boolean =>
+    props.occurrence.status === 'pending' && props.occurrence.due_date < todayDateOnly();
 
   async function toggle(): Promise<void> {
     setBusy(true);
@@ -53,12 +62,29 @@ export const ChoreOccurrenceRow: Component<ChoreOccurrenceRowProps> = (props) =>
         />
       }
       title={props.occurrence.choreTitle}
-      subtitle={props.mine ? 'دورك اليوم' : props.occurrence.assignee.display_name}
+      subtitle={
+        <Show
+          when={overdue()}
+          fallback={props.mine ? 'دورك اليوم' : props.occurrence.assignee.display_name}
+        >
+          <span class="text-danger">
+            {props.mine ? 'عليك من' : props.occurrence.assignee.display_name + ' · من'}{' '}
+            <span class="num">{formatDayMonth(parseDateOnly(props.occurrence.due_date))}</span>
+          </span>
+        </Show>
+      }
       trailing={
         <Show
           when={props.mine}
           fallback={
-            <Show when={done()} fallback={<Badge variant="neutral">باقي</Badge>}>
+            <Show
+              when={done()}
+              fallback={
+                <Badge variant={overdue() ? 'danger' : 'neutral'}>
+                  {overdue() ? 'متأخرة' : 'باقي'}
+                </Badge>
+              }
+            >
               <Badge variant="success">تم ✓</Badge>
             </Show>
           }
