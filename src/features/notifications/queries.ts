@@ -65,6 +65,17 @@ export async function dismiss(id: string): Promise<void> {
 }
 
 /**
+ * Delete every notification the member has ("امسح الكل"), offered once the list
+ * is fully read. The `.eq('member_id', userId)` is the same UX filter as
+ * everywhere else here — the delete policy (`member_id = auth.uid()`) is what
+ * actually stops this from reaching anyone else's rows.
+ */
+export async function dismissAll(userId: string): Promise<void> {
+  const { error } = await supabase.from('notifications').delete().eq('member_id', userId);
+  if (error) throw error;
+}
+
+/**
  * القايد sends a manual notification. `memberIds` null (or empty) means everyone.
  *
  * Security: the RPC is `security definer` and gates on `is_admin()` INSIDE — the
