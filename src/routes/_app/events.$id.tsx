@@ -65,7 +65,7 @@ function AttendeeRow(props: { label: string; count: number; members?: GoingMembe
   return (
     <div class="flex flex-col gap-2">
       <span class="text-ink-soft text-[12px] font-bold">
-        {props.label} · {toArabicDigits(props.count)}
+        {props.label} – {toArabicDigits(props.count)}
       </span>
       <Show
         when={(props.members?.length ?? 0) > 0}
