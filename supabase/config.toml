@@ -117,12 +117,14 @@ enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
-# Uncomment to configure local storage buckets
-# [storage.buckets.images]
-# public = false
-# file_size_limit = "50MiB"
-# allowed_mime_types = ["image/png", "image/jpeg"]
-# objects_path = "./images"
+# Member profile photos. PRIVATE — reads go through signed URLs, and the
+# per-object limits below are the real server-side enforcement (all storage calls
+# in this app are client-side). Mirrored idempotently in the avatar_storage
+# migration so the bucket exists whichever of `db push` / `config push` runs first.
+[storage.buckets.avatars]
+public = false
+file_size_limit = "2MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]

@@ -36,6 +36,7 @@ import {
   SkeletonCard,
 } from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
+import type { ProfileEditData } from '~/features/profile/components/EditProfileSheet';
 import { setMemberAdmin } from '~/features/admin/queries';
 import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
@@ -156,10 +157,7 @@ function MemberProfileScreen() {
 
   // Admin persistence for the edit sheet — writes another member's details via
   // adminUpdateMember (RLS-gated), never the auth store (it's not the current user).
-  async function saveMemberDetails(
-    target: Profile,
-    data: { display_name: string; phone: string; avatar_url: string | null },
-  ): Promise<void> {
+  async function saveMemberDetails(target: Profile, data: ProfileEditData): Promise<void> {
     await adminUpdateMember(target.id, data);
   }
 

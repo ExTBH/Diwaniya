@@ -48,12 +48,17 @@ export async function updateOwnProfile(id: string, patch: ProfileUpdate): Promis
 /**
  * Update another member's editable profile fields (القايد only). RLS's
  * `profiles_update_admin` policy is the real guard — it lets an admin write
- * display_name/phone/avatar_url on any profile, but NOT is_employed (that goes
- * through the `set_member_employed` RPC). Returns the updated profiles row.
+ * display_name/phone/avatar_url/avatar_path on any profile, but NOT is_employed
+ * (that goes through the `set_member_employed` RPC). Returns the updated row.
  */
 export async function adminUpdateMember(
   id: string,
-  patch: { display_name?: string; phone?: string | null; avatar_url?: string | null },
+  patch: {
+    display_name?: string;
+    phone?: string | null;
+    avatar_url?: string | null;
+    avatar_path?: string | null;
+  },
 ): Promise<Profile> {
   const input = profileUpdateSchema.parse(patch);
 
