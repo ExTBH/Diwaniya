@@ -3,7 +3,7 @@
  * `beforeLoad` by requireAdmin() (redirects non-admins to home before the route
  * ever renders). Sections, each a Card: دوران الكبار (draw), الإعدادات (split &
  * fund settings), تفاصيل الدفع (benefit details), الشهر (month management), and
- * الدعوات (invite a member).
+ * الدعوات (invite a member), تنبيه من القايد (send a manual notification).
  *
  * Data: the group config (fetchDiwaniya) and the open month (fetchCurrentFundMonth)
  * are loaded as resources here and threaded into the section components; the
@@ -18,6 +18,7 @@ import { Badge, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { BenefitSection } from '~/features/admin/components/BenefitSection';
 import { InviteSection } from '~/features/admin/components/InviteSection';
 import { MonthSection } from '~/features/admin/components/MonthSection';
+import { NotifySection } from '~/features/admin/components/NotifySection';
 import { RotationAdminSection } from '~/features/admin/components/RotationAdminSection';
 import { SectionRetry } from '~/features/admin/components/SectionRetry';
 import { SettingsSection } from '~/features/admin/components/SettingsSection';
@@ -91,6 +92,9 @@ function AdminScreen() {
             </Show>
           </Suspense>
         </ErrorBoundary>
+
+        {/* Manual notification — owns its own roster resource + mutation state. */}
+        <NotifySection />
 
         {/* Invites — no resource read, its own mutation state. */}
         <InviteSection />

@@ -1,5 +1,11 @@
+import { z } from 'zod';
 import { supabase } from '~/lib/supabase/client';
-import { notificationSchema, type Notification } from './schema';
+import {
+  adminNotifyInputSchema,
+  notificationSchema,
+  type AdminNotifyInput,
+  type Notification,
+} from './schema';
 
 /**
  * Notifications feature data access (التذكيرات). Every row that crosses the boundary
@@ -56,4 +62,31 @@ export async function markAllRead(userId: string): Promise<void> {
 export async function dismiss(id: string): Promise<void> {
   const { error } = await supabase.from('notifications').delete().eq('id', id);
   if (error) throw error;
+}
+
+/**
+ * القايد sends a manual notification. `memberIds` null (or empty) means everyone.
+ *
+ * Security: the RPC is `security definer` and gates on `is_admin()` INSIDE — the
+ * EXECUTE grant only makes it reachable, so a non-admin calling this gets an
+ * exception from Postgres, not a notification. Hiding the section in the UI is
+ * cosmetic; the database is the boundary, as everywhere else in this app.
+ *
+ * Input is parsed here too: the DB caps title/body length and would reject an
+ * over-long value with a raw Postgres error, so catching it client-side is about
+ * giving the member a warm Arabic message rather than about safety.
+ */
+export async function sendAdminNotification(input: AdminNotifyInput): Promise<number> {
+  const payload = adminNotifyInputSchema.parse(input);
+
+  const { data, error } = await supabase.rpc('admin_notify', {
+    p_title: payload.title,
+    // Omitted, not null: both optional arguments carry SQL defaults, and leaving
+    // p_member_ids out is how the function spells "everyone".
+    p_body: payload.body ?? undefined,
+    p_member_ids: payload.memberIds ?? undefined,
+  });
+
+  if (error) throw error;
+  return z.number().parse(data);
 }

@@ -1086,6 +1086,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_notify: {
+        Args: { p_body?: string; p_member_ids?: string[]; p_title: string }
+        Returns: number
+      }
       ar_bhd: { Args: { amount: number }; Returns: string }
       ar_digits: { Args: { input: string }; Returns: string }
       ar_month_year: { Args: { d: string }; Returns: string }
