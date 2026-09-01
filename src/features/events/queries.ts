@@ -10,7 +10,7 @@ import {
   type EventRsvp,
   type EventUpdate,
   type EventWithRsvps,
-  type GoingMember,
+  type RsvpMember,
   type RsvpStatus,
 } from './schema';
 
@@ -44,7 +44,8 @@ interface RsvpRollup {
   goingCount: number;
   decliningCount: number;
   myRsvp: RsvpStatus | null;
-  goingMembers: GoingMember[];
+  goingMembers: RsvpMember[];
+  decliningMembers: RsvpMember[];
 }
 
 /**
@@ -57,21 +58,30 @@ function rollupRsvps(rows: RsvpJoinRow[], currentUserId: string): Map<string, Rs
   for (const row of rows) {
     let rollup = byEvent.get(row.event_id);
     if (!rollup) {
-      rollup = { goingCount: 0, decliningCount: 0, myRsvp: null, goingMembers: [] };
+      rollup = {
+        goingCount: 0,
+        decliningCount: 0,
+        myRsvp: null,
+        goingMembers: [],
+        decliningMembers: [],
+      };
       byEvent.set(row.event_id, rollup);
     }
 
-    if (row.status === 'going') {
-      rollup.goingCount += 1;
+    // Both groups keep their joined profile: the embed already fetched it, so
+    // naming the معتذرين costs nothing beyond not throwing the rows away.
+    if (row.status === 'going' || row.status === 'declined') {
+      const going = row.status === 'going';
+      if (going) rollup.goingCount += 1;
+      else rollup.decliningCount += 1;
+
       if (row.profiles) {
-        rollup.goingMembers.push({
+        (going ? rollup.goingMembers : rollup.decliningMembers).push({
           member_id: row.member_id,
           display_name: row.profiles.display_name,
           avatar_url: row.profiles.avatar_url,
         });
       }
-    } else if (row.status === 'declined') {
-      rollup.decliningCount += 1;
     }
 
     if (row.member_id === currentUserId && (row.status === 'going' || row.status === 'declined')) {
@@ -90,6 +100,7 @@ function composeEvent(event: Event, rollup: RsvpRollup | undefined): EventWithRs
     decliningCount: rollup?.decliningCount ?? 0,
     myRsvp: rollup?.myRsvp ?? null,
     goingMembers: rollup?.goingMembers ?? [],
+    decliningMembers: rollup?.decliningMembers ?? [],
   });
 }
 

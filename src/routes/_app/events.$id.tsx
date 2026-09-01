@@ -36,7 +36,7 @@ import {
   nameInitial,
 } from '~/features/events/components/eventDisplay';
 import { fetchEvent } from '~/features/events/queries';
-import type { EventWithRsvps, GoingMember } from '~/features/events/schema';
+import type { EventWithRsvps, RsvpMember } from '~/features/events/schema';
 import { useAuth } from '~/lib/auth';
 import { toArabicDigits } from '~/lib/format';
 
@@ -60,16 +60,26 @@ function SectionError(props: { reset: () => void }) {
   );
 }
 
-/** A labelled avatar row for one RSVP group (جايين / معتذرين). */
-function AttendeeRow(props: { label: string; count: number; members?: GoingMember[] }) {
+/**
+ * A labelled avatar row for one RSVP group (جايين / معتذرين). `members` is
+ * required: a group that renders only its count tells you five people answered
+ * without saying who, which is the one thing you open the event to find out.
+ */
+function AttendeeRow(props: {
+  label: string;
+  count: number;
+  members: RsvpMember[];
+  /** Group-specific empty line — "nobody declined" is good news, not a gap. */
+  emptyLabel: string;
+}) {
   return (
     <div class="flex flex-col gap-2">
       <span class="text-ink-soft text-[12px] font-bold">
         {props.label} – {toArabicDigits(props.count)}
       </span>
       <Show
-        when={(props.members?.length ?? 0) > 0}
-        fallback={<span class="text-ink-soft text-[12px]">ما في أحد بعد 👀</span>}
+        when={props.members.length > 0}
+        fallback={<span class="text-ink-soft text-[12px]">{props.emptyLabel}</span>}
       >
         <div class="flex flex-wrap gap-3">
           <For each={props.members}>
@@ -247,8 +257,14 @@ function EventDetail(props: {
           label="جايين"
           count={props.event.goingCount}
           members={props.event.goingMembers}
+          emptyLabel="ما في أحد بعد 👀"
         />
-        <AttendeeRow label="معتذرين" count={props.event.decliningCount} />
+        <AttendeeRow
+          label="معتذرين"
+          count={props.event.decliningCount}
+          members={props.event.decliningMembers}
+          emptyLabel="ولا أحد اعتذر 🙌"
+        />
       </Card>
 
       {/* Manage — creator or admin */}
