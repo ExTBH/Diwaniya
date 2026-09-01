@@ -132,7 +132,9 @@ true` CONSUMES the invite token, so confirming after inviting ships a welcome
     `templates/invite.html` is consequently unused — kept, not deleted, because
     the real fix is a welcome sent through Resend's HTTP API carrying a
     `generateLink` magiclink, which owes nothing to GoTrue's one-time token.
-    Re-inviting now also REPAIRS a stranded member (confirms + resends).
+    Re-inviting now also REPAIRS a stranded member (confirms + resends), and
+    revives a `revoked`/`accepted` ledger row back to `pending` — it used to
+    leave the ledger claiming a just-invited member was revoked.
 
 ## Queued tasks (priority order)
 
@@ -185,6 +187,11 @@ to everyone. The group chose that over a weekly digest; demoting it is a change 
   `.eq('status','rejected')` so it can only ever move a rejection back. Doing it
   properly means answering "does the planned purchase disappear, and what if it was
   already bought?".
+- The pending-invite list on `/admin` shows display names, not emails, because
+  `public.invitations` is keyed by email with no link to the profile and
+  `profiles` has no email column. Names are always set (القايد must type one to
+  invite), so it works — but two invitees with the same name are indistinguishable.
+  A `user_id` column on `invitations` would fix it properly.
 - `RotationAdminSection` still takes the whole `Diwaniya` config as a prop but now
   reads only `base_split` / `member_target` from it. Narrowing that prop would make
   the dependency honest.

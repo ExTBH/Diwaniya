@@ -212,11 +212,13 @@ Deno.serve(async (req) => {
 
   // --- 5. Record the invite in the ledger (idempotent). -------------------
   // Uniqueness lives on the expression index lower(email), which PostgREST's
-  // on_conflict cannot target by name — so reconcile explicitly: skip if an
-  // invite for this email already exists, otherwise insert a fresh 'pending'.
+  // on_conflict cannot target by name — so reconcile explicitly: insert a fresh
+  // 'pending' when there is no row, and REVIVE an existing non-pending one
+  // (see below) rather than leaving a stale 'revoked' on somebody who was just
+  // re-invited.
   const { data: existing, error: lookupError } = await admin
     .from('invitations')
-    .select('id')
+    .select('id, status')
     .eq('email', email)
     .maybeSingle();
   if (lookupError) {
@@ -228,6 +230,19 @@ Deno.serve(async (req) => {
       .insert({ email, invited_by: user.id, status: 'pending' });
     // A concurrent invite may have raced us to the unique index; that's fine.
     if (inviteError && inviteError.code !== '23505') {
+      return json(req, { ok: false, error: 'invite_record_failed' }, 500);
+    }
+  } else if (existing.status !== 'pending') {
+    // Re-inviting somebody whose invite was REVOKED (or who had accepted and was
+    // later removed) used to leave the ledger saying 'revoked' forever, because
+    // the row already existed and nothing updated it. The ledger then contradicted
+    // reality: a member who had just been invited, filed as revoked. Put it back
+    // to pending, and record who did the re-inviting.
+    const { error: reviveError } = await admin
+      .from('invitations')
+      .update({ status: 'pending', invited_by: user.id })
+      .eq('id', existing.id);
+    if (reviveError) {
       return json(req, { ok: false, error: 'invite_record_failed' }, 500);
     }
   }
