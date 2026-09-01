@@ -20,6 +20,8 @@ at them rather than repeating them.
 - **A per-minute pg_cron job is now live in production** (`send-vote-closing-reminders`,
   `* * * * *`) — the first thing in this app running that often. Worth a glance at the Supabase
   logs for a day. Its early-exit is an index-only probe, so idle cost is near zero.
+- **Notifications P0 is done** (branch `feat/notifications-p0`): 11 of the 23 planned events now
+  notify, up from 3. All trigger work; the only client change is the type enum and its icon map.
 
 ## Shipped since the last handoff
 
@@ -36,8 +38,9 @@ at them rather than repeating them.
 | `5228f26` | دوران الكبار hand-composed: any member, custom amount each, fund target follows                                                                                                                                                    |
 | `1041ac1` | Android keyboard no longer hides bottom sheets (one viewport attribute)                                                                                                                                                            |
 
-Plan doc: `docs/notifications-plan.md` — the matrix of all 23 notification events (3 live / 8 P0 /
-5 P1 / 8 P2). Same content as a page:
+Plan doc: `docs/notifications-plan.md` — the matrix of all 23 notification events
+(**11 live** / 5 P1 / 8 P2 / row 8 and row 19 unresolved). Same content as a page, kept in sync
+from `docs/notifications-plan.html`:
 https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 
 ## Gotchas that will cost you time if you don't know them
@@ -46,8 +49,9 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
    EXECUTE on every new `public` function _directly_ to `anon`/`authenticated`, and those
    named-role grants survive a revoke aimed at `PUBLIC`. Always
    `revoke execute … from anon, authenticated`, and verify via
-   `information_schema.role_routine_grants`. **This is also queued task 1 — existing functions
-   are still exposed in production.**
+   `information_schema.role_routine_grants`. **This is also queued task 1 — some pre-existing
+   functions are still exposed in production.** Everything the P0 notifications batch added is
+   revoked by name, and `on_vote_created()` was fixed on the way past.
 2. **Guard order is load-bearing** (`src/lib/auth/guards.ts`): root `requireInstalled()` →
    `_app` `requireAuth()` → `_app` `requireNotifications()`. `/login`, `/install` and
    `/enable-notifications` sit _outside_ the `_app` layout, which is what makes it loop-free with
@@ -98,9 +102,10 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 ### 1. Harden function privileges (security; small, self-contained)
 
 Because of gotcha 1, these are callable by **any logged-in member** in production today:
-`on_vote_created()`, `ping_keepalive()`, `generate_chore_occurrences()`. The trigger functions
-error out without a trigger record, but **`generate_chore_occurrences()` inserts chore occurrences
-and notifications for everyone** — a member can call it directly.
+`ping_keepalive()` and `generate_chore_occurrences()`. (`on_vote_created()` was on this list; the
+P0 batch replaces that function and revokes it.) The trigger function errors out without a trigger
+record, but **`generate_chore_occurrences()` inserts chore occurrences and notifications for
+everyone** — a member can call it directly.
 
 Fix: one forward migration doing `revoke execute … from anon, authenticated` across every
 trigger/cron-only function, asserted with `information_schema.role_routine_grants`. Audit the full
@@ -118,14 +123,19 @@ None of this was provable in Playwright. In priority order:
   `bd672f3` at the same time. If it fails, the prod SQL is in `bd672f3`'s commit message (members
   with zero endpoint rows; in `send-push` logs, `endpoints: 0` is this bug's signature).
 
-### 3. Notifications P0 batch (8 events)
+### 3. Notifications P1 batch (5 events)
 
-`docs/notifications-plan.md` rows 4, 6, 7, 9, 10, 11, 12, 16. All pure trigger work — no new UI,
-no new routes — and the `ref_id`/`dedupe_key` schema they need already shipped in `6aec037`.
+`docs/notifications-plan.md` rows 13, 14, 17, 23, plus the `/requests/$id` route. Unlike P0 this
+needs a **daily sweep** (one job at 04:00 UTC = 07:00 local, shared by 14/17/23 — row 3 keeps its
+own per-minute job) and one new route.
 
-**Blocked on the user first:** every Arabic string in the plan is a draft, and copy hardcoded into
-a migration costs a new migration to change. Get the copy confirmed, then implement. The plan's §6
-has 5 further open questions (rows 8, 14, 17, 19, and quiet hours).
+**Blocked on the user:** the plan's §6 questions that P1 depends on are still open — row 14 (which
+day of the month, and repeat daily until paid or fire once?) and row 17 (everyone, or only people
+who RSVP'd going?). Rows 8 and 19 and the quiet-hours question gate P2.
+
+Copy is hardcoded in the migrations by decision, so a wording change is a new migration. If that
+starts to bite, the escape hatch is a `notification_templates` table the triggers read from —
+considered and deliberately not built for P0.
 
 ### 4. Small debts
 
@@ -145,7 +155,10 @@ has 5 further open questions (rows 8, 14, 17, 19, and quiet hours).
 
 Each commit message states its own limits; trust those. What is **not** proven anywhere: iOS 16.4
 standalone behaviour (install gate, notification gate, hard refresh, push delivery), real OS-level
-push delivery, and production behaviour of the per-minute cron.
+push delivery, and production behaviour of the per-minute cron. The P0 notification triggers are
+proven against local Postgres (every row, plus the dedupe and actor-exclusion cases) and the inbox
+is proven in a real browser — but **whether any of them arrives as a phone push is still the same
+unproven link** it was before, and it is now carrying nine more event types.
 Everything else claimed in those commits was executed against local Postgres and/or a real browser
 at 390×844.
 

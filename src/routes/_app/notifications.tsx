@@ -16,16 +16,20 @@
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import {
+  BadgeCheck,
   Bell,
   BellRing,
   CheckCircle,
   ClipboardCheck,
   Dices,
   Inbox,
+  MessageSquarePlus,
   PartyPopper,
   Vote,
   Wallet,
+  XCircle,
   X,
+  Zap,
 } from 'lucide-solid';
 import type { LucideIcon } from 'lucide-solid';
 import {
@@ -55,7 +59,20 @@ export const Route = createFileRoute('/_app/notifications')({
   component: NotificationsScreen,
 });
 
-/** type → Lucide icon (design-system §12 iconography). */
+/**
+ * type → Lucide icon (design-system §12 iconography).
+ *
+ * Each type takes its FEATURE's icon from `iconography.map` in
+ * design/design-system.json (payments → wallet, votes → vote, events →
+ * party-popper, requests → message-square-plus, rotation → dices, instant votes →
+ * zap, matching /more), so a notification is recognisable as belonging to the
+ * screen it opens. The exceptions are the three outcome notifications —
+ * approved / rejected / confirmed — where WHAT HAPPENED matters more than which
+ * screen it came from, so they carry a status icon instead.
+ *
+ * Exhaustive by construction: `Record<NotificationType, …>` means a type added to
+ * notificationTypeSchema without an icon here fails typecheck.
+ */
 const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   payment_due: Wallet,
   vote_created: Vote,
@@ -65,6 +82,12 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   rotation_drawn: Dices,
   chore_assigned: ClipboardCheck,
   generic: Bell,
+  instant_vote_created: Zap,
+  request_created: MessageSquarePlus,
+  request_rejected: XCircle,
+  month_opened: Wallet,
+  payment_confirmed: BadgeCheck,
+  event_created: PartyPopper,
 };
 
 /** Small inline retry surface for the list when it fails to load. */

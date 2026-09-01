@@ -14,6 +14,16 @@ export const notificationTypeSchema = z.enum([
   'rotation_drawn',
   'chore_assigned',
   'generic',
+  // P0 batch (docs/notifications-plan.md rows 4, 6, 9, 10, 12, 16). Kept 1:1 with
+  // the notifications_type_check CHECK constraint; TYPE_ICON in
+  // routes/_app/notifications.tsx is a Record over this union, so adding a value
+  // here without an icon is a compile error rather than a silent bell fallback.
+  'instant_vote_created',
+  'request_created',
+  'request_rejected',
+  'month_opened',
+  'payment_confirmed',
+  'event_created',
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

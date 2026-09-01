@@ -1086,12 +1086,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ar_bhd: { Args: { amount: number }; Returns: string }
+      ar_digits: { Args: { input: string }; Returns: string }
+      ar_month_year: { Args: { d: string }; Returns: string }
+      ar_when: { Args: { ts: string }; Returns: string }
       generate_chore_occurrences: { Args: never; Returns: number }
       get_app_config: { Args: { p_key: string }; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       notify_all: {
         Args: {
           p_body?: string
+          p_title: string
+          p_type: string
+          p_url?: string
+        }
+        Returns: number
+      }
+      notify_all_except: {
+        Args: {
+          actor: string
+          p_body?: string
+          p_ref_id?: string
           p_title: string
           p_type: string
           p_url?: string
