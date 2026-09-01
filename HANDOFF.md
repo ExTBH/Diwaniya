@@ -180,6 +180,11 @@ to everyone. The group chose that over a weekly digest; demoting it is a change 
 
 ### 4. Small debts
 
+- Un-APPROVING a request is still not possible, deliberately: promotion writes a
+  `planned_spending` row, and reopening would strand it. `reopenRequest` guards with
+  `.eq('status','rejected')` so it can only ever move a rejection back. Doing it
+  properly means answering "does the planned purchase disappear, and what if it was
+  already bought?".
 - `RotationAdminSection` still takes the whole `Diwaniya` config as a prop but now
   reads only `base_split` / `member_target` from it. Narrowing that prop would make
   the dependency honest.

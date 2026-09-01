@@ -31,6 +31,7 @@ import {
   PartyPopper,
   PieChart,
   Receipt,
+  RotateCcw,
   ShoppingCart,
   Trophy,
   UserPlus,
@@ -111,6 +112,7 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   member_joined: UserPlus,
   // Crown is already the admin badge elsewhere in the app.
   admin_granted: Crown,
+  request_reopened: RotateCcw,
 };
 
 /** Small inline retry surface for the list when it fails to load. */
