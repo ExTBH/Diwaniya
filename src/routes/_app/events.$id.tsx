@@ -258,7 +258,7 @@ function EventDetail(props: {
           fullWidth
           leadingIcon={Trash2}
           onClick={() => props.onDelete()}
-          class="!border-[rgba(168,51,31,0.30)] !text-[#a8331f]"
+          class="!border-danger/30 !text-danger"
         >
           ألغِ المناسبة
         </Button>

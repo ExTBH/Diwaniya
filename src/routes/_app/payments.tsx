@@ -8,7 +8,8 @@
  *   1) Dues hero — the signed-in member's own status; gold "ادفع الحين" CTA opens
  *      the PaySheet. Claim / unclaim are OPTIMISTIC (flip the local row + my row,
  *      then refetch to reconcile).
- *   2) Split breakdown — القسط + الكبار surcharge from the diwaniya config.
+ *   2) Split breakdown — القسط + الكبار surcharge, from the diwaniya config and
+ *      this route's rotation read (SplitBreakdown itself is presentational).
  *   3) Member status board — every member's row; القايد gets inline أكّد / تراجع
  *      admin controls, also optimistic with refetch reconcile.
  *
@@ -47,6 +48,7 @@ import {
   unclaimPayment,
 } from '~/features/payments/queries';
 import type { PaymentStatus } from '~/features/payments/schema';
+import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
 import { toast } from '~/lib/toast';
 
@@ -92,6 +94,12 @@ function PaymentsScreen() {
   // 2b) Whole-group month fund totals — keyed off the open month; a null month
   //     leaves it un-fetched, like the other month-keyed resources here.
   const [summary, summaryActions] = createResource(month, (m) => fetchFundSummary(m));
+
+  // 2c) The month's دوران الكبار rows, for the split breakdown. Read here rather
+  //     than inside SplitBreakdown so it reuses this route's month key instead of
+  //     fetching its own; it is only ever read inside the breakdown's own
+  //     <Suspense>/<ErrorBoundary> section below.
+  const [rotation] = createResource(month, (m) => fetchMonthRotation(m));
 
   // 3) My own payment row — keyed off (month, memberId). A null source key leaves
   //    the resource un-fetched, so the fetcher never runs without both values.
@@ -260,7 +268,9 @@ function PaymentsScreen() {
               {/* 2) Split breakdown — from the diwaniya config. */}
               <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
                 <Suspense fallback={<SkeletonCard lines={3} />}>
-                  <Show when={diwaniya()}>{(d) => <SplitBreakdown diwaniya={d()} />}</Show>
+                  <Show when={diwaniya()}>
+                    {(d) => <SplitBreakdown diwaniya={d()} rotation={rotation() ?? []} />}
+                  </Show>
                 </Suspense>
               </ErrorBoundary>
 

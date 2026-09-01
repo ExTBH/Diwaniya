@@ -10,30 +10,27 @@
  * misstate what the group actually owes. The configured pair is shown only as the
  * projection for a month that has no rotation yet, and is labelled as such.
  *
- * It owns the rotation read rather than taking it as a prop so the card stays
- * self-contained wherever it's composed; the base split and the projection
- * fallback still come from the passed-in Diwaniya config. The caller supplies the
+ * Purely presentational: both the rotation rows and the Diwaniya config are
+ * passed in. It used to open its own `fetchCurrentFundMonth` + `fetchMonthRotation`
+ * resources, which duplicated the month fetch the payments route had already made
+ * and left the card blind to that route's refetches. The caller supplies the
  * <Suspense>/<ErrorBoundary> around it, as it already did.
  */
 import type { Component } from 'solid-js';
-import { For, Show, createMemo, createResource } from 'solid-js';
+import { For, Show, createMemo } from 'solid-js';
 import { Card } from '~/components/ui';
-import { fetchCurrentFundMonth } from '~/features/fund/queries';
 import type { Diwaniya } from '~/features/fund/schema';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import type { RotationMember } from '~/features/rotation/schema';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 
 export interface SplitBreakdownProps {
   diwaniya: Diwaniya;
+  /** The month's rotation rows; `[]` for a month with no draw yet. */
+  rotation: RotationMember[];
 }
 
 export const SplitBreakdown: Component<SplitBreakdownProps> = (props) => {
-  const [month] = createResource(fetchCurrentFundMonth);
-  // Keyed off the open month; a null month leaves the rotation un-fetched.
-  const monthKey = (): string | null => (month.state === 'ready' ? (month()?.month ?? null) : null);
-  const [rotation] = createResource(monthKey, fetchMonthRotation);
-
-  const rows = createMemo(() => (rotation.state === 'ready' ? (rotation() ?? []) : []));
+  const rows = createMemo(() => props.rotation);
 
   /** True while no rotation exists yet — the الكبار line is a projection. */
   const isProjected = createMemo(() => rows().length === 0);
