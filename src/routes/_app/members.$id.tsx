@@ -8,10 +8,20 @@
  * server-managed DISPLAY mirror of the JWT admin claim (authorization itself
  * always reads the JWT via public.is_admin(), never this column).
  *
- * القايد tools (never on self): employment toggle, edit details, and promote/demote
- * قايد — the latter confirms in a bottom sheet then calls the service-role
- * `set-admin` Edge Function; the target's own JWT only picks the change up on
- * their next token refresh or re-login, so the copy says so.
+ * القايد tools (never on self): employment toggle, edit details, promote/demote
+ * قايد, and remove the member — the role change confirms in a bottom sheet then
+ * calls the service-role `set-admin` Edge Function; the target's own JWT only
+ * picks the change up on their next token refresh or re-login, so the copy says so.
+ *
+ * Removal (شيله / إلغاء الدعوة) lives HERE and nowhere else. It used to be an icon
+ * button on each members-list row, but a destructive, irreversible action sitting
+ * in a dense list of tappable rows is too easy to hit by accident — and the list
+ * doesn't show القايد what he needs to judge it. On this page he already sees
+ * whether the guy ever entered and what he has on record, so the decision is
+ * informed. It confirms in a bottom sheet, then the service-role `remove-member`
+ * Edge Function deletes the auth user (the profile cascades) and revokes the
+ * invite. Because the deleted member is the very thing this screen renders, a
+ * successful removal does NOT refetch — it navigates back to /members.
  *
  * Then three roll-up stat cards (paid months / total paid / events attending) via
  * fetchMyStats (RLS scopes the rows; reused for the viewed id), and contact actions
@@ -22,7 +32,16 @@
  * <Show> handles the not-found (null) case. All numbers route through lib/format.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
-import { Briefcase, ChevronRight, Crown, MessageCircle, Phone, UserPen, Users } from 'lucide-solid';
+import {
+  Briefcase,
+  ChevronRight,
+  Crown,
+  MessageCircle,
+  Phone,
+  UserMinus,
+  UserPen,
+  Users,
+} from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
 import {
@@ -37,7 +56,7 @@ import {
 } from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import type { ProfileEditData } from '~/features/profile/components/EditProfileSheet';
-import { setMemberAdmin } from '~/features/admin/queries';
+import { removeMember, setMemberAdmin } from '~/features/admin/queries';
 import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
@@ -155,6 +174,38 @@ function MemberProfileScreen() {
     }
   }
 
+  // Admin: remove the member (شيله) — or, for somebody who never signed in,
+  // revoke his invite; it's the same service-role `remove-member` call either
+  // way, only the copy differs. Confirmed in a bottom sheet first.
+  const [removeTarget, setRemoveTarget] = createSignal<Profile | null>(null);
+  const [removeBusy, setRemoveBusy] = createSignal(false);
+
+  async function handleConfirmRemove(): Promise<void> {
+    const target = removeTarget();
+    if (!target || removeBusy()) return;
+    setRemoveBusy(true);
+    try {
+      await removeMember({ user_id: target.id });
+      toast.success(`شلنا ${memberNameOf(target)} من الديوانية.`);
+      setRemoveTarget(null);
+      // The member this screen is built on no longer exists — refetching would
+      // leave القايد staring at a "ما لقينا العضو" shell. Go back to the roster,
+      // which re-fetches on mount and comes back without him.
+      goBack();
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      toast.error(
+        code === 'member_has_activity'
+          ? 'ما ينشال — عنده دفعات ومشاركات مسجلة بالديوانية.'
+          : code === 'cannot_remove_self'
+            ? 'ما تقدر تشيل نفسك يا القايد.'
+            : 'ما زبطت، جرب مرة ثانية.',
+      );
+    } finally {
+      setRemoveBusy(false);
+    }
+  }
+
   // Admin persistence for the edit sheet — writes another member's details via
   // adminUpdateMember (RLS-gated), never the auth store (it's not the current user).
   async function saveMemberDetails(target: Profile, data: ProfileEditData): Promise<void> {
@@ -228,6 +279,7 @@ function MemberProfileScreen() {
                     onToggleEmployed={() => void toggleEmployed(m())}
                     onEditDetails={() => setEditOpen(true)}
                     onChangeRole={() => setRoleTarget(m())}
+                    onRemove={() => setRemoveTarget(m())}
                   />
                   {/* Admin: edit this member's details. The generalized sheet
                       persists via adminUpdateMember (NOT the auth store) and
@@ -296,6 +348,70 @@ function MemberProfileScreen() {
           )}
         </Show>
       </Sheet>
+
+      {/* Remove confirmation — iOS-style bottom sheet, destructive per
+          semantic.danger. Moved here off the members-list row: the same call
+          either way, but the copy has to say whether it's a removal or just a
+          revoked invite, or القايد goes looking for a revoke button that does
+          not exist. */}
+      <Sheet
+        open={removeTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open && !removeBusy()) setRemoveTarget(null);
+        }}
+        title={removeTarget()?.has_entered === false ? 'تلغي الدعوة؟' : 'تبي تشيله؟'}
+      >
+        <Show when={removeTarget()}>
+          {(target) => (
+            <div class="flex flex-col gap-4 pb-2">
+              {/* Same call either way, but a member who never entered has nothing
+                  to lose — saying "نهائي" about them is just frightening. */}
+              <p class="text-ink text-[14px] leading-relaxed">
+                <Show
+                  when={target().has_entered}
+                  fallback={
+                    <>
+                      بنلغي دعوة <span class="font-bold">{memberNameOf(target())}</span> وينحذف
+                      حسابه — ما دش الديوانية أصلاً. تقدر تدعوه مرة ثانية بأي وقت.
+                    </>
+                  }
+                >
+                  بنشيل <span class="font-bold">{memberNameOf(target())}</span> من الديوانية نهائي —
+                  ينحذف حسابه وما يقدر يدش مرة ثانية إلا بدعوة يديدة.
+                </Show>
+              </p>
+              <button
+                type="button"
+                disabled={removeBusy()}
+                onClick={() => void handleConfirmRemove()}
+                class="rounded-pill font-body inline-flex min-h-[52px] w-full items-center justify-center gap-2 text-[15px] font-bold transition-transform active:scale-[0.98] disabled:opacity-60"
+                style={{
+                  color: '#a8331f',
+                  'background-color': 'rgba(168,51,31,0.10)',
+                  'box-shadow': 'inset 0 0 0 1px rgba(168,51,31,0.30)',
+                }}
+              >
+                <UserMinus size="1.2em" aria-hidden="true" />
+                {removeBusy()
+                  ? target().has_entered
+                    ? 'نشيله…'
+                    : 'نلغي…'
+                  : target().has_entered
+                    ? 'إي، شيله'
+                    : 'إي، ألغِ الدعوة'}
+              </button>
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={removeBusy()}
+                onClick={() => setRemoveTarget(null)}
+              >
+                لا، خله
+              </Button>
+            </div>
+          )}
+        </Show>
+      </Sheet>
     </>
   );
 }
@@ -315,6 +431,8 @@ function MemberProfile(props: {
   onEditDetails: () => void;
   /** القايد tapped promote/demote — caller opens the confirmation sheet. */
   onChangeRole: () => void;
+  /** القايد tapped شيله / إلغاء الدعوة — caller opens the destructive sheet. */
+  onRemove: () => void;
 }): JSX.Element {
   // Admin controls only make sense for *other* members; editing yourself lives
   // on the profile screen, and employment is never self-served.
@@ -404,6 +522,29 @@ function MemberProfile(props: {
                 </Show>
               </Button>
             </div>
+            {/* Remove (شيله) — the destructive one, so it sits on its own row
+                under the rest instead of in the same cluster, and confirms in a
+                sheet before anything happens. For somebody who has never
+                entered this is a REVOKE, not a removal — same call, but the
+                label has to say what it does. */}
+            <button
+              type="button"
+              aria-label={
+                props.member.has_entered ? `شيل ${name()} من الديوانية` : `ألغِ دعوة ${name()}`
+              }
+              onClick={() => props.onRemove()}
+              class="rounded-button font-body inline-flex min-h-[44px] items-center justify-center gap-1.5 self-start px-3 py-2 text-[12.5px] font-bold transition-transform active:scale-[0.98]"
+              style={{
+                color: '#a8331f',
+                'background-color': 'rgba(168,51,31,0.10)',
+                'box-shadow': 'inset 0 0 0 1px rgba(168,51,31,0.30)',
+              }}
+            >
+              <UserMinus size="1.1em" aria-hidden="true" />
+              <Show when={props.member.has_entered} fallback="ألغِ الدعوة">
+                شيله من الديوانية
+              </Show>
+            </button>
           </div>
         </Card>
       </Show>
