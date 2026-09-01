@@ -15,7 +15,6 @@ import { Route as EnableNotificationsRouteImport } from './routes/enable-notific
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
-import { Route as AppRequestsRouteImport } from './routes/_app/requests'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
@@ -24,11 +23,13 @@ import { Route as AppFoodRouteImport } from './routes/_app/food'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppVotesIndexRouteImport } from './routes/_app/votes.index'
+import { Route as AppRequestsIndexRouteImport } from './routes/_app/requests.index'
 import { Route as AppMembersIndexRouteImport } from './routes/_app/members.index'
 import { Route as AppInstantVoteIndexRouteImport } from './routes/_app/instant-vote.index'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events.index'
 import { Route as AppChoresIndexRouteImport } from './routes/_app/chores.index'
 import { Route as AppVotesIdRouteImport } from './routes/_app/votes.$id'
+import { Route as AppRequestsIdRouteImport } from './routes/_app/requests.$id'
 import { Route as AppMembersIdRouteImport } from './routes/_app/members.$id'
 import { Route as AppInstantVoteIdRouteImport } from './routes/_app/instant-vote.$id'
 import { Route as AppEventsIdRouteImport } from './routes/_app/events.$id'
@@ -60,11 +61,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppSpendingRoute = AppSpendingRouteImport.update({
   id: '/spending',
   path: '/spending',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRequestsRoute = AppRequestsRouteImport.update({
-  id: '/requests',
-  path: '/requests',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -107,6 +103,11 @@ const AppVotesIndexRoute = AppVotesIndexRouteImport.update({
   path: '/votes/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRequestsIndexRoute = AppRequestsIndexRouteImport.update({
+  id: '/requests/',
+  path: '/requests/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMembersIndexRoute = AppMembersIndexRouteImport.update({
   id: '/members/',
   path: '/members/',
@@ -130,6 +131,11 @@ const AppChoresIndexRoute = AppChoresIndexRouteImport.update({
 const AppVotesIdRoute = AppVotesIdRouteImport.update({
   id: '/votes/$id',
   path: '/votes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRequestsIdRoute = AppRequestsIdRouteImport.update({
+  id: '/requests/$id',
+  path: '/requests/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMembersIdRoute = AppMembersIdRouteImport.update({
@@ -160,16 +166,17 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AppNotificationsRoute
   '/payments': typeof AppPaymentsRoute
   '/profile': typeof AppProfileRoute
-  '/requests': typeof AppRequestsRoute
   '/spending': typeof AppSpendingRoute
   '/events/$id': typeof AppEventsIdRoute
   '/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/members/$id': typeof AppMembersIdRoute
+  '/requests/$id': typeof AppRequestsIdRoute
   '/votes/$id': typeof AppVotesIdRoute
   '/chores/': typeof AppChoresIndexRoute
   '/events/': typeof AppEventsIndexRoute
   '/instant-vote/': typeof AppInstantVoteIndexRoute
   '/members/': typeof AppMembersIndexRoute
+  '/requests/': typeof AppRequestsIndexRoute
   '/votes/': typeof AppVotesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -183,17 +190,18 @@ export interface FileRoutesByTo {
   '/notifications': typeof AppNotificationsRoute
   '/payments': typeof AppPaymentsRoute
   '/profile': typeof AppProfileRoute
-  '/requests': typeof AppRequestsRoute
   '/spending': typeof AppSpendingRoute
   '/': typeof AppIndexRoute
   '/events/$id': typeof AppEventsIdRoute
   '/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/members/$id': typeof AppMembersIdRoute
+  '/requests/$id': typeof AppRequestsIdRoute
   '/votes/$id': typeof AppVotesIdRoute
   '/chores': typeof AppChoresIndexRoute
   '/events': typeof AppEventsIndexRoute
   '/instant-vote': typeof AppInstantVoteIndexRoute
   '/members': typeof AppMembersIndexRoute
+  '/requests': typeof AppRequestsIndexRoute
   '/votes': typeof AppVotesIndexRoute
 }
 export interface FileRoutesById {
@@ -209,17 +217,18 @@ export interface FileRoutesById {
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/payments': typeof AppPaymentsRoute
   '/_app/profile': typeof AppProfileRoute
-  '/_app/requests': typeof AppRequestsRoute
   '/_app/spending': typeof AppSpendingRoute
   '/_app/': typeof AppIndexRoute
   '/_app/events/$id': typeof AppEventsIdRoute
   '/_app/instant-vote/$id': typeof AppInstantVoteIdRoute
   '/_app/members/$id': typeof AppMembersIdRoute
+  '/_app/requests/$id': typeof AppRequestsIdRoute
   '/_app/votes/$id': typeof AppVotesIdRoute
   '/_app/chores/': typeof AppChoresIndexRoute
   '/_app/events/': typeof AppEventsIndexRoute
   '/_app/instant-vote/': typeof AppInstantVoteIndexRoute
   '/_app/members/': typeof AppMembersIndexRoute
+  '/_app/requests/': typeof AppRequestsIndexRoute
   '/_app/votes/': typeof AppVotesIndexRoute
 }
 export interface FileRouteTypes {
@@ -236,16 +245,17 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/payments'
     | '/profile'
-    | '/requests'
     | '/spending'
     | '/events/$id'
     | '/instant-vote/$id'
     | '/members/$id'
+    | '/requests/$id'
     | '/votes/$id'
     | '/chores/'
     | '/events/'
     | '/instant-vote/'
     | '/members/'
+    | '/requests/'
     | '/votes/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -259,17 +269,18 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/payments'
     | '/profile'
-    | '/requests'
     | '/spending'
     | '/'
     | '/events/$id'
     | '/instant-vote/$id'
     | '/members/$id'
+    | '/requests/$id'
     | '/votes/$id'
     | '/chores'
     | '/events'
     | '/instant-vote'
     | '/members'
+    | '/requests'
     | '/votes'
   id:
     | '__root__'
@@ -284,17 +295,18 @@ export interface FileRouteTypes {
     | '/_app/notifications'
     | '/_app/payments'
     | '/_app/profile'
-    | '/_app/requests'
     | '/_app/spending'
     | '/_app/'
     | '/_app/events/$id'
     | '/_app/instant-vote/$id'
     | '/_app/members/$id'
+    | '/_app/requests/$id'
     | '/_app/votes/$id'
     | '/_app/chores/'
     | '/_app/events/'
     | '/_app/instant-vote/'
     | '/_app/members/'
+    | '/_app/requests/'
     | '/_app/votes/'
   fileRoutesById: FileRoutesById
 }
@@ -347,13 +359,6 @@ declare module '@tanstack/solid-router' {
       path: '/spending'
       fullPath: '/spending'
       preLoaderRoute: typeof AppSpendingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/requests': {
-      id: '/_app/requests'
-      path: '/requests'
-      fullPath: '/requests'
-      preLoaderRoute: typeof AppRequestsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/profile': {
@@ -412,6 +417,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AppVotesIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/requests/': {
+      id: '/_app/requests/'
+      path: '/requests'
+      fullPath: '/requests/'
+      preLoaderRoute: typeof AppRequestsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/members/': {
       id: '/_app/members/'
       path: '/members'
@@ -447,6 +459,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AppVotesIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/requests/$id': {
+      id: '/_app/requests/$id'
+      path: '/requests/$id'
+      fullPath: '/requests/$id'
+      preLoaderRoute: typeof AppRequestsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/members/$id': {
       id: '/_app/members/$id'
       path: '/members/$id'
@@ -479,17 +498,18 @@ interface AppRouteChildren {
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
   AppProfileRoute: typeof AppProfileRoute
-  AppRequestsRoute: typeof AppRequestsRoute
   AppSpendingRoute: typeof AppSpendingRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEventsIdRoute: typeof AppEventsIdRoute
   AppInstantVoteIdRoute: typeof AppInstantVoteIdRoute
   AppMembersIdRoute: typeof AppMembersIdRoute
+  AppRequestsIdRoute: typeof AppRequestsIdRoute
   AppVotesIdRoute: typeof AppVotesIdRoute
   AppChoresIndexRoute: typeof AppChoresIndexRoute
   AppEventsIndexRoute: typeof AppEventsIndexRoute
   AppInstantVoteIndexRoute: typeof AppInstantVoteIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
+  AppRequestsIndexRoute: typeof AppRequestsIndexRoute
   AppVotesIndexRoute: typeof AppVotesIndexRoute
 }
 
@@ -501,17 +521,18 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotificationsRoute: AppNotificationsRoute,
   AppPaymentsRoute: AppPaymentsRoute,
   AppProfileRoute: AppProfileRoute,
-  AppRequestsRoute: AppRequestsRoute,
   AppSpendingRoute: AppSpendingRoute,
   AppIndexRoute: AppIndexRoute,
   AppEventsIdRoute: AppEventsIdRoute,
   AppInstantVoteIdRoute: AppInstantVoteIdRoute,
   AppMembersIdRoute: AppMembersIdRoute,
+  AppRequestsIdRoute: AppRequestsIdRoute,
   AppVotesIdRoute: AppVotesIdRoute,
   AppChoresIndexRoute: AppChoresIndexRoute,
   AppEventsIndexRoute: AppEventsIndexRoute,
   AppInstantVoteIndexRoute: AppInstantVoteIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
+  AppRequestsIndexRoute: AppRequestsIndexRoute,
   AppVotesIndexRoute: AppVotesIndexRoute,
 }
 

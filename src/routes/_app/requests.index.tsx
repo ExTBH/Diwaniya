@@ -39,7 +39,7 @@ interface RequestsSearch {
   create?: true;
 }
 
-export const Route = createFileRoute('/_app/requests')({
+export const Route = createFileRoute('/_app/requests/')({
   validateSearch: (search: Record<string, unknown>): RequestsSearch => ({
     create: search.create === true || search.create === '1' ? true : undefined,
   }),
