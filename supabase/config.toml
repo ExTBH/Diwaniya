@@ -126,6 +126,16 @@ public = false
 file_size_limit = "2MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 
+# Photos of the electricity meter, attached to a monthly reading. PRIVATE, same
+# posture as `avatars`: signed URLs minted once at upload, per-object limits
+# enforced server-side because every storage call in this app is client-side.
+# Mirrored idempotently in the electricity migration so the bucket exists
+# whichever of `db push` / `config push` runs first.
+[storage.buckets.meters]
+public = false
+file_size_limit = "2MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true

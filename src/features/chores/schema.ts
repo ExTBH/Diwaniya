@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
 /**
- * How often a chore (مهمة) recurs. Weekly chores carry a weekday, monthly
- * chores a monthday — mirrored by the DB CHECKs and `choreInsertSchema`.
+ * How often a chore (مهمة) recurs. Weekly chores carry a weekday, monthly chores a
+ * monthday, and a `once` chore carries a single `due_on` date instead — mirrored by
+ * the DB CHECKs and `choreInsertSchema`.
+ *
+ * `once` is not really a frequency, and calling it one is the trick that lets a
+ * one-off reuse the whole chore machinery: the pool, the assignment modes, the
+ * done-toggle, the overdue nudge and the history all work unchanged.
  */
-export const choreFrequencySchema = z.enum(['daily', 'weekly', 'monthly']);
+export const choreFrequencySchema = z.enum(['daily', 'weekly', 'monthly', 'once']);
 
 export type ChoreFrequency = z.infer<typeof choreFrequencySchema>;
 
@@ -37,6 +42,8 @@ export const choreSchema = z.object({
   frequency: choreFrequencySchema,
   weekday: z.number().int().min(0).max(6).nullable(),
   monthday: z.number().int().min(1).max(31).nullable(),
+  /** The single date a frequency=once chore falls on; null for every recurring one. */
+  due_on: z.string().nullable(),
   assignment_mode: choreAssignmentModeSchema,
   assignees_per_occurrence: z.number().int().min(1),
   rotation_pointer: z.number().int().nonnegative(),
@@ -60,6 +67,7 @@ const choreInsertBaseSchema = z.object({
   frequency: choreFrequencySchema,
   weekday: z.number().int().min(0).max(6).nullable().optional(),
   monthday: z.number().int().min(1).max(31).nullable().optional(),
+  due_on: z.string().nullable().optional(),
   assignment_mode: choreAssignmentModeSchema,
   assignees_per_occurrence: z.number().int().min(1).optional(),
   active: z.boolean().optional(),
@@ -84,6 +92,23 @@ export const choreInsertSchema = choreInsertBaseSchema.superRefine((value, ctx) 
       code: 'custom',
       path: ['monthday'],
       message: 'A monthly chore needs a monthday (1–31).',
+    });
+  }
+  // Both halves, mirroring chores_once_needs_due_on / chores_recurring_has_no_due_on.
+  // The second matters as much as the first: a stray date on a weekly chore would
+  // quietly imply a schedule the generator ignores.
+  if (value.frequency === 'once' && (value.due_on === null || value.due_on === undefined)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['due_on'],
+      message: 'A one-time chore needs a date.',
+    });
+  }
+  if (value.frequency !== 'once' && value.due_on != null) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['due_on'],
+      message: 'Only a one-time chore carries a date.',
     });
   }
 });

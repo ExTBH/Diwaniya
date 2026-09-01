@@ -23,6 +23,7 @@ import {
   Bell,
   BellRing,
   CalendarClock,
+  CalendarX,
   CheckCircle,
   ClipboardCheck,
   ClipboardX,
@@ -41,8 +42,8 @@ import {
   UserPlus,
   Vote,
   Wallet,
-  XCircle,
   X,
+  XCircle,
   Zap,
 } from 'lucide-solid';
 import type { LucideIcon } from 'lucide-solid';
@@ -119,6 +120,9 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   // Crown is already the admin badge elsewhere in the app.
   admin_granted: Crown,
   request_reopened: RotateCcw,
+  // design-system iconography.map → plannedDue / plannedOverdue.
+  planned_due: CalendarClock,
+  planned_overdue: CalendarX,
 };
 
 /** Small inline retry surface for the list when it fails to load. */

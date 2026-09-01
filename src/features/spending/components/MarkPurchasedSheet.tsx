@@ -20,6 +20,7 @@ import { logSpending, markPlannedPurchased } from '../queries';
 import {
   SPENDING_CATEGORIES,
   SPENDING_CATEGORY_LABELS,
+  spendingCategorySchema,
   spendingInsertSchema,
   type PlannedSpending,
   type SpendingCategory,
@@ -44,6 +45,15 @@ function today(): string {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * `planned_spending.category` is free `text` server-side, so an unknown value must
+ * degrade rather than throw — same rule as the display schema. Anything the client
+ * does not know becomes 'other', which is exactly what it means.
+ */
+function asSpendingCategory(value: string): SpendingCategory {
+  return spendingCategorySchema.catch('other').parse(value);
+}
+
 const FIELD_CLASS =
   'rounded-card border-line bg-surface text-ink w-full border p-[12px_14px] text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[var(--maroon)]';
 
@@ -65,7 +75,11 @@ export const MarkPurchasedSheet: Component<MarkPurchasedSheetProps> = (props) =>
     const p = props.planned;
     if (props.open && p && seededId() !== p.id) {
       setAmount(String(p.est_cost));
-      setCategory('other');
+      // Seed from the planned item, not a hardcoded 'other'. Recurring bills carry
+      // their category on the definition, so الإيجار arrives already filed —
+      // previously every recurring purchase landed in غير ذلك unless whoever
+      // tapped اشتريته remembered to change it.
+      setCategory(asSpendingCategory(p.category));
       setSeededId(p.id);
       setLoggedSpendingId(null);
     }

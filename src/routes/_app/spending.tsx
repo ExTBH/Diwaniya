@@ -4,9 +4,16 @@
  * A صرف / مخطط segmented toggle switches the body between:
  *   • صرف (actual) — this month's total, per-category tiles, and the transactions
  *     log (newest first). A "سجّل مصروف" CTA opens the LogSpendingSheet.
- *   • مخطط (planned) — the planned-purchase list; each 'planned' item gets an
- *     "اشتريته" button that opens the MarkPurchasedSheet (planned → purchased),
- *     while 'purchased' items show a "تم الشراء" badge.
+ *   • مخطط (planned) — the plan, grouped مستحق / المخطط / تم شراؤه. Each open item
+ *     gets an "اشتريته" button that opens the MarkPurchasedSheet (planned →
+ *     purchased). القايد can add an item directly (PlannedItemSheet) or define a
+ *     bill that comes back every month (RecurringSheet) — before those, an item
+ *     could ONLY appear as a side effect of a طلب being approved.
+ *
+ * A planned item's urgency is DERIVED from `due_date` against today, never stored:
+ * `status` is planned|purchased and nothing else, because an 'overdue' state would
+ * need a cron to maintain it and would be wrong between midnight and whenever that
+ * cron ran.
  *
  * Each resource-reading section owns its own <Suspense> skeleton + <ErrorBoundary>
  * retry. Mutations (log / mark-purchased) refetch the affected resources on
@@ -15,7 +22,15 @@
  * `spent_on`); amounts/dates always route through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
-import { ChevronLeft, ChevronRight, Inbox, Plus, Receipt } from 'lucide-solid';
+import {
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  Plus,
+  Receipt,
+  RefreshCw,
+} from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -39,16 +54,29 @@ import {
 } from '~/components/ui';
 import { LogSpendingSheet } from '~/features/spending/components/LogSpendingSheet';
 import { MarkPurchasedSheet } from '~/features/spending/components/MarkPurchasedSheet';
+import { PlannedItemSheet } from '~/features/spending/components/PlannedItemSheet';
+import { RecurringSheet } from '~/features/spending/components/RecurringSheet';
 import { categoryIcon } from '~/features/spending/components/categoryIcon';
 import {
   fetchPlannedSpending,
   fetchSpending,
   fetchSpendingByCategory,
 } from '~/features/spending/queries';
-import { SPENDING_CATEGORY_LABELS, type PlannedSpending } from '~/features/spending/schema';
+import {
+  SPENDING_CATEGORY_LABELS,
+  plannedUrgency,
+  type PlannedSpending,
+} from '~/features/spending/schema';
 import { logSpendingSheet } from '~/features/spending/logSheet.store';
 import { useAuth } from '~/lib/auth';
-import { formatBHD, formatDate, formatMonthYear } from '~/lib/format';
+import {
+  formatBHD,
+  formatDate,
+  formatDayMonth,
+  formatMonthYear,
+  parseDateOnly,
+  todayDateOnly,
+} from '~/lib/format';
 
 export const Route = createFileRoute('/_app/spending')({
   component: SpendingScreen,
@@ -136,6 +164,8 @@ function SpendingScreen() {
   // --- sheets ---
   const [logOpen, setLogOpen] = createSignal(false);
   const [purchaseTarget, setPurchaseTarget] = createSignal<PlannedSpending | null>(null);
+  const [addPlannedOpen, setAddPlannedOpen] = createSignal(false);
+  const [recurringOpen, setRecurringOpen] = createSignal(false);
 
   /**
    * After logging/purchasing: bump the shared version. Every spending resource
@@ -186,6 +216,20 @@ function SpendingScreen() {
         }}
         planned={purchaseTarget()}
         onPurchased={() => void handlePurchased()}
+      />
+
+      {/* Add a planned item / define a recurring bill — القايد only. */}
+      <PlannedItemSheet
+        open={addPlannedOpen()}
+        onOpenChange={setAddPlannedOpen}
+        onCreated={() => void handlePurchased()}
+      />
+
+      {/* Manage the recurring definitions — القايد only. */}
+      <RecurringSheet
+        open={recurringOpen()}
+        onOpenChange={setRecurringOpen}
+        onChanged={() => void handlePurchased()}
       />
     </>
   );
@@ -324,8 +368,50 @@ function SpendingScreen() {
 
   // --- مخطط tab body ---
   function PlannedTab() {
+    const today = todayDateOnly();
+
+    /**
+     * Three groups, because a flat newest-first list is what made this screen
+     * useless for anything with a date. Urgency is DERIVED from due_date (there is
+     * no overdue status server-side), and the query already returns dated items
+     * soonest-first, so each group keeps its order for free.
+     */
+    const groups = createMemo(() => {
+      const items = planned() ?? [];
+      const open = items.filter((item) => item.status === 'planned');
+      const due = open.filter((item) => {
+        const urgency = plannedUrgency(item, today);
+        return urgency === 'overdue' || urgency === 'due';
+      });
+      const rest = open.filter((item) => !due.includes(item));
+      return { due, rest, purchased: items.filter((item) => item.status === 'purchased') };
+    });
+
+    const isEmpty = createMemo(() => (planned() ?? []).length === 0);
+
     return (
-      <section class="flex flex-col gap-2.5" aria-label="المخطط له">
+      <section class="flex flex-col gap-[18px]" aria-label="المخطط له">
+        {/* القايد's controls: add a plan, and manage what recurs. */}
+        <Show when={auth.isAdmin()}>
+          <div class="flex gap-2">
+            <Button
+              variant="primary"
+              class="flex-1"
+              leadingIcon={CalendarPlus}
+              onClick={() => setAddPlannedOpen(true)}
+            >
+              ضيف مخطط
+            </Button>
+            <Button
+              variant="secondary"
+              leadingIcon={RefreshCw}
+              onClick={() => setRecurringOpen(true)}
+            >
+              المتكررة
+            </Button>
+          </div>
+        </Show>
+
         <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
           <Suspense
             fallback={
@@ -337,43 +423,85 @@ function SpendingScreen() {
             }
           >
             <Show
-              when={(planned() ?? []).length > 0}
+              when={!isEmpty()}
               fallback={
                 <EmptyState
                   icon={Inbox}
                   title="ما فيه مخطط شراء"
-                  description="أول ما يتوافق على طلب، بيطلع هني عشان نشتريه."
+                  description="أول ما يتوافق على طلب بيطلع هني — وتقدر تضيف شي بنفسك بعد."
                 />
               }
             >
-              <div class="flex flex-col gap-2.5">
-                <For each={planned()}>
-                  {(item) => (
-                    <ListRow
-                      leading={<IconTile icon={Receipt} />}
-                      title={item.title}
-                      subtitle={<span class="num">{formatBHD(item.est_cost)}</span>}
-                      trailing={
-                        <Show
-                          when={item.status === 'planned'}
-                          fallback={<Badge variant="success">تم الشراء</Badge>}
-                        >
-                          {/* "اشتريته" logs a spending row → القايد only. */}
-                          <Show when={auth.isAdmin()}>
-                            <Button variant="primary" onClick={() => setPurchaseTarget(item)}>
-                              اشتريته
-                            </Button>
-                          </Show>
-                        </Show>
-                      }
-                    />
-                  )}
-                </For>
+              <div class="flex flex-col gap-[18px]">
+                <PlannedGroup title="مستحق" items={groups().due} />
+                <PlannedGroup title="المخطط" items={groups().rest} />
+                <PlannedGroup title="تم شراؤه" items={groups().purchased} />
               </div>
             </Show>
           </Suspense>
         </ErrorBoundary>
       </section>
+    );
+  }
+
+  /** One titled group of planned rows; renders nothing when it has no items. */
+  function PlannedGroup(props: { title: string; items: PlannedSpending[] }) {
+    return (
+      <Show when={props.items.length > 0}>
+        <div class="flex flex-col gap-2.5">
+          <h2 class="text-ink-soft text-[12px] font-bold">{props.title}</h2>
+          <For each={props.items}>{(item) => <PlannedRow item={item} />}</For>
+        </div>
+      </Show>
+    );
+  }
+
+  /**
+   * One planned item. The subtitle carries the money AND the date, because a due
+   * date the screen does not show is a due date that does not exist — the reminder
+   * would be the only place it ever appeared.
+   */
+  function PlannedRow(props: { item: PlannedSpending }) {
+    const today = todayDateOnly();
+    const urgency = (): ReturnType<typeof plannedUrgency> => plannedUrgency(props.item, today);
+    const overdue = (): boolean => urgency() === 'overdue';
+
+    return (
+      <ListRow
+        leading={<IconTile icon={Receipt} />}
+        title={props.item.title}
+        subtitle={
+          <span class={overdue() ? 'text-danger' : undefined}>
+            <span class="num">{formatBHD(props.item.est_cost)}</span>
+            <Show when={props.item.due_date}>
+              {(due) => (
+                <>
+                  {overdue() ? ' · متأخرة من ' : ' · تستحق '}
+                  <span class="num">{formatDayMonth(parseDateOnly(due()))}</span>
+                </>
+              )}
+            </Show>
+          </span>
+        }
+        trailing={
+          <Show
+            when={props.item.status === 'planned'}
+            fallback={<Badge variant="success">تم الشراء</Badge>}
+          >
+            <span class="flex items-center gap-2">
+              <Show when={overdue()}>
+                <Badge variant="danger">متأخرة</Badge>
+              </Show>
+              {/* "اشتريته" logs a spending row → القايد only. */}
+              <Show when={auth.isAdmin()}>
+                <Button variant="primary" onClick={() => setPurchaseTarget(props.item)}>
+                  اشتريته
+                </Button>
+              </Show>
+            </span>
+          </Show>
+        }
+      />
     );
   }
 }

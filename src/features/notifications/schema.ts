@@ -39,6 +39,10 @@ export const notificationTypeSchema = z.enum([
   'admin_granted',
   // A rejected طلب put back to the group.
   'request_reopened',
+  // Planned spending: coming due, and past its date. القايد-targeted — they are the
+  // only member who can act on either (spending inserts are admin-locked).
+  'planned_due',
+  'planned_overdue',
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
