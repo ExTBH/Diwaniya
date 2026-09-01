@@ -25,19 +25,11 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Briefcase, ChevronRight, Crown, MessageCircle, Phone, UserPen, Users } from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  SaduBand,
-  Sheet,
-  SkeletonCard,
-} from '~/components/ui';
+import { Badge, Button, Card, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import type { ProfileEditData } from '~/features/profile/components/EditProfileSheet';
 import { setMemberAdmin } from '~/features/admin/queries';
+import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
@@ -325,7 +317,9 @@ function MemberProfile(props: {
       {/* Hero — avatar + name + subtitle + badges. */}
       <Card>
         <div class="flex items-center gap-3">
-          <Avatar
+          {/* The hero photo is the subject here, so tapping it opens it big.
+              (The linking avatar — MemberAvatar — stays on rows and stacks.) */}
+          <AvatarPhoto
             size="lg"
             initials={initialOf(name())}
             src={props.member.avatar_url ?? undefined}

@@ -46,6 +46,9 @@ export type { ListRowProps } from './ListRow';
 export { Sheet } from './Sheet';
 export type { SheetProps } from './Sheet';
 
+export { PhotoViewer } from './PhotoViewer';
+export type { PhotoViewerProps } from './PhotoViewer';
+
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 
