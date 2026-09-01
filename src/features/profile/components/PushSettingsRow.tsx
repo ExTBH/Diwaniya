@@ -1,6 +1,6 @@
 /**
  * PushSettingsRow — the التنبيهات (Web Push) settings row. A ListRow that shows
- * the HONEST state of push on this device and a toggle Button, driven entirely
+ * the HONEST state of push on this device and a toggle Switch, driven entirely
  * through the `~/lib/push` API (`getPushStatus` / `subscribeToPush` /
  * `unsubscribeFromPush`). No raw `Notification` / `PushManager` is touched here —
  * the capability gate lives behind lib/push, per the `#available` discipline.
@@ -10,8 +10,9 @@
  * can never turn off: that was the «طفّيها ما يسوي شي» bug. `getPushStatus()`
  * reports the state that actually decides whether a push arrives — a live browser
  * subscription AND a `push_subscriptions` row for this member:
- *   • unsupported → device can't do Web Push (on iOS: not installed); no toggle.
- *   • denied      → the OS blocked it; we can't re-prompt, so we explain.
+ *   • unsupported → device can't do Web Push (on iOS: not installed); switch disabled.
+ *   • denied      → the OS blocked it; we can't re-prompt, so the switch is
+ *                   disabled and we explain why instead of springing it back.
  *   • on          → subscribed and recorded; the toggle unsubscribes this device.
  *   • off         → not subscribed (even if the OS permission is still granted —
  *                   the subtitle says so); the toggle runs the subscribe flow.
@@ -23,7 +24,7 @@
 import { Bell, BellOff } from 'lucide-solid';
 import type { Component, JSX } from 'solid-js';
 import { Show, Suspense, createResource, createSignal } from 'solid-js';
-import { Button, IconTile, ListRow, Skeleton } from '~/components/ui';
+import { IconTile, ListRow, Skeleton, Switch } from '~/components/ui';
 import { getPushStatus, subscribeToPush, unsubscribeFromPush, type PushStatus } from '~/lib/push';
 import { toast } from '~/lib/toast';
 
@@ -74,10 +75,10 @@ export const PushSettingsRow: Component = () => {
     const s = status();
     if (!s) return null;
     if (s.state === 'off' && s.permission === 'granted') {
-      return 'إذن التنبيهات معطى من نظام جهازك، بس ما في اشتراك على هذا الجهاز — اضغط «فعّلها» ونرجّعها.';
+      return 'إذن التنبيهات معطى من نظام جهازك، بس ما في اشتراك على هذا الجهاز — شغّل المفتاح ونرجّعها.';
     }
     if (s.state === 'denied') {
-      return 'التنبيهات مرفوضة من إعدادات جهازك — سمّح لنا من الإعدادات وبعدين فعّلها من هني.';
+      return 'التنبيهات مرفوضة من إعدادات جهازك — سمّح لنا من الإعدادات وبعدين شغّل المفتاح من هني.';
     }
     return null;
   };
@@ -124,27 +125,25 @@ export const PushSettingsRow: Component = () => {
     }
   }
 
-  const trailing = (): JSX.Element => {
-    // Denied / unsupported can't be toggled from here.
-    if (state() === 'unsupported' || state() === 'denied') {
-      return (
-        <Button variant="secondary" disabled>
-          —
-        </Button>
-      );
-    }
-    return (
-      <Button
-        variant="secondary"
-        disabled={busy()}
-        onClick={() => void (isOn() ? disable() : enable())}
-      >
-        <Show when={!busy()} fallback="لحظة…">
-          {isOn() ? 'طفّيها' : 'فعّلها'}
-        </Show>
-      </Button>
-    );
-  };
+  /**
+   * A Switch, but a DISABLED one for denied/unsupported rather than a hidden or
+   * freely-flippable one. Those two states can't be changed from a web page at
+   * all, and a switch that springs back would be the «طفّيها ما يسوي شي» bug in
+   * a new shape. Disabled + the subtitle saying why is the honest rendering.
+   *
+   * `checked` stays bound to the real status, never to a local optimistic
+   * signal: the whole point of the state model above is that this control shows
+   * what the server and browser actually agree on, so it only moves once
+   * (un)subscribing has really happened.
+   */
+  const trailing = (): JSX.Element => (
+    <Switch
+      checked={isOn()}
+      disabled={busy() || state() === 'unsupported' || state() === 'denied'}
+      onChange={() => void (isOn() ? disable() : enable())}
+      ariaLabel="التنبيهات"
+    />
+  );
 
   return (
     <div class="flex flex-col gap-1">
@@ -155,9 +154,7 @@ export const PushSettingsRow: Component = () => {
             title="التنبيهات"
             subtitle={<Skeleton variant="line" width="45%" height={11} />}
             trailing={
-              <Button variant="secondary" disabled>
-                لحظة…
-              </Button>
+              <Switch checked={false} disabled onChange={() => undefined} ariaLabel="التنبيهات" />
             }
           />
         }
