@@ -7,9 +7,16 @@
  * profiles.is_admin — a server-managed DISPLAY mirror of the JWT admin claim
  * (authorization itself always reads the JWT, never this column). The toggle
  * calls the admin-gated `set_member_employed` RPC.
+ *
+ * The row deliberately carries NO remove/شيله affordance. Removing a member is
+ * destructive and irreversible, and a small icon button sitting in a dense,
+ * tappable list row is far too easy to hit by accident — so that control lives
+ * on the member's own page (/members/$id), where القايد has the context (has he
+ * even entered? does he have activity?) to actually make the call. Tapping the
+ * row opens exactly that page.
  */
 import { useNavigate } from '@tanstack/solid-router';
-import { Crown, Phone, UserMinus } from 'lucide-solid';
+import { Crown, Phone } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { Badge, Button, ListRow } from '~/components/ui';
@@ -30,8 +37,6 @@ export interface MemberRowProps {
   pending: boolean;
   /** Fired when القايد flips employment — caller does optimistic update + refetch. */
   onToggleEmployed: (member: Profile) => void;
-  /** Fired when القايد taps remove — caller opens the confirmation sheet. Hidden for self. */
-  onRemove?: (member: Profile) => void;
 }
 
 /**
@@ -114,49 +119,19 @@ export const MemberRow: Component<MemberRowProps> = (props) => {
       }
       trailing={
         <Show when={props.isAdmin}>
-          <span class="inline-flex items-center gap-1.5">
-            <Button
-              variant={props.member.is_employed ? 'secondary' : 'gold'}
-              disabled={props.pending}
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onToggleEmployed(props.member);
-              }}
-              class="!min-h-[44px] !px-[14px] !py-[8px] !text-[12px]"
-            >
-              <Show when={props.member.is_employed} fallback="موظف؟">
-                موظف ✓
-              </Show>
-            </Button>
-            {/* Remove (شيله) — القايد only, never on themselves. Destructive per
-                semantic.danger; the caller opens a confirmation sheet first.
-                For somebody who has never entered this is a REVOKE, not a
-                removal — same call, but the label has to say what it does or
-                القايد goes looking for a revoke button that does not exist. */}
-            <Show when={!props.isMe && props.onRemove}>
-              {(onRemove) => (
-                <button
-                  type="button"
-                  aria-label={
-                    props.member.has_entered ? `شيل ${name()} من الديوانية` : `ألغِ دعوة ${name()}`
-                  }
-                  disabled={props.pending}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove()(props.member);
-                  }}
-                  class="rounded-pill inline-flex min-h-[44px] min-w-[44px] items-center justify-center transition-transform active:scale-[0.95] disabled:opacity-50"
-                  style={{
-                    color: '#a8331f',
-                    'background-color': 'rgba(168,51,31,0.10)',
-                    'box-shadow': 'inset 0 0 0 1px rgba(168,51,31,0.30)',
-                  }}
-                >
-                  <UserMinus size="1.2em" aria-hidden="true" />
-                </button>
-              )}
+          <Button
+            variant={props.member.is_employed ? 'secondary' : 'gold'}
+            disabled={props.pending}
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onToggleEmployed(props.member);
+            }}
+            class="!min-h-[44px] !px-[14px] !py-[8px] !text-[12px]"
+          >
+            <Show when={props.member.is_employed} fallback="موظف؟">
+              موظف ✓
             </Show>
-          </span>
+          </Button>
         </Show>
       }
     />
