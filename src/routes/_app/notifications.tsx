@@ -19,12 +19,21 @@ import {
   BadgeCheck,
   Bell,
   BellRing,
+  CalendarClock,
   CheckCircle,
   ClipboardCheck,
+  ClipboardX,
+  Crown,
   Dices,
+  Hourglass,
   Inbox,
   MessageSquarePlus,
   PartyPopper,
+  PieChart,
+  Receipt,
+  ShoppingCart,
+  Trophy,
+  UserPlus,
   Vote,
   Wallet,
   XCircle,
@@ -66,9 +75,9 @@ export const Route = createFileRoute('/_app/notifications')({
  * design/design-system.json (payments → wallet, votes → vote, events →
  * party-popper, requests → message-square-plus, rotation → dices, instant votes →
  * zap, matching /more), so a notification is recognisable as belonging to the
- * screen it opens. The exceptions are the three outcome notifications —
- * approved / rejected / confirmed — where WHAT HAPPENED matters more than which
- * screen it came from, so they carry a status icon instead.
+ * screen it opens. The exceptions are the OUTCOME notifications — approved,
+ * rejected, confirmed, closed, resolved — where what HAPPENED matters more than
+ * which screen it came from, so they carry a status icon instead.
  *
  * Exhaustive by construction: `Record<NotificationType, …>` means a type added to
  * notificationTypeSchema without an icon here fails typecheck.
@@ -88,6 +97,20 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   month_opened: Wallet,
   payment_confirmed: BadgeCheck,
   event_created: PartyPopper,
+  payment_claim_pending: Hourglass,
+  chore_overdue: ClipboardX,
+  // Both "the result is in" — the titles («طلعت النتيجة» / «طلع الاختيار»)
+  // disambiguate, the icon says the same thing about both.
+  vote_closed: Trophy,
+  instant_vote_result: Trophy,
+  request_promoted: ShoppingCart,
+  // Links to /budget, so it takes the design system's budget icon.
+  month_closed: PieChart,
+  event_updated: CalendarClock,
+  spending_added: Receipt,
+  member_joined: UserPlus,
+  // Crown is already the admin badge elsewhere in the app.
+  admin_granted: Crown,
 };
 
 /** Small inline retry surface for the list when it fails to load. */

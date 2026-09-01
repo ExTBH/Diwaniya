@@ -1153,6 +1153,7 @@ export type Database = {
         Returns: number
       }
       ping_keepalive: { Args: never; Returns: undefined }
+      send_daily_reminders: { Args: never; Returns: number }
       send_vote_closing_reminders: { Args: never; Returns: number }
       set_major_rotation: {
         Args: { p_entries: Json; p_month: string }

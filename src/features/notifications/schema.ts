@@ -24,6 +24,19 @@ export const notificationTypeSchema = z.enum([
   'month_opened',
   'payment_confirmed',
   'event_created',
+  // P1 (rows 13, 23). Rows 14 and 17 reuse 'payment_due' and 'event_tomorrow',
+  // which existed from the first migration and were unused until the daily sweep.
+  'payment_claim_pending',
+  'chore_overdue',
+  // P2 (rows 2, 5, 8, 15, 18, 19, 20, 21) — the matrix is complete at 24 types.
+  'vote_closed',
+  'instant_vote_result',
+  'request_promoted',
+  'month_closed',
+  'event_updated',
+  'spending_added',
+  'member_joined',
+  'admin_granted',
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

@@ -504,7 +504,7 @@
 <div class="sadu"></div>
 
 <header class="mast wrap">
-  <p class="eyebrow">P0 shipped · P1 and P2 awaiting review</p>
+  <p class="eyebrow">Complete · all 23 events live</p>
   <h1>Notification matrix</h1>
   <p class="lede">
     Three things in the whole app sent a notification. The deadline ladder, the schema it needed and
@@ -512,19 +512,28 @@
     people it concerns and deep-linked to the exact row being talked about. Twelve remain.
   </p>
   <ul class="tally">
-    <li class="t-live"><b>11</b><span>live now</span></li>
-    <li class="t-p0"><b>0</b><span>P0 · all shipped</span></li>
-    <li class="t-p1"><b>5</b><span>P1</span></li>
-    <li class="t-p2"><b>8</b><span>P2 · later</span></li>
+    <li class="t-live"><b>23</b><span>live now</span></li>
+    <li class="t-p0"><b>24</b><span>notification types</span></li>
+    <li class="t-p1"><b>4</b><span>cron jobs</span></li>
+    <li class="t-p2"><b>0</b><span>left to build</span></li>
   </ul>
 </header>
 
 <main>
   <section class="wrap">
-    <h2>Where we are now</h2>
+    <h2>How it works</h2>
     <p>
-      Every row below is live in production. The gap that remains is the scheduled reminders (P1)
-      and the nice-to-haves (P2), not plumbing.
+      One mechanism, shared by all 23 rows: something writes a row into
+      <code>public.notifications</code>, and the <code>notifications_dispatch_push</code> AFTER
+      INSERT trigger fans it out — pg_net → the <code>send-push</code> Edge Function → Web Push.
+      <b>The in-app row and the push are the same event.</b> There is no second system.
+    </p>
+    <p>
+      Rows are written by exactly three kinds of thing, never by a client: 18 of them by
+      <code>AFTER INSERT/UPDATE</code> triggers, row 3 by its own per-minute deadline sweep, and
+      rows 14, 17 and 23 by one daily sweep (row 22 rides along with the chore generator).
+      <code>notify_member()</code>, <code>notify_all()</code> and the admin insert grant still exist
+      and are still called by nothing — D1 holding. The client only ever reads.
     </p>
   </section>
 
@@ -532,96 +541,40 @@
     <div class="scroller">
       <table>
         <caption>
-          Shipped
+          Cron — everything at 10:00 Bahrain or later
         </caption>
         <thead>
           <tr>
-            <th>Event</th>
-            <th>Type</th>
-            <th>Recipients</th>
-            <th>Link</th>
-            <th>Mechanism</th>
+            <th>Job</th>
+            <th>UTC</th>
+            <th>Bahrain</th>
+            <th>What</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="ev">A regular vote is created</td>
-            <td class="ty"><code>vote_created</code></td>
-            <td class="rec">all except creator</td>
-            <td class="dl"><code>/votes/{id}</code></td>
-            <td class="src"><code>votes_notify_created</code> trigger</td>
+            <td class="ev"><code>generate-chore-occurrences</code></td>
+            <td class="ty"><code>0 7 * * *</code></td>
+            <td class="rec">10:00</td>
+            <td class="src">today's chores — row 22</td>
           </tr>
           <tr>
-            <td class="ev">A chore falls due today</td>
-            <td class="ty"><code>chore_assigned</code></td>
-            <td class="rec">that day's assignee</td>
-            <td class="dl"><code>/chores</code></td>
-            <td class="src">pg_cron 03:30 UTC</td>
+            <td class="ev"><code>send-daily-reminders</code></td>
+            <td class="ty"><code>10 7 * * *</code></td>
+            <td class="rec">10:10</td>
+            <td class="src">rows 14, 17, 23</td>
           </tr>
           <tr>
-            <td class="ev">A vote's deadline nears — 8 tiers</td>
-            <td class="ty"><code>vote_closing</code></td>
-            <td class="rec">members with no ballot</td>
-            <td class="dl"><code>/votes/{id}</code></td>
-            <td class="src">
-              <code>send_vote_closing_reminders()</code>, pg_cron <code>* * * * *</code>
-            </td>
+            <td class="ev"><code>keepalive-daily</code></td>
+            <td class="ty"><code>20 7 * * *</code></td>
+            <td class="rec">10:20</td>
+            <td class="src">free-tier keepalive</td>
           </tr>
           <tr>
-            <td class="ev">A quick vote is created</td>
-            <td class="ty"><code>instant_vote_created</code></td>
-            <td class="rec">all except creator</td>
-            <td class="dl"><code>/instant-vote/{id}</code></td>
-            <td class="src"><code>instant_votes_notify_created</code></td>
-          </tr>
-          <tr>
-            <td class="ev">A طلب is created</td>
-            <td class="ty"><code>request_created</code></td>
-            <td class="rec">all except proposer</td>
-            <td class="dl"><code>/requests</code></td>
-            <td class="src"><code>requests_notify_created</code></td>
-          </tr>
-          <tr>
-            <td class="ev">A طلب is approved</td>
-            <td class="ty"><code>request_approved</code></td>
-            <td class="rec">the proposer</td>
-            <td class="dl"><code>/requests</code></td>
-            <td class="src"><code>requests_notify_resolved</code></td>
-          </tr>
-          <tr>
-            <td class="ev">A طلب is rejected</td>
-            <td class="ty"><code>request_rejected</code></td>
-            <td class="rec">the proposer</td>
-            <td class="dl"><code>/requests</code></td>
-            <td class="src"><code>requests_notify_resolved</code></td>
-          </tr>
-          <tr>
-            <td class="ev">A month opens</td>
-            <td class="ty"><code>month_opened</code></td>
-            <td class="rec">everyone, القايد included</td>
-            <td class="dl"><code>/payments</code></td>
-            <td class="src"><code>fund_months_notify_opened</code></td>
-          </tr>
-          <tr>
-            <td class="ev">Drawn in دوران الكبار</td>
-            <td class="ty"><code>rotation_drawn</code></td>
-            <td class="rec">each drawn member</td>
-            <td class="dl"><code>/payments</code></td>
-            <td class="src"><code>major_rotation_notify_drawn</code>, deduped per month</td>
-          </tr>
-          <tr>
-            <td class="ev">A payment is confirmed</td>
-            <td class="ty"><code>payment_confirmed</code></td>
-            <td class="rec">that member</td>
-            <td class="dl"><code>/payments</code></td>
-            <td class="src"><code>payments_notify_confirmed</code></td>
-          </tr>
-          <tr>
-            <td class="ev">A مناسبة is created</td>
-            <td class="ty"><code>event_created</code></td>
-            <td class="rec">all except organiser</td>
-            <td class="dl"><code>/events/{id}</code></td>
-            <td class="src"><code>events_notify_created</code></td>
+            <td class="ev"><code>send-vote-closing-reminders</code></td>
+            <td class="ty"><code>* * * * *</code></td>
+            <td class="rec">—</td>
+            <td class="src">row 3 — deliberately exempt</td>
           </tr>
         </tbody>
       </table>
@@ -630,26 +583,24 @@
 
   <section class="wrap">
     <p class="note">
-      <b>Delivery is already shared by every row.</b> Any insert into
-      <code>notifications</code> fires <code>notifications_dispatch_push</code> → pg_net → the
-      <code>send-push</code> function → Web Push. The in-app row and the push are the same event, so
-      there is no second system to build — only rows that nobody creates yet.
-    </p>
-    <p>
-      <code>notify_member()</code>, <code>notify_all()</code> and the admin insert grant still exist
-      and are called by nothing. The client only ever reads notifications — D1 holding.
+      <b>Why the deadline ladder is exempt.</b> It is not a scheduled digest whose time is a free
+      choice — it is driven by each vote's own deadline, and its tight tiers exist precisely to fire
+      in the last minutes before a vote closes. Clamping it to 10:00 would mean a vote closing
+      overnight reminds nobody: the reminder would arrive after the thing it was reminding you about
+      had already ended.
     </p>
 
-    <h2>Decisions to settle first</h2>
-    <p>These shape every row in the matrix.</p>
+    <h2>The decisions behind it</h2>
+    <p>These shaped every row in the matrix. All seven now hold in code.</p>
     <ul class="decisions">
       <li>
-        <span class="tag">D1 · Triggers, not client calls</span>
+        <span class="tag">D1 · Triggers, not client calls — <b>done</b></span>
         <p>
-          Every event below is derivable from a row change, so it belongs in a trigger. A client
-          call is skippable — offline, a crash, a second client, an Edge Function doing the same
-          write. <b>Consequence:</b> once these land, revoke <code>notify_member</code> from
-          <code>authenticated</code>; it currently lets any member forge a notification to anyone.
+          Every event is derivable from a row change, so it lives in a trigger or a cron sweep. A
+          client call is skippable — offline, a crash, a second client, an Edge Function doing the
+          same write. No client code creates a notification. <b>Still outstanding:</b> revoking
+          <code>notify_member</code> from <code>authenticated</code>, which lets any member forge a
+          notification to anyone. The matrix being complete removes the last excuse for keeping it.
         </p>
       </li>
       <li>
@@ -692,25 +643,31 @@
         </p>
       </li>
       <li>
-        <span class="tag">D6 · Cron is UTC; Bahrain is UTC+3, no DST</span>
+        <span class="tag">D6 · Cron is UTC; Bahrain is UTC+3, no DST — <b>revised</b></span>
         <p>
-          Chores already fire 03:30 UTC = 06:30 local. Put the reminder sweep at 04:00 UTC = 07:00
-          local — one sweep for all scheduled types, not a job per type.
+          The original plan said 07:00 local. The group's ruling moved it later:
+          <b>no quiet hours</b> for trigger-driven notifications, but nothing scheduled may wake
+          anybody early, so every cron now runs at <b>10:00 Bahrain (07:00 UTC) or after</b> —
+          chores at 10:00, the reminder sweep at 10:10, keepalive at 10:20. Row 3's deadline ladder
+          is exempt: it is driven by each vote's own deadline, not by a schedule, and clamping it
+          would mean a vote closing overnight reminds nobody at all.
         </p>
       </li>
       <li>
         <span class="tag">D7 · Volume is a non-issue</span>
         <p>
           Ten members, so an "everyone" event is nine rows and nine pushes. Nothing here needs
-          batching. If <code>spending_added</code> proves noisy, it is the first to demote.
+          batching. The group chose <code>spending_added</code> on every purchase over a weekly
+          digest — if that proves noisy it is still the first to demote, and the demotion is a
+          change to one function.
         </p>
       </li>
     </ul>
 
     <h2>The matrix</h2>
     <p>
-      <span class="p live">done</span> live in production · <span class="p p1">P1</span> needs a
-      sweep or a new route · <span class="p p2">P2</span> do last ·
+      <span class="p live">done</span> live in production · <span class="p live">done</span> needs a
+      sweep or a new route · <span class="p live">done</span> do last ·
       <span class="p live">live</span> already shipped
     </p>
   </section>
@@ -758,7 +715,7 @@
             <td class="copy">
               <span class="ar"><b>طلعت النتيجة</b><br />تصويت '{title}' سكّر — شوف الفوز لمنو</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">3</td>
@@ -823,7 +780,7 @@
             <td class="copy">
               <span class="ar"><b>طلع الاختيار</b><br />القرار: {place}</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
         </tbody>
       </table>
@@ -893,7 +850,7 @@
             <td class="copy">
               <span class="ar"><b>صار في الخطة</b><br />'{title}' دخل المشتريات المخططة</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">9</td>
@@ -986,7 +943,7 @@
             <td class="copy">
               <span class="ar"><b>دفعة تنطر تثبيت</b><br />{name} قال إنه دفع قسط {month}</span>
             </td>
-            <td><span class="p p1">P1</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">14</td>
@@ -998,7 +955,7 @@
             <td class="copy">
               <span class="ar"><b>قسط الشهر</b><br />باقي قسط {month} — لا تنساه</span>
             </td>
-            <td><span class="p p1">P1</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">15</td>
@@ -1010,7 +967,7 @@
             <td class="copy">
               <span class="ar"><b>سكّرنا الشهر</b><br />شهر {month} خلص — شوف الحساب</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
         </tbody>
       </table>
@@ -1063,7 +1020,7 @@
             <td class="copy">
               <span class="ar"><b>باچر الموعد</b><br />'{title}' باچر {time} — {place}</span>
             </td>
-            <td><span class="p p1">P1</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">18</td>
@@ -1075,7 +1032,7 @@
             <td class="copy">
               <span class="ar"><b>تغيّر الموعد</b><br />'{title}' صار {when} — {place}</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
         </tbody>
       </table>
@@ -1109,7 +1066,7 @@
             <td class="copy">
               <span class="ar"><b>صرفة يديدة</b><br />{name} صرف {amount} على '{title}'</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">20</td>
@@ -1121,7 +1078,7 @@
             <td class="copy">
               <span class="ar"><b>وصل واحد يديد</b><br />{name} دخل الديوانية — رحّبوا فيه</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">21</td>
@@ -1133,7 +1090,7 @@
             <td class="copy">
               <span class="ar"><b>صرت القايد</b><br />عطوك صلاحيات القايد</span>
             </td>
-            <td><span class="p p2">P2</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
           <tr>
             <td class="n">22</td>
@@ -1157,7 +1114,7 @@
             <td class="copy">
               <span class="ar"><b>فاتتك مهمة</b><br />'{title}' من أمس بعدها معلّقة</span>
             </td>
-            <td><span class="p p1">P1</span></td>
+            <td><span class="p live">done</span></td>
           </tr>
         </tbody>
       </table>
@@ -1219,22 +1176,38 @@ alter table public.notifications add constraint notifications_type_check
       </li>
     </ol>
 
-    <h2>Open questions</h2>
+    <h2>The answers</h2>
+    <p>
+      The six open questions are settled. Recorded here because each one is now a line of SQL that
+      looks arbitrary without the reason behind it.
+    </p>
     <ol class="qs">
       <li>
-        <b>The copy.</b> Every Arabic string above is my draft. You're the native speaker — correct
-        them before they're hardcoded into migrations, because changing copy later means a new
-        migration.
+        <b>The copy</b> — approved as drafted, and hardcoded in the migrations, so a wording change
+        costs a new migration. The escape hatch if it churns: a
+        <code>notification_templates</code> table the triggers read from.
       </li>
       <li>
-        <b>Row 8</b> — telling everyone a request was promoted: useful, or noise on top of row 7?
+        <b>Row 8</b> — <b>send it.</b> An approval now produces two notifications from one status
+        change: «طلبك تمشّى» to the proposer and «صار في الخطة» to everyone else, pointed at
+        <code>/spending</code> because that is where the thing now lives.
       </li>
-      <li><b>Row 19</b> — notify on every purchase, or fold spending into a weekly digest?</li>
-      <li><b>Row 14</b> — which day of the month, and repeat daily until paid or fire once?</li>
-      <li><b>Row 17</b> — remind everyone, or only people who RSVP'd going?</li>
+      <li><b>Row 19</b> — <b>every purchase</b>, not a weekly digest.</li>
       <li>
-        <b>Quiet hours</b> — the 07:00 local sweep is deliberate, but anything trigger-driven fires
-        whenever the action happens, 2am included. Cap it, or accept it among ten friends?
+        <b>Row 14</b> — <b>daily until paid</b>, from the day the cycle opens, no grace period.
+        Because a daily reminder with one sentence is wallpaper by the third day, it rotates
+        <b>five</b> different naggings, picked by hashing (month, member, day): stable if the sweep
+        re-runs, different between members on the same day, and moving for a member from one day to
+        the next. It stops the moment القايد confirms the دفعة, and it defers on the month's own
+        opening day, when «فتحنا شهر يديد» has already said it.
+      </li>
+      <li>
+        <b>Row 17</b> — <b>everyone</b>, not only members who RSVP'd going. The people who have not
+        answered are exactly the ones a reminder is for.
+      </li>
+      <li>
+        <b>Quiet hours</b> — <b>none</b> for trigger-driven notifications; they fire when the thing
+        happens, 2am included. But every cron moved to 10:00 Bahrain or later. See D6.
       </li>
     </ol>
   </section>
@@ -1242,7 +1215,6 @@ alter table public.notifications add constraint notifications_type_check
 
 <footer>
   <div class="wrap">
-    P0 shipped · P1 and P2 are still proposals. Palette and type from
-    <code>design/design-system.json</code>.
+    All 23 events shipped. Palette and type from <code>design/design-system.json</code>.
   </div>
 </footer>

@@ -20,8 +20,13 @@ at them rather than repeating them.
 - **A per-minute pg_cron job is now live in production** (`send-vote-closing-reminders`,
   `* * * * *`) — the first thing in this app running that often. Worth a glance at the Supabase
   logs for a day. Its early-exit is an index-only probe, so idle cost is near zero.
-- **Notifications P0 is done** (branch `feat/notifications-p0`): 11 of the 23 planned events now
-  notify, up from 3. All trigger work; the only client change is the type enum and its icon map.
+- **The notification matrix is complete**: all **23 of 23** events notify, up from 3. Shipped as
+  two branches — `feat/notifications-p0` (8 events) and `feat/notifications-p1-p2` (12 more, plus
+  the `/requests/$id` route). 24 notification types, all mirrored in the client's enum + icon map.
+- **Every cron now runs at 10:00 Bahrain (07:00 UTC) or later** — chores 10:00, the new daily
+  reminder sweep 10:10, keepalive 10:20. `send-vote-closing-reminders` stays `* * * * *` by
+  decision: it is deadline-driven, and clamping it would mean a vote closing overnight reminds
+  nobody.
 
 ## Shipped since the last handoff
 
@@ -38,9 +43,9 @@ at them rather than repeating them.
 | `5228f26` | دوران الكبار hand-composed: any member, custom amount each, fund target follows                                                                                                                                                    |
 | `1041ac1` | Android keyboard no longer hides bottom sheets (one viewport attribute)                                                                                                                                                            |
 
-Plan doc: `docs/notifications-plan.md` — the matrix of all 23 notification events
-(**11 live** / 5 P1 / 8 P2 / row 8 and row 19 unresolved). Same content as a page, kept in sync
-from `docs/notifications-plan.html`:
+Plan doc: `docs/notifications-plan.md` — all 23 events, **all live**, with §6 rewritten from open
+questions into the answers the group gave and the reasoning each one encodes. Same content as a
+page, kept in sync from `docs/notifications-plan.html`:
 https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 
 ## Gotchas that will cost you time if you don't know them
@@ -75,26 +80,31 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 5. **`supabase db reset` invalidates every existing local session** — re-mint after resetting.
 6. **`ON CONFLICT` against a _partial_ unique index** must restate the index predicate, or
    Postgres cannot infer the arbiter.
-7. **`interactive-widget=resizes-content` (`index.html`) changes `dvh` behaviour app-wide.** It is
+7. **Every cron must stay at 10:00 Bahrain (07:00 UTC) or later** — a group decision, not a
+   technical constraint. The one exception is `send-vote-closing-reminders`: it is driven by each
+   vote's deadline rather than a schedule, so clamping it would silently kill reminders for any
+   vote closing overnight. If you add a scheduled job, put it after 07:00 UTC and stagger it off
+   the existing three (07:00 / 07:10 / 07:20).
+8. **`interactive-widget=resizes-content` (`index.html`) changes `dvh` behaviour app-wide.** It is
    safe today only because every `dvh` in the codebase is `min-height`/`max-height`, never a fixed
    `height`. If you introduce `height: 100dvh`, re-check the keyboard case.
-8. **Never create notification rows client-side** — triggers / cron / definer helpers only.
+9. **Never create notification rows client-side** — triggers / cron / definer helpers only.
    `notify_members()` takes its dedupe key as a `{member}` **template** and raises without the
    placeholder: a shared literal key collides on the unique index and silently reaches only one
    member. Note `notify_member` is still granted to `authenticated` (any member can forge a
    notification to anyone) — a documented trusted-group trade-off, revocable once triggers cover
    the matrix.
-9. **Money invariants.** `set_major_rotation()` is the single atomic writer for دوران الكبار:
-   listed members get their own amount, every other member of the month gets `0`, in one
-   transaction. `runDraw` routes through it too, so the random and manual paths cannot drift.
-   Don't add a second write path.
-10. **`fund_months.target` has exactly one writer** (the INSERT in `createFundMonth`) — there is
+10. **Money invariants.** `set_major_rotation()` is the single atomic writer for دوران الكبار:
+    listed members get their own amount, every other member of the month gets `0`, in one
+    transaction. `runDraw` routes through it too, so the random and manual paths cannot drift.
+    Don't add a second write path.
+11. **`fund_months.target` has exactly one writer** (the INSERT in `createFundMonth`) — there is
     no admin month-target UI. That is _why_ the no-clobber rule for target rewrites is provably
     safe. If you add target editing, revisit that rule (migration `20260831171110`).
-11. **This machine sleeps and kills running subagents** (twice on 2026-08-31, 5 agent-runs). The
+12. **This machine sleeps and kills running subagents** (twice on 2026-08-31, 5 agent-runs). The
     work survives on disk — resume the agent rather than restarting it. `caffeinate -i` in a
     spare terminal avoids it entirely.
-12. Docker Desktop wedges; the local edge-runtime container can stay dead after restarts. See
+13. Docker Desktop wedges; the local edge-runtime container can stay dead after restarts. See
     CLAUDE.md.
 
 ## Queued tasks (priority order)
@@ -123,19 +133,25 @@ None of this was provable in Playwright. In priority order:
   `bd672f3` at the same time. If it fails, the prod SQL is in `bd672f3`'s commit message (members
   with zero endpoint rows; in `send-push` logs, `endpoints: 0` is this bug's signature).
 
-### 3. Notifications P1 batch (5 events)
+### 3. Notifications — what's left
 
-`docs/notifications-plan.md` rows 13, 14, 17, 23, plus the `/requests/$id` route. Unlike P0 this
-needs a **daily sweep** (one job at 04:00 UTC = 07:00 local, shared by 14/17/23 — row 3 keeps its
-own per-minute job) and one new route.
+The matrix is done. Two things it deliberately did not do:
 
-**Blocked on the user:** the plan's §6 questions that P1 depends on are still open — row 14 (which
-day of the month, and repeat daily until paid or fire once?) and row 17 (everyone, or only people
-who RSVP'd going?). Rows 8 and 19 and the quiet-hours question gate P2.
+- **Per-type colour on `/notifications`.** Every row renders a maroon `IconTile`, so «طلبك ما مشى»
+  and «وصل قسطك» look identical at a glance. The icons differ; the colour does not. This needs
+  `design/design-system.json` to gain a per-type mapping FIRST (`iconTile.coloredVariant` exists
+  but nothing maps types to it) — design system before code, so it was not smuggled into the
+  migration PRs.
+- **`revoke execute on public.notify_member(...) from authenticated`** — plan D1's last item.
+  With the matrix complete there is no longer a reason to keep the forge-a-notification hole
+  open. Do it inside queued task 1, which sweeps the other pre-existing exposures anyway.
 
 Copy is hardcoded in the migrations by decision, so a wording change is a new migration. If that
 starts to bite, the escape hatch is a `notification_templates` table the triggers read from —
-considered and deliberately not built for P0.
+considered and deliberately not built.
+
+**Watch `spending_added` (row 19).** It is the one row most likely to be noisy: every purchase,
+to everyone. The group chose that over a weekly digest; demoting it is a change to one function.
 
 ### 4. Small debts
 
@@ -146,8 +162,9 @@ considered and deliberately not built for P0.
   (`--danger`, `--success`, `--maroon`); `WHATSAPP_GREEN` is the only one that genuinely doesn't.
   Tailwind v4 resolves `text-danger` / `border-danger/30` off the `@theme` tokens, so these are
   mechanical swaps.
-- 19 lint **warnings** (`solid/reactivity` `useTransition` destructuring, house style) are
-  expected. 0 errors is the gate.
+- 20 lint **warnings** (`solid/reactivity` `useTransition` destructuring, house style) are
+  expected — one per route that reconciles inside a transition, and `/requests/$id` added the
+  twentieth. 0 errors is the gate.
 - `docs/notifications-plan.html` is the published page's source. If the plan changes, update it and
   republish to the **same** artifact URL — don't create a second one.
 
@@ -156,9 +173,12 @@ considered and deliberately not built for P0.
 Each commit message states its own limits; trust those. What is **not** proven anywhere: iOS 16.4
 standalone behaviour (install gate, notification gate, hard refresh, push delivery), real OS-level
 push delivery, and production behaviour of the per-minute cron. The P0 notification triggers are
-proven against local Postgres (every row, plus the dedupe and actor-exclusion cases) and the inbox
-is proven in a real browser — but **whether any of them arrives as a phone push is still the same
-unproven link** it was before, and it is now carrying nine more event types.
+proven against local Postgres — 39 assertions across the two batches, covering every row's
+recipient set, the dedupe cases, the actor exclusions, the cron retiming and the five-message
+rotation — and the inbox is proven in a real browser. But **whether any of them arrives as a
+phone push is still the same unproven link** it was before, and it is now carrying twenty more
+event types than when it was last looked at. That is the single highest-value thing left to
+check on a real device.
 Everything else claimed in those commits was executed against local Postgres and/or a real browser
 at 390×844.
 
