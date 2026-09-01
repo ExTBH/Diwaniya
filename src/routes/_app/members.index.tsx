@@ -218,14 +218,26 @@ function MembersScreen() {
         onOpenChange={(open) => {
           if (!open && !removeBusy()) setRemoveTarget(null);
         }}
-        title="تبي تشيله؟"
+        title={removeTarget()?.has_entered === false ? 'تلغي الدعوة؟' : 'تبي تشيله؟'}
       >
         <Show when={removeTarget()}>
           {(target) => (
             <div class="flex flex-col gap-4 pb-2">
+              {/* Same call either way, but a member who never entered has nothing
+                  to lose — saying "نهائي" about them is just frightening. */}
               <p class="text-ink text-[14px] leading-relaxed">
-                بنشيل <span class="font-bold">{memberNameOf(target())}</span> من الديوانية نهائي —
-                ينحذف حسابه وما يقدر يدش مرة ثانية إلا بدعوة يديدة.
+                <Show
+                  when={target().has_entered}
+                  fallback={
+                    <>
+                      بنلغي دعوة <span class="font-bold">{memberNameOf(target())}</span> وينحذف
+                      حسابه — ما دش الديوانية أصلاً. تقدر تدعوه مرة ثانية بأي وقت.
+                    </>
+                  }
+                >
+                  بنشيل <span class="font-bold">{memberNameOf(target())}</span> من الديوانية نهائي —
+                  ينحذف حسابه وما يقدر يدش مرة ثانية إلا بدعوة يديدة.
+                </Show>
               </p>
               <button
                 type="button"
@@ -239,7 +251,13 @@ function MembersScreen() {
                 }}
               >
                 <UserMinus size="1.2em" aria-hidden="true" />
-                {removeBusy() ? 'نشيله…' : 'إي، شيله'}
+                {removeBusy()
+                  ? target().has_entered
+                    ? 'نشيله…'
+                    : 'نلغي…'
+                  : target().has_entered
+                    ? 'إي، شيله'
+                    : 'إي، ألغِ الدعوة'}
               </button>
               <Button
                 variant="secondary"
