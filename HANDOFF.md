@@ -1,82 +1,180 @@
 # HANDOFF — الديوانية
 
-Read `CLAUDE.md` first (especially **Deployment & live ops** — live project ref, CI-as-deploy-path,
-`app_config` pattern, token/keychain gotchas). This file is the working handoff: current state +
-the queued tasks, with diagnostics already gathered.
+Read `CLAUDE.md` first (especially **Deployment & live ops** — live project ref,
+CI-as-deploy-path, `app_config` pattern, token/keychain gotchas). This file is the working
+handoff: current state, the gotchas that cost real time, and the queued work.
 
-## State (2026-08-31)
+Details of shipped work live in the commit messages — they are long on purpose. This file points
+at them rather than repeating them.
 
-- **Everything is live** at https://diwaniya.extbh.dev (HTTPS enforced), Supabase project
-  `nfqgbxsfvocqbptqxept`. CI (`.github/workflows/deploy.yml`) deploys migrations → config →
-  functions → secrets → Pages on every push to main. All jobs green.
-- Features shipped: fund/payments, spending, requests, votes (+ `vote_created` notifications),
-  instant votes, events, food, members (invite w/ required name, `has_entered` «معزوم» badge,
-  remove-member, set-admin promote/demote w/ Crown badge), chores (rotation/fixed, pg_cron
-  generator), keepalive cron, notifications + Web Push, Resend SMTP
-  (`no-reply@diwaniya.extbh.dev`).
-- First admin exists (`natheer@extbh.dev`, is_admin). Diwaniya singleton bootstrapped by
-  migration; القايد opens months from /admin.
-- Edge functions: `send-push`, `invite-member`, `remove-member`, `set-admin`, `keepalive`.
-- Working conventions: implement via subagents; every task loads the `.agents/skills/` skills for
-  its area; gates = `pnpm typecheck && pnpm lint && pnpm build` + `supabase db reset`; verify
-  UI claims in a real browser (playwright MCP, 390×844); nothing is done until verified. Commit
-  with the noreply email (already in local git config); push deploys via CI.
+## State (2026-09-01)
 
-## Queued tasks (user-reported, in priority order)
+- **Live** at https://diwaniya.extbh.dev (HTTPS enforced), Supabase project
+  `nfqgbxsfvocqbptqxept`. CI deploys migrations → config → functions → secrets → Pages on every
+  push to main. Last deploy: run `33442913787`, all three jobs green, all migrations applied.
+- 10 commits shipped since the previous handoff (`9f3204e`).
+- **Local OTP login works again** — the cause was never the email template (see gotcha 4). The
+  Android-keyboard fix (`1041ac1`) is confirmed on a real device.
+- Features: fund/payments, spending, requests, votes, instant votes, events, food, members,
+  chores, keepalive cron, notifications + Web Push, Resend SMTP.
+- **A per-minute pg_cron job is now live in production** (`send-vote-closing-reminders`,
+  `* * * * *`) — the first thing in this app running that often. Worth a glance at the Supabase
+  logs for a day. Its early-exit is an index-only probe, so idle cost is near zero.
 
-### 1. Can't delete a vote or an instant (quick) vote
+## Shipped since the last handoff
 
-- DB is ready: `votes_delete_own`/`votes_delete_admin` and `instant_votes_delete_own`/
-  `instant_votes_delete_admin` policies + grants all exist
-  (`supabase/migrations/20260620151910_votes_events_food.sql:104-120,613-619`).
-- Missing entirely on the client: no `deleteVote`/`deleteInstantVote` in
-  `src/features/votes/queries.ts` (or the instant-votes feature) and no UI affordance.
-- Follow the events pattern: `DeleteEventSheet.tsx` in `src/features/events/components/` —
-  destructive confirmation bottom sheet, creator-or-admin visibility, `useTransition` refetch.
-  Cascade check: vote_options/ballots FKs — verify `on delete cascade` exists before assuming.
+| Commit    | What                                                                                                                                                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `015cc1c` | Delete votes / instant votes (creator or admin) — the RLS policies had existed since June with no client path                                                                                                                      |
+| `bd672f3` | **Web Push root cause**: the endpoint-conflict upsert was _hard-rejected_ by RLS (42501), plus `send-push` pruning with nothing re-registering. Definer `upsert_push_subscription` RPC, honest `getPushStatus()`, launch self-heal |
+| `ae2a169` | Two-stage pull-to-refresh: a long pull purges CacheStorage + updates the SW, so a new deploy no longer needs a reinstall                                                                                                           |
+| `865e426` | Install gate moved **ahead of** login (root route)                                                                                                                                                                                 |
+| `e8998c7` | Home surfaces the open vote waiting on you, votable inline (1 tap, was 4)                                                                                                                                                          |
+| `902cfeb` | `docs/notifications-plan.md` — the notification matrix                                                                                                                                                                             |
+| `6aec037` | Vote deadline reminders, 8 escalating tiers (1d→1m) + the shared `ref_id`/`dedupe_key` schema                                                                                                                                      |
+| `af7c9fe` | Notification gate after login (`/enable-notifications`)                                                                                                                                                                            |
+| `5228f26` | دوران الكبار hand-composed: any member, custom amount each, fund target follows                                                                                                                                                    |
+| `1041ac1` | Android keyboard no longer hides bottom sheets (one viewport attribute)                                                                                                                                                            |
 
-### 2. Web Push: user gets NO pushes on their device (friend gets them fine)
+Plan doc: `docs/notifications-plan.md` — the matrix of all 23 notification events (3 live / 8 P0 /
+5 P1 / 8 P2). Same content as a page:
+https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
 
-- Symptoms: in-app notifications + counter work (rows are created), pushes deliver to the
-  friend's device, not to the user's. Reinstalling the PWA fixed the friend, not the user.
-- Debug path: check `push_subscriptions` rows for the user's member_id on prod (are there stale
-  endpoints? zero rows? multiple?). `send-push` auto-deletes 404/410 endpoints — check its logs
-  in the dashboard (Functions → send-push → logs) for per-endpoint failures. Client flow is
-  `src/lib/push/index.ts` (`subscribeToPush` upserts on endpoint conflict) and the toggle UI is
-  `src/features/profile/components/PushSettingsRow.tsx`.
-- Suspects: iOS standalone quirks (permission granted but subscription never re-created after
-  reinstall), upsert keyed on endpoint leaving the member with no CURRENT endpoint row, or the
-  device subscription silently expired. Consider a "re-sync subscription on every app launch
-  when permission is granted" effect — cheap and self-healing.
-- Task 4 (disable button bug) is in the same files — fix together.
+## Gotchas that will cost you time if you don't know them
 
-### 3. Pull-to-refresh should hard-refresh and purge caches
+1. **`revoke execute … from public` is NOT sufficient on Supabase.** Default privileges grant
+   EXECUTE on every new `public` function _directly_ to `anon`/`authenticated`, and those
+   named-role grants survive a revoke aimed at `PUBLIC`. Always
+   `revoke execute … from anon, authenticated`, and verify via
+   `information_schema.role_routine_grants`. **This is also queued task 1 — existing functions
+   are still exposed in production.**
+2. **Guard order is load-bearing** (`src/lib/auth/guards.ts`): root `requireInstalled()` →
+   `_app` `requireAuth()` → `_app` `requireNotifications()`. `/login`, `/install` and
+   `/enable-notifications` sit _outside_ the `_app` layout, which is what makes it loop-free with
+   no exemption list. Don't reorder — the reasons are in the guard docstrings.
+3. **To reach the app in a normal browser tab** you need both dev bypasses in `localStorage`:
+   `dwn-dev-bypass-install=1` and `dwn-dev-bypass-notifications=1`. Both are
+   `import.meta.env.DEV`-gated. Never weaken the gates themselves to test.
+4. **Editing an email template needs `supabase stop && supabase start`, not just a restart.**
+   The CLI bind-mounts each template as an _individual file_ into kong, which serves them to
+   GoTrue over HTTP. `supabase start` reuses existing containers, so a template rewritten by an
+   editor (write-temp + rename) leaves the container pinned to the old, now-unlinked inode — and
+   if that inode was captured mid-write, GoTrue fetches a **truncated** file and dies with
+   `html/template: … ends in a non-text context: {stateCSS … attrStyle}`, i.e. it ran out of
+   document inside a `style="…"`. That 500s `/auth/v1/otp` with no mail in Mailpit, and it reads
+   exactly like a template-authoring bug — it is not. This bit us on `magic_link.html`
+   (5896 bytes on disk, 5513 served, `Last-Modified` two months stale) and cost real time in the
+   previous session. Diagnose with
+   `docker exec supabase_kong_diwaniya wc -c /home/kong/templates/email/<name>.html` — if it
+   disagrees with the file on disk, recreate the containers. The templates themselves are valid:
+   all five parse and execute clean under Go's `html/template`.
+5. **`supabase db reset` invalidates every existing local session** — re-mint after resetting.
+6. **`ON CONFLICT` against a _partial_ unique index** must restate the index predicate, or
+   Postgres cannot infer the arbiter.
+7. **`interactive-widget=resizes-content` (`index.html`) changes `dvh` behaviour app-wide.** It is
+   safe today only because every `dvh` in the codebase is `min-height`/`max-height`, never a fixed
+   `height`. If you introduce `height: 100dvh`, re-check the keyboard case.
+8. **Never create notification rows client-side** — triggers / cron / definer helpers only.
+   `notify_members()` takes its dedupe key as a `{member}` **template** and raises without the
+   placeholder: a shared literal key collides on the unique index and silently reaches only one
+   member. Note `notify_member` is still granted to `authenticated` (any member can forge a
+   notification to anyone) — a documented trusted-group trade-off, revocable once triggers cover
+   the matrix.
+9. **Money invariants.** `set_major_rotation()` is the single atomic writer for دوران الكبار:
+   listed members get their own amount, every other member of the month gets `0`, in one
+   transaction. `runDraw` routes through it too, so the random and manual paths cannot drift.
+   Don't add a second write path.
+10. **`fund_months.target` has exactly one writer** (the INSERT in `createFundMonth`) — there is
+    no admin month-target UI. That is _why_ the no-clobber rule for target rewrites is provably
+    safe. If you add target editing, revisit that rule (migration `20260831171110`).
+11. **This machine sleeps and kills running subagents** (twice on 2026-08-31, 5 agent-runs). The
+    work survives on disk — resume the agent rather than restarting it. `caffeinate -i` in a
+    spare terminal avoids it entirely.
+12. Docker Desktop wedges; the local edge-runtime container can stay dead after restarts. See
+    CLAUDE.md.
 
-- Goal: avoid delete-and-reinstall of the PWA to pick up new deploys. Make the existing
-  pull-to-refresh (`src/components/shell/PullToRefresh.tsx`) do a REAL refresh: clear
-  `caches` (CacheStorage), `registration.update()` the service worker (skipWaiting flow if
-  applicable — check `src/pwa/sw.ts` update handling), then `location.reload()`.
-- Gate every API through `src/lib/capabilities.ts` per the `#available` rule; keep the current
-  lightweight data-refetch as the fallback. Consider keeping normal pull = refetch and only
-  long-pull/second-stage = hard refresh, to not nuke state on every casual pull — UX judgment,
-  design tokens for any new indicator, and it must respect `design/design-system.json`.
+## Queued tasks (priority order)
 
-### 4. Disabling notifications does nothing (after enabling, the toggle won't turn off)
+### 1. Harden function privileges (security; small, self-contained)
 
-- UI: `src/features/profile/components/PushSettingsRow.tsx`; logic: `unsubscribeFromPush()` in
-  `src/lib/push/index.ts`. Errors may be swallowed; likely `getSubscription()` returns null
-  (subscription already gone → row never deleted → UI still shows enabled), or the DB delete
-  fails silently (RLS/order), or the toggle state is derived from permission (which can't be
-  revoked programmatically — if so, the toggle should reflect subscription state, not
-  permission, with copy explaining OS-level permission stays).
-- Reproduce locally in the browser first; fix root cause; make the row state honest.
+Because of gotcha 1, these are callable by **any logged-in member** in production today:
+`on_vote_created()`, `ping_keepalive()`, `generate_chore_occurrences()`. The trigger functions
+error out without a trigger record, but **`generate_chore_occurrences()` inserts chore occurrences
+and notifications for everyone** — a member can call it directly.
 
-## Notes for whoever picks this up
+Fix: one forward migration doing `revoke execute … from anon, authenticated` across every
+trigger/cron-only function, asserted with `information_schema.role_routine_grants`. Audit the full
+`public` function list while you're there — only `upsert_push_subscription`, `set_major_rotation`,
+`set_member_employed` and `notify_member`/`notify_all` should be client-callable.
 
-- Local stack quirks (Docker wedging, dead edge-runtime container, psql-in-container usage) are
-  documented in CLAUDE.md. Local mgmt-API CLI calls need `supabase login` first (keychain token
-  was revoked); CI has the working token.
-- Prod one-off SQL: `supabase db query "<sql>" --linked` (after login).
-- 18 pre-existing lint WARNINGS (useTransition destructuring house style) are expected — 0 errors
-  is the gate.
-- After DB schema changes: `pnpm db:types` + keep Zod schemas 1:1 (feature `schema.ts`).
+### 2. Real-device verification (the honest debt from 2026-08-31)
+
+None of this was provable in Playwright. In priority order:
+
+- **Notification gate on real iOS standalone** (`af7c9fe`) — the `denied` recovery path and the
+  Settings → Notifications instructions were only exercised against a stubbed permission API.
+- **Actual push delivery** — still never confirmed end to end on a device. Opening the app once
+  should self-heal the subscription row, and a `vote_closing` reminder arriving would validate
+  `bd672f3` at the same time. If it fails, the prod SQL is in `bd672f3`'s commit message (members
+  with zero endpoint rows; in `send-push` logs, `endpoints: 0` is this bug's signature).
+
+### 3. Notifications P0 batch (8 events)
+
+`docs/notifications-plan.md` rows 4, 6, 7, 9, 10, 11, 12, 16. All pure trigger work — no new UI,
+no new routes — and the `ref_id`/`dedupe_key` schema they need already shipped in `6aec037`.
+
+**Blocked on the user first:** every Arabic string in the plan is a draft, and copy hardcoded into
+a migration costs a new migration to change. Get the copy confirmed, then implement. The plan's §6
+has 5 further open questions (rows 8, 14, 17, 19, and quiet hours).
+
+### 4. Small debts
+
+- Hardcoded hex/rgba colors outside the token system survive in ~13 more places —
+  `members.index.tsx:236-238`, `members.$id.tsx:72`, `food.tsx:61,285,387`, `budget.tsx:44`,
+  `MemberRow.tsx:145-147`, and the `#1f7a4d` success green repeated across `VoteCard`,
+  `VoteBallotCards`, `RequestCard` and `InstantVoteCard`. All have tokens already
+  (`--danger`, `--success`, `--maroon`); `WHATSAPP_GREEN` is the only one that genuinely doesn't.
+  Tailwind v4 resolves `text-danger` / `border-danger/30` off the `@theme` tokens, so these are
+  mechanical swaps.
+- 19 lint **warnings** (`solid/reactivity` `useTransition` destructuring, house style) are
+  expected. 0 errors is the gate.
+- `docs/notifications-plan.html` is the published page's source. If the plan changes, update it and
+  republish to the **same** artifact URL — don't create a second one.
+
+## Verification debt — proven vs. inferred
+
+Each commit message states its own limits; trust those. What is **not** proven anywhere: iOS 16.4
+standalone behaviour (install gate, notification gate, hard refresh, push delivery), real OS-level
+push delivery, and production behaviour of the per-minute cron.
+Everything else claimed in those commits was executed against local Postgres and/or a real browser
+at 390×844.
+
+## Suggested skills
+
+Invoke these before acting — CLAUDE.md makes them mandatory, not optional:
+
+| Working on                                                          | Invoke                                                |
+| ------------------------------------------------------------------- | ----------------------------------------------------- |
+| Any DB work: schema, migrations, RLS, queries, indexes, SQL         | `supabase-postgres-best-practices` **and** `supabase` |
+| Anything Supabase: auth, client, edge functions, storage, config    | `supabase`                                            |
+| Service worker, manifest, offline, install, push, keyboard/viewport | `pwa-development`                                     |
+| Solid components, stores, reactivity, router                        | `solidjs`                                             |
+| Planning, a new feature, implementation design                      | `improve-codebase-architecture`                       |
+
+Task 1 needs `supabase` + `supabase-postgres-best-practices`. Task 3 needs those two plus
+`improve-codebase-architecture`. Task 2 is verification, not code.
+
+## Working conventions
+
+- **Implement via subagents**, one coherent task each, each loading the skills for its area. When
+  several run in parallel, tell each which files are off-limits — they will otherwise collide on
+  `src/lib/supabase/types.gen.ts` and `src/routeTree.gen.ts`.
+- **Gates:** `pnpm typecheck && pnpm lint && pnpm build` + `supabase db reset`. 0 lint errors.
+- **Verify UI claims in a real browser** (playwright MCP, 390×844). Nothing is done until
+  verified, and an honest "not verified" beats a fabricated claim.
+- **Design system first:** `design/design-system.json` changes _before_ the code that follows it.
+  Never add features/screens to it — new screens compose it.
+- **Commits** use the noreply email (already in local git config). **Pushing to `main` deploys**
+  via `.github/workflows/deploy.yml` — never click-ops the Supabase dashboard.
+- Prod one-off SQL: `supabase db query "<sql>" --linked`, after `supabase login` with a fresh
+  token (the keychain token was revoked; CI has a working one).
