@@ -13,9 +13,13 @@ import {
  * boundary is parsed through Zod before entering app state — the client is
  * untrusted of its own network/cache too.
  *
- * Security note: the directory is ADMIN-CURATED. RLS allows any authenticated
- * member to SELECT, but only admins to INSERT/UPDATE/DELETE. The curation
- * mutations below send the writable column set; RLS rejects non-admin writes.
+ * Security note: the directory is SHARED but ADMIN-CURATED. RLS allows any
+ * authenticated member to SELECT and to INSERT — whoever just ordered from a
+ * place is the one holding its number. UPDATE and DELETE stay admin-only:
+ * food_places has no created_by column, so there is no ownership to scope an
+ * edit to, and an open UPDATE would mean any member may rewrite any entry. The
+ * mutations below send the writable column set; RLS rejects non-admin
+ * edits/deletes.
  */
 
 /** All food places, alphabetical by name (RLS: any member may read). */
@@ -37,7 +41,7 @@ export async function fetchFoodPlace(id: string): Promise<FoodPlace | null> {
   return data ? foodPlaceSchema.parse(data) : null;
 }
 
-/** Admin: add a place to the directory. RLS gates this to admins only. */
+/** Add a place to the directory. RLS allows any member — adding is shared. */
 export async function createFoodPlace(input: FoodPlaceInsert): Promise<FoodPlace> {
   const payload = foodPlaceInsertSchema.parse(input);
 
