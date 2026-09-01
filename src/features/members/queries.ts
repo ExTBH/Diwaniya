@@ -19,6 +19,26 @@ export async function fetchMembers(): Promise<Profile[]> {
   return profileSchema.array().parse(data);
 }
 
+/**
+ * Members who were invited but have never opened the app (`has_entered = false`).
+ *
+ * This is the "pending invite" list — there is no separate entity for it. An
+ * invite provisions a real profile immediately, so a member who has not entered
+ * IS the pending invite, and revoking one is `removeMember` on that profile.
+ * (`public.invitations` is a ledger keyed by email with no link to the profile,
+ * so it cannot drive a revoke button; it records what happened, not who.)
+ */
+export async function fetchPendingInvites(): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('has_entered', false)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return profileSchema.array().parse(data);
+}
+
 /** A single member profile, or null if not found / not visible. */
 export async function fetchMember(id: string): Promise<Profile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();

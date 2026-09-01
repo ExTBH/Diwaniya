@@ -129,12 +129,17 @@ export const MemberRow: Component<MemberRowProps> = (props) => {
               </Show>
             </Button>
             {/* Remove (شيله) — القايد only, never on themselves. Destructive per
-                semantic.danger; the caller opens a confirmation sheet first. */}
+                semantic.danger; the caller opens a confirmation sheet first.
+                For somebody who has never entered this is a REVOKE, not a
+                removal — same call, but the label has to say what it does or
+                القايد goes looking for a revoke button that does not exist. */}
             <Show when={!props.isMe && props.onRemove}>
               {(onRemove) => (
                 <button
                   type="button"
-                  aria-label={`شيل ${name()} من الديوانية`}
+                  aria-label={
+                    props.member.has_entered ? `شيل ${name()} من الديوانية` : `ألغِ دعوة ${name()}`
+                  }
                   disabled={props.pending}
                   onClick={(e) => {
                     e.stopPropagation();
