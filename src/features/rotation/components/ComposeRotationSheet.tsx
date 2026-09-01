@@ -1,13 +1,14 @@
 /**
- * ComposeRotationSheet — القايد hand-composes a month's دوران الكبار: pick ANY
- * number of members and set EACH one's own amount, instead of the random draw's
- * `major_count` members at one uniform `major_extra`.
+ * ComposeRotationSheet — القايد composes a month's دوران الكبار: pick ANY number
+ * of members and type EACH one's own amount. This is the only way a rotation is
+ * ever set; there is no configured default count or cut, and no random draw.
  *
- * The configured count/amount stay the fast defaults: selecting a member pre-fills
- * their box with `diwaniya.major_extra`, so the common "same cut for everyone" case
- * is still a few taps. Both create and edit run through here — the sheet opens
- * seeded from the month's CURRENT rotation, so removing a member or changing one
- * member's amount is the same flow as composing from scratch.
+ * It is equally the EDIT path — the sheet opens seeded from the month's CURRENT
+ * rotation, so adding somebody mid-month, raising or lowering one member's cut,
+ * or dropping somebody are the same flow as composing from scratch. A newly
+ * ticked member starts BLANK rather than pre-filled, because there is no longer
+ * a default amount to pre-fill with, and a silent default is worse than an empty
+ * box when every number is chosen deliberately.
  *
  * EVERY member is offered, موظف or not: the employed-only DB trigger
  * (`major_rotation_enforce_employed`) was dropped, so employment is no longer an
@@ -59,8 +60,6 @@ export interface ComposeRotationSheetProps {
   onOpenChange: (open: boolean) => void;
   /** The open fund month (first-of-month date string) being composed. */
   month: string;
-  /** `diwaniya.major_extra` — the amount a newly-picked member is pre-filled with. */
-  defaultExtra: number;
   /** The month's current rotation; the picker opens seeded from it. */
   current: RotationMember[];
   /** Called after a successful save so the caller can refetch. */
@@ -135,7 +134,10 @@ const ComposeRotationSheet: Component<ComposeRotationSheetProps> = (props) => {
     if (isSelected(memberId)) {
       setDraft(memberId, undefined as unknown as string);
     } else {
-      setDraft(memberId, amountText(props.defaultExtra));
+      // Blank, not pre-filled: there is no configured default cut any more, and
+      // every amount is chosen per person. An empty box is honest about that;
+      // a silent default would be a number nobody typed.
+      setDraft(memberId, '');
     }
   }
 

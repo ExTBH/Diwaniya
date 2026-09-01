@@ -1,6 +1,6 @@
 /**
  * SettingsSection — القايد editing of the split & fund settings: base_split,
- * member_target, major_count, major_extra, vote_majority (shown/edited as a
+ * member_target, vote_majority (shown/edited as a
  * percent), approval_threshold. Bound to controlled signals seeded from the
  * loaded config; on save we diff against the original and PATCH only the changed
  * fields via updateDiwaniya, then ask the parent to refetch. Numbers are
@@ -35,8 +35,6 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
   // 0–1 fraction in the DB; we edit it as a whole-number percent.
   const [baseSplit, setBaseSplit] = createSignal(String(props.config.base_split));
   const [memberTarget, setMemberTarget] = createSignal(String(props.config.member_target));
-  const [majorCount, setMajorCount] = createSignal(String(props.config.major_count));
-  const [majorExtra, setMajorExtra] = createSignal(String(props.config.major_extra));
   const [votePct, setVotePct] = createSignal(String(Math.round(props.config.vote_majority * 100)));
   const [approval, setApproval] = createSignal(String(props.config.approval_threshold));
 
@@ -47,23 +45,14 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
 
     const base = num(baseSplit());
     const target = num(memberTarget());
-    const count = num(majorCount());
-    const extra = num(majorExtra());
     const pct = num(votePct());
     const appr = num(approval());
 
-    if (
-      base === null ||
-      target === null ||
-      count === null ||
-      extra === null ||
-      pct === null ||
-      appr === null
-    ) {
+    if (base === null || target === null || pct === null || appr === null) {
       toast.error('عبّي الأرقام بشكل صحيح.');
       return;
     }
-    if (base <= 0 || target <= 0 || appr <= 0 || count < 0 || extra < 0 || pct <= 0 || pct > 100) {
+    if (base <= 0 || target <= 0 || appr <= 0 || pct <= 0 || pct > 100) {
       toast.error('الأرقام مو منطقية — راجعها مرة ثانية.');
       return;
     }
@@ -73,8 +62,6 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
     const next: DiwaniyaUpdate = {};
     if (base !== props.config.base_split) next.base_split = base;
     if (target !== props.config.member_target) next.member_target = target;
-    if (count !== props.config.major_count) next.major_count = count;
-    if (extra !== props.config.major_extra) next.major_extra = extra;
     if (majority !== props.config.vote_majority) next.vote_majority = majority;
     if (appr !== props.config.approval_threshold) next.approval_threshold = appr;
 
@@ -112,26 +99,15 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
           label="عدد الأعضاء المستهدف"
           value={memberTarget()}
           onInput={(v) => setMemberTarget(v)}
+          hint="كم عضو يتحمّله الصندوق — يدخل بحساب هدف الشهر."
           inputmode="numeric"
           ltr
           disabled={busy()}
         />
-        <AdminField
-          label="عدد الكبار بالشهر"
-          value={majorCount()}
-          onInput={(v) => setMajorCount(v)}
-          inputmode="numeric"
-          ltr
-          disabled={busy()}
-        />
-        <AdminField
-          label="حصة الكبار الإضافية (د.ب)"
-          value={majorExtra()}
-          onInput={(v) => setMajorExtra(v)}
-          inputmode="decimal"
-          ltr
-          disabled={busy()}
-        />
+        {/* دوران الكبار is deliberately absent: there is no default count and no
+            default cut any more. Each month القايد picks who pays and types each
+            person's own amount in the دوران الكبار section above, and can change
+            that any time mid-month. */}
         <AdminField
           label="نسبة الأغلبية للتصويت (٪)"
           hint="مثال: ٦٠ يعني تنجح بأغلبية ٦٠٪"

@@ -20,6 +20,13 @@ at them rather than repeating them.
 - **A per-minute pg_cron job is now live in production** (`send-vote-closing-reminders`,
   `* * * * *`) — the first thing in this app running that often. Worth a glance at the Supabase
   logs for a day. Its early-exit is an index-only probe, so idle cost is near zero.
+- **دوران الكبار is composed per month, not configured.** `diwaniya.major_count`
+  / `major_extra` are DROPPED, the random draw is gone, and القايد picks who pays
+  and types each person's own amount — editable mid-month (add, raise, lower,
+  remove) through the one atomic `set_major_rotation`.
+- **Inviting a member actually emails them now.** It never did: `createUser` was
+  silently provisioning the account while `templates/invite.html` sat deployed and
+  unused. See gotcha 14 — the account is left UNCONFIRMED on purpose.
 - **القايد can send a manual notification** from `/admin` — a title, an optional message, and
   either الكل or a chip-picked subset. That closed plan D1's last item: `notify_member` and
   `notify_all` are now revoked from `authenticated`, so a member can no longer forge a
@@ -111,6 +118,15 @@ https://claude.ai/code/artifact/60dfe6ac-ae36-4919-9292-d709897945cf
     spare terminal avoids it entirely.
 13. Docker Desktop wedges; the local edge-runtime container can stay dead after restarts. See
     CLAUDE.md.
+14. **Do NOT "helpfully" confirm an invited member's email.** `invite-member` calls
+    `inviteUserByEmail` and deliberately leaves the address unconfirmed, because
+    `email_confirm: true` CONSUMES the invite token — the welcome mail then ships
+    with a dead button (`otp_expired`). Measured, not guessed. The cost of leaving
+    it unconfirmed is that `/auth/v1/otp` refuses them (`signup_disabled`, because
+    `enable_signup = false`) until they click the link once; clicking confirms
+    them and every later login works normally. A member who never clicks is
+    unstuck by re-inviting, which sends a fresh invite — an already-CONFIRMED
+    member gets a login code instead.
 
 ## Queued tasks (priority order)
 
@@ -158,6 +174,9 @@ to everyone. The group chose that over a weekly digest; demoting it is a change 
 
 ### 4. Small debts
 
+- `RotationAdminSection` still takes the whole `Diwaniya` config as a prop but now
+  reads only `base_split` / `member_target` from it. Narrowing that prop would make
+  the dependency honest.
 - Hardcoded hex/rgba colors outside the token system survive in ~13 more places —
   `members.index.tsx:236-238`, `members.$id.tsx:72`, `food.tsx:61,285,387`, `budget.tsx:44`,
   `MemberRow.tsx:145-147`, and the `#1f7a4d` success green repeated across `VoteCard`,

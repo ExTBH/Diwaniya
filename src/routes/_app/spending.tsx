@@ -10,11 +10,12 @@
  *
  * Each resource-reading section owns its own <Suspense> skeleton + <ErrorBoundary>
  * retry. Mutations (log / mark-purchased) refetch the affected resources on
- * success. The month key is the current calendar month (spending is filtered on
+ * success. The صرف tab opens on the current calendar month and can be stepped
+ * backwards (spending is filtered on
  * `spent_on`); amounts/dates always route through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
-import { Inbox, Plus, Receipt } from 'lucide-solid';
+import { ChevronLeft, ChevronRight, Inbox, Plus, Receipt } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -47,7 +48,7 @@ import {
 import { SPENDING_CATEGORY_LABELS, type PlannedSpending } from '~/features/spending/schema';
 import { logSpendingSheet } from '~/features/spending/logSheet.store';
 import { useAuth } from '~/lib/auth';
-import { formatBHD, formatDate } from '~/lib/format';
+import { formatBHD, formatDate, formatMonthYear } from '~/lib/format';
 
 export const Route = createFileRoute('/_app/spending')({
   component: SpendingScreen,
@@ -68,6 +69,21 @@ function currentMonth(): string {
   return `${y}-${m}`;
 }
 
+/** `YYYY-MM` shifted by `delta` months, normalising the year rollover. */
+function shiftMonth(month: string, delta: number): string {
+  const [yStr, mStr] = month.split('-');
+  const d = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
+  const y = d.getFullYear().toString().padStart(4, '0');
+  const m = (d.getMonth() + 1).toString().padStart(2, '0');
+  return `${y}-${m}`;
+}
+
+/** A `YYYY-MM` key as a local Date on the first of that month. */
+function monthDate(month: string): Date {
+  const [yStr, mStr] = month.split('-');
+  return new Date(Number(yStr), Number(mStr) - 1, 1);
+}
+
 /** Small inline retry surface for a section that failed to load. */
 function SectionError(props: { reset: () => void }) {
   return (
@@ -86,13 +102,21 @@ function SectionError(props: { reset: () => void }) {
 
 function SpendingScreen() {
   const auth = useAuth();
-  const month = currentMonth();
   const [tab, setTab] = createSignal<Tab>('actual');
+
+  // The صرف tab is month-scoped — its total and category breakdown only mean
+  // something for one month — but it used to be HARD-PINNED to the current one,
+  // which made older expenses unreachable: Home's «آخر المصاريف» lists the last
+  // few rows regardless of date, so tapping through to a purchase logged last
+  // month landed on a screen that did not contain it. The stepper is the fix;
+  // "next" is capped at the current month so you cannot page into the future.
+  const [month, setMonth] = createSignal(currentMonth());
+  const atCurrentMonth = createMemo(() => month() === currentMonth());
 
   // Resource sources include the shared change-version so a log from the global
   // FAB (shell) refetches this screen too, not just the in-screen log sheet.
   const actualSrc = (): { month: string; v: number } => ({
-    month,
+    month: month(),
     v: logSpendingSheet.version(),
   });
 
@@ -170,12 +194,40 @@ function SpendingScreen() {
   function ActualTab() {
     return (
       <div class="flex flex-col gap-[18px]">
+        {/* Month stepper. RTL: «السابق» sits on the inline-start (right) with a
+            chevron pointing that way, so the arrows follow reading direction
+            rather than the LTR convention. */}
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            aria-label="الشهر اللي قبل"
+            onClick={() => setMonth((m) => shiftMonth(m, -1))}
+            class="text-ink-soft inline-flex h-11 w-11 items-center justify-center"
+          >
+            <ChevronRight size="1.25em" aria-hidden="true" />
+          </button>
+          <span class="text-ink num text-[14px] font-bold">
+            {formatMonthYear(monthDate(month()))}
+          </span>
+          <button
+            type="button"
+            aria-label="الشهر اللي بعد"
+            disabled={atCurrentMonth()}
+            onClick={() => setMonth((m) => shiftMonth(m, 1))}
+            class="text-ink-soft inline-flex h-11 w-11 items-center justify-center disabled:opacity-30"
+          >
+            <ChevronLeft size="1.25em" aria-hidden="true" />
+          </button>
+        </div>
+
         {/* Month total */}
         <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
           <Suspense fallback={<SkeletonCard lines={1} />}>
             <Show when={spending()}>
               <Card class="flex items-center justify-between">
-                <span class="text-ink-soft text-[12px] font-bold">صرفنا هالشهر</span>
+                <span class="text-ink-soft text-[12px] font-bold">
+                  {atCurrentMonth() ? 'صرفنا هالشهر' : 'صرفنا بالشهر هذا'}
+                </span>
                 <span class="num text-maroon text-[22px] font-bold">{formatBHD(monthTotal())}</span>
               </Card>
             </Show>

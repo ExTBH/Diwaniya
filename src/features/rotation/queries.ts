@@ -1,12 +1,10 @@
 import { supabase } from '~/lib/supabase/client';
-import { profileSchema, type Profile } from '~/features/members/schema';
 import {
   rotationApplyResultSchema,
   rotationCompositionInputSchema,
   rotationMemberSchema,
   type RotationApplyResult,
   type RotationCompositionInput,
-  type RotationEntryInput,
   type RotationMember,
 } from './schema';
 
@@ -36,26 +34,6 @@ export async function fetchMonthRotation(month: string): Promise<RotationMember[
 
   if (error) throw error;
   return rotationMemberSchema.array().parse(data);
-}
-
-/**
- * The RANDOM draw's pool: الموظفين. Deliberately NOT the composition pool.
- *
- * Any member may be on a hand-composed month — the employed-only DB trigger
- * (`major_rotation_enforce_employed`) is gone, and the compose sheet offers every
- * member (it reads `fetchMembers`). The random draw, per the design system, still
- * prefers الموظفين, so it keeps this narrower pool. Nothing server-side enforces
- * the distinction anymore: it is a property of the draw, not an eligibility rule.
- */
-export async function fetchDrawPool(): Promise<Profile[]> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('is_employed', true)
-    .order('display_name', { ascending: true });
-
-  if (error) throw error;
-  return profileSchema.array().parse(data);
 }
 
 /** What one composition write settled: the persisted rows + the month-target story. */
@@ -101,61 +79,4 @@ export async function applyRotation(input: RotationCompositionInput): Promise<Ro
   const result = rotationApplyResultSchema.parse(data);
 
   return { rotation: await fetchMonthRotation(month), result };
-}
-
-/**
- * Run (or re-run) the RANDOM major-split draw for `month` — the fast path القايد
- * uses most months. Admin-only: draws `diwaniya.major_count` random employed
- * members, each paying the configured `diwaniya.major_extra`.
- *
- * THE POOL STAYS الموظفين. Hand-composition opened up to every member, but the
- * draw did not: the design system specifies "any member may be included; the random
- * draw still prefers الموظفين". Since the DB trigger that used to enforce that is
- * gone, `fetchDrawPool()` below is now the ONLY thing keeping the draw employed-only
- * — do not widen it to `fetchMembers`.
- *
- * The count and the amount here are the CONFIGURED DEFAULTS, not a hard rule —
- * `applyRotation` accepts any number of members at any per-member amount, and the
- * compose sheet uses it directly for a hand-picked month.
- *
- * INTEGRITY MODEL — the randomness happens CLIENT-SIDE here, which is acceptable
- * only because the guards that matter are server-side: the RPC below refuses
- * non-admins and RLS restricts every write it performs. (Employment is no longer
- * among those guards — see above.) A future hardening could move the randomness
- * into an Edge Function so it is server-authoritative; for now this is the locked
- * decision — an admin-triggered client draw. The WRITE, however, is fully
- * transactional: this shares the single atomic `applyRotation` path with the manual
- * composition, so the two can never drift in how they keep payments and the month
- * target in sync.
- */
-export async function runDraw(month: string): Promise<RotationApplied> {
-  // 1) Read the group config (singleton): how many to draw + how much each pays.
-  const { data: config, error: configError } = await supabase
-    .from('diwaniya')
-    .select('major_count, major_extra')
-    .eq('singleton', true)
-    .single();
-
-  if (configError) throw configError;
-
-  // 2) The draw's pool: employed members only — client-side now, see above.
-  const employed = await fetchDrawPool();
-
-  // 3) Shuffle the pool and take the first `major_count` (client-side randomness —
-  //    see the integrity note above). Fisher–Yates on a copy; never mutate input.
-  const pool = employed.map((p) => p.id);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const a = pool[i] as string;
-    const b = pool[j] as string;
-    pool[i] = b;
-    pool[j] = a;
-  }
-
-  const entries: RotationEntryInput[] = pool
-    .slice(0, config.major_count)
-    .map((memberId) => ({ member_id: memberId, extra_amount: config.major_extra }));
-
-  // 4) One atomic apply: rotation rows + the payments.major_extra sync.
-  return applyRotation({ month, entries });
 }

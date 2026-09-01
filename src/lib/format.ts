@@ -44,6 +44,19 @@ export function formatDate(date: Date): string {
   return dateFormatter.format(date);
 }
 
+const monthYearFormatter = new Intl.DateTimeFormat('ar-BH', {
+  month: 'long',
+  year: 'numeric',
+});
+
+/**
+ * Format a month as «سبتمبر ٢٠٢٦». The client mirror of `public.ar_month_year`,
+ * which composes the same label inside notification bodies.
+ */
+export function formatMonthYear(date: Date): string {
+  return monthYearFormatter.format(date);
+}
+
 const relativeFormatter = new Intl.RelativeTimeFormat('ar-BH', { numeric: 'auto' });
 
 /**

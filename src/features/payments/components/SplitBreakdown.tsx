@@ -3,12 +3,12 @@
  * دوران الكبار surcharge, summing to the expected fund total for a full month.
  * All amounts/digits go through lib/format (Arabic-Indic, BHD 3-dp).
  *
- * THE الكبار LINE IS THE SUM OF THE ACTUAL ROTATION ROWS, not
- * `major_count × major_extra`. That product only holds while every كبير pays the
- * same configured cut; القايد can hand-compose a month with any number of members
- * at any per-member amount (see ComposeRotationSheet), and the product would then
- * misstate what the group actually owes. The configured pair is shown only as the
- * projection for a month that has no rotation yet, and is labelled as such.
+ * THE الكبار LINE IS THE SUM OF THE ACTUAL ROTATION ROWS, and there is nothing
+ * to fall back to when there are none. `diwaniya.major_count` / `major_extra` are
+ * gone: the group composes دوران الكبار per month with each member's own amount
+ * (see ComposeRotationSheet), so no product of a count and a cut could state what
+ * is actually owed. A month with no composition yet shows «ما انرتّبوا بعد» and a
+ * الكبار total of zero, rather than inventing a projection.
  *
  * Purely presentational: both the rotation rows and the Diwaniya config are
  * passed in. It used to open its own `fetchCurrentFundMonth` + `fetchMonthRotation`
@@ -25,21 +25,17 @@ import { formatBHD, toArabicDigits } from '~/lib/format';
 
 export interface SplitBreakdownProps {
   diwaniya: Diwaniya;
-  /** The month's rotation rows; `[]` for a month with no draw yet. */
+  /** The month's rotation rows; `[]` for a month القايد hasn't composed yet. */
   rotation: RotationMember[];
 }
 
 export const SplitBreakdown: Component<SplitBreakdownProps> = (props) => {
   const rows = createMemo(() => props.rotation);
 
-  /** True while no rotation exists yet — the الكبار line is a projection. */
-  const isProjected = createMemo(() => rows().length === 0);
+  /** True while القايد hasn't composed this month's الكبار yet. */
+  const isUncomposed = createMemo(() => rows().length === 0);
 
-  const majorTotal = createMemo(() =>
-    isProjected()
-      ? props.diwaniya.major_count * props.diwaniya.major_extra
-      : rows().reduce((sum, r) => sum + r.extra_amount, 0),
-  );
+  const majorTotal = createMemo(() => rows().reduce((sum, r) => sum + r.extra_amount, 0));
 
   const expectedTotal = (): number =>
     props.diwaniya.member_target * props.diwaniya.base_split + majorTotal();
@@ -73,15 +69,7 @@ export const SplitBreakdown: Component<SplitBreakdownProps> = (props) => {
 
         <div class="flex items-start justify-between gap-2">
           <span class="text-ink flex min-w-0 flex-col gap-0.5 text-[13px] font-bold">
-            <Show
-              when={!isProjected()}
-              fallback={
-                <span class="num">
-                  الكبار {toArabicDigits(props.diwaniya.major_count)}×
-                  {formatBHD(props.diwaniya.major_extra)}
-                </span>
-              }
-            >
+            <Show when={!isUncomposed()} fallback={<span>الكبار — ما انرتّبوا بعد</span>}>
               <span class="num">الكبار {toArabicDigits(rows().length)}</span>
               {/* One line per distinct cut — a uniform month collapses to one. */}
               <span class="text-ink-soft num text-[11px] font-medium">
@@ -106,9 +94,9 @@ export const SplitBreakdown: Component<SplitBreakdownProps> = (props) => {
           <span class="num text-maroon text-[15px] font-bold">{formatBHD(expectedTotal())}</span>
         </div>
 
-        <Show when={isProjected()}>
+        <Show when={isUncomposed()}>
           <p class="text-ink-soft text-[11px] leading-relaxed">
-            الكبار ما انسحبوا لهالشهر بعد — الرقم على الإعدادات لين القايد يرتّبهم.
+            القايد ما رتّب الكبار لهالشهر بعد — الهدف يزيد أول ما يرتّبهم.
           </p>
         </Show>
       </div>
