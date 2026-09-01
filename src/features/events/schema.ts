@@ -69,14 +69,17 @@ export type EventRsvp = z.infer<typeof eventRsvpSchema>;
  * Minimal member display fields for an attendee avatar row (joined from
  * profiles via event_rsvps_member_id_fkey). `member_id` is the attendee's
  * profile id so the avatar can link to their member profile (/members/$id).
+ *
+ * Not going-specific — the معتذرين row renders the same shape — hence the
+ * neutral name.
  */
-export const goingMemberSchema = z.object({
+export const rsvpMemberSchema = z.object({
   member_id: z.uuid(),
   display_name: z.string(),
   avatar_url: z.string().nullable(),
 });
 
-export type GoingMember = z.infer<typeof goingMemberSchema>;
+export type RsvpMember = z.infer<typeof rsvpMemberSchema>;
 
 /**
  * Composed UI shape for the events list / detail / Home hero: the event row
@@ -87,13 +90,16 @@ export type GoingMember = z.infer<typeof goingMemberSchema>;
  * object is the exact shape screens consume:
  *   - goingCount / decliningCount — attendee tallies
  *   - myRsvp — the signed-in member's own status, or null if they haven't RSVP'd
- *   - goingMembers — display fields for "going" attendees (avatar stack)
+ *   - goingMembers / decliningMembers — display fields for each group, so the
+ *     detail screen can name WHO is coming and who begged off, not just how
+ *     many. Both come free with the same joined query.
  */
 export const eventWithRsvpsSchema = eventSchema.extend({
   goingCount: z.number().int().nonnegative(),
   decliningCount: z.number().int().nonnegative(),
   myRsvp: rsvpStatusSchema.nullable(),
-  goingMembers: goingMemberSchema.array(),
+  goingMembers: rsvpMemberSchema.array(),
+  decliningMembers: rsvpMemberSchema.array(),
 });
 
 export type EventWithRsvps = z.infer<typeof eventWithRsvpsSchema>;

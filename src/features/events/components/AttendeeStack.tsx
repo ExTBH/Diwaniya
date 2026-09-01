@@ -10,11 +10,11 @@ import type { Component } from 'solid-js';
 import { For, Show, mergeProps, splitProps } from 'solid-js';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { toArabicDigits } from '~/lib/format';
-import type { GoingMember } from '../schema';
+import type { RsvpMember } from '../schema';
 import { nameInitial } from './eventDisplay';
 
 export interface AttendeeStackProps {
-  members: GoingMember[];
+  members: RsvpMember[];
   count: number;
   /** Max avatars before collapsing into a +N chip. */
   max?: number;
@@ -26,7 +26,7 @@ export const AttendeeStack: Component<AttendeeStackProps> = (props) => {
   const merged = mergeProps({ max: 5, tone: 'ink' as const }, props);
   const [local] = splitProps(merged, ['members', 'count', 'max', 'tone']);
 
-  const shown = (): GoingMember[] => local.members.slice(0, local.max);
+  const shown = (): RsvpMember[] => local.members.slice(0, local.max);
   const overflow = (): number => Math.max(0, local.count - shown().length);
 
   return (
