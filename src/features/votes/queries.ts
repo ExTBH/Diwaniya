@@ -11,6 +11,7 @@ import {
   type VoteBallot,
   type VoteDetail,
   type VoteListItem,
+  type VoteVoter,
 } from './schema';
 
 /**
@@ -33,6 +34,33 @@ interface BallotTally {
   member_id: string;
   option_id: string | null;
   choice: boolean | null;
+}
+
+/**
+ * Ballots joined to the voter's profile via the vote_ballots_member_id_fkey
+ * relationship (vote_ballots.member_id → profiles.id), so a vote can name WHO
+ * picked what rather than only how many did. `vote_ballots` is readable by every
+ * member by policy, so this adds no disclosure — see voteVoterSchema.
+ */
+const VOTER_EMBED =
+  'vote_id, member_id, option_id, choice, profiles!vote_ballots_member_id_fkey(display_name, avatar_url)';
+
+/** Shape of one joined ballot row returned by the VOTER_EMBED select. */
+interface BallotVoterJoinRow extends BallotTally {
+  profiles: { display_name: string; avatar_url: string | null } | null;
+}
+
+/**
+ * The display fields for one voter. A ballot whose profile embed came back null
+ * (a member row deleted under us) still counts in the tally but has no name to
+ * show, so it degrades to «؟» rather than dropping the vote.
+ */
+function toVoter(row: BallotVoterJoinRow): VoteVoter {
+  return {
+    member_id: row.member_id,
+    display_name: row.profiles?.display_name ?? '؟',
+    avatar_url: row.profiles?.avatar_url ?? null,
+  };
 }
 
 /** Reduced per-vote ballot meta for the list view: total count + my-voted set. */
@@ -88,10 +116,12 @@ export async function fetchVoteDetail(
       .select('*')
       .eq('vote_id', voteId)
       .order('created_at', { ascending: true }),
+    // Ordered so the voter rows read in the order people actually voted.
     supabase
       .from('vote_ballots')
-      .select('vote_id, member_id, option_id, choice')
-      .eq('vote_id', voteId),
+      .select(VOTER_EMBED)
+      .eq('vote_id', voteId)
+      .order('created_at', { ascending: true }),
   ]);
 
   if (voteRes.error) throw voteRes.error;
@@ -99,20 +129,26 @@ export async function fetchVoteDetail(
   if (ballotsRes.error) throw ballotsRes.error;
   if (!voteRes.data) return null;
 
-  const ballots = (ballotsRes.data ?? []) as BallotTally[];
+  const ballots = (ballotsRes.data ?? []) as unknown as BallotVoterJoinRow[];
 
-  // Per-option tallies (options votes) and yes/no counts (yes_no votes).
-  const optionCounts = new Map<string, number>();
-  let yesCount = 0;
-  let noCount = 0;
+  // Per-option tallies (options votes) and yes/no counts (yes_no votes), each
+  // carrying WHO voted that way — one pass, since the voter list and the count are
+  // the same data and deriving them separately is how they drift apart.
+  const optionVoters = new Map<string, VoteVoter[]>();
+  const yesVoters: VoteVoter[] = [];
+  const noVoters: VoteVoter[] = [];
   let myBallot: VoteDetail['myBallot'] = null;
 
   for (const b of ballots) {
+    const voter = toVoter(b);
+
     if (b.option_id !== null) {
-      optionCounts.set(b.option_id, (optionCounts.get(b.option_id) ?? 0) + 1);
+      const list = optionVoters.get(b.option_id);
+      if (list) list.push(voter);
+      else optionVoters.set(b.option_id, [voter]);
     }
-    if (b.choice === true) yesCount += 1;
-    else if (b.choice === false) noCount += 1;
+    if (b.choice === true) yesVoters.push(voter);
+    else if (b.choice === false) noVoters.push(voter);
 
     if (b.member_id === currentUserId) {
       myBallot = { option_id: b.option_id, choice: b.choice };
@@ -120,10 +156,12 @@ export async function fetchVoteDetail(
   }
 
   const options = voteOptionSchema.array().parse(optionsRes.data ?? []);
-  const tallies = options.map((o) => ({
-    option_id: o.id,
-    count: optionCounts.get(o.id) ?? 0,
-  }));
+  const tallies = options.map((o) => {
+    const voters = optionVoters.get(o.id) ?? [];
+    // count IS voters.length by construction — kept as its own field because the
+    // ballot cards read the number and the voter rows read the list.
+    return { option_id: o.id, count: voters.length, voters };
+  });
 
   return voteDetailSchema.parse({
     ...voteRes.data,
@@ -131,22 +169,39 @@ export async function fetchVoteDetail(
     tallies,
     ballotCount: ballots.length,
     myBallot,
-    yesCount,
-    noCount,
+    yesCount: yesVoters.length,
+    noCount: noVoters.length,
+    yesVoters,
+    noVoters,
   });
 }
 
 /**
- * The ONE open vote that's still waiting on the current member — the soonest
- * deadline first (votes with no deadline last, then oldest first so the longest-
- * waiting one surfaces). Returns null when the member has voted on everything
- * open, so Home can hide its section entirely instead of showing an empty shell.
+ * The ONE open vote Home should surface: unvoted ones first, then — and this is
+ * the part that changed — a vote the member HAS already answered, for as long as it
+ * is still running.
  *
- * Shape: two narrow reads (open votes; the member's own ballots) against the
- * existing policies — no new SQL, no new index. RLS already scopes both to the
- * diwaniya; the "not yet voted" filter here is UX only. The chosen vote is then
- * assembled through fetchVoteDetail so Home gets the exact same Zod-parsed shape
- * the detail screen casts against.
+ * It used to drop a vote the moment you cast a ballot, which read as the vote
+ * having been dealt with and vanishing. But an open vote is not finished business:
+ * the tally is still moving, the ballot is still changeable (`castBallot` upserts),
+ * and «٣ من ١٠ صوّتوا» is exactly the thing you want on Home while a decision is
+ * live. So voting now UPDATES the card in place instead of removing it. It leaves
+ * Home when the vote stops being live — the deadline passes, or somebody closes it
+ * — which is the moment there is genuinely nothing left to do.
+ *
+ * Ordering: soonest deadline first, then no-deadline votes, then oldest first so
+ * the longest-waiting one surfaces. An unvoted vote always outranks a voted one,
+ * because an unanswered ballot is the only thing here that needs the member.
+ *
+ * A PAST deadline is excluded even while `status` is still 'open': nothing
+ * auto-closes a vote at its deadline server-side (deliberately — closing records a
+ * winner and stays a human act), so "open" and "still running" are not the same
+ * thing, and a stale vote sitting on Home forever is the visible cost of confusing
+ * them.
+ *
+ * Shape: two narrow reads against existing policies — no new SQL, no new index. The
+ * chosen vote is assembled through fetchVoteDetail so Home gets the exact same
+ * Zod-parsed shape the detail screen casts against.
  */
 export async function fetchPendingVote(currentUserId: string): Promise<VoteDetail | null> {
   if (!currentUserId) return null;
@@ -165,7 +220,17 @@ export async function fetchPendingVote(currentUserId: string): Promise<VoteDetai
   if (mineRes.error) throw mineRes.error;
 
   const voted = new Set((mineRes.data ?? []).map((row) => row.vote_id));
-  const next = (openRes.data ?? []).find((row) => !voted.has(row.id));
+  const nowMs = Date.now();
+
+  // Still running: no deadline at all, or one that hasn't passed.
+  const live = (openRes.data ?? []).filter(
+    (row) => row.deadline === null || new Date(row.deadline).getTime() > nowMs,
+  );
+
+  // The query already sorted by urgency; picking the first unvoted one preserves
+  // that order, and only falls through to an already-answered vote when there is
+  // nothing left waiting on the member.
+  const next = live.find((row) => !voted.has(row.id)) ?? live[0];
   if (!next) return null;
 
   return fetchVoteDetail(next.id, currentUserId);

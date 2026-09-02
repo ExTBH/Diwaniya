@@ -1,8 +1,15 @@
 /**
  * QuickActions — the four Home shortcuts (ادفع · صوّت · اطلب · مناسبة) as a tidy
- * row of icon tiles with labels. ادفع opens /payments; صوّت/اطلب/مناسبة deep-link
- * into their feature screen with `?create=1`, which opens that screen's create
- * sheet on arrival — so each tile lands on its own flow (not the generic FAB menu).
+ * row of icon tiles with labels.
+ *
+ * ادفع and صوّت land on their SCREEN; اطلب and مناسبة deep-link with `?create=1`,
+ * which opens that screen's create sheet on arrival.
+ *
+ * صوّت used to open the create sheet too, and that was wrong for one reason the
+ * other two don't share: «صوّت» is an imperative to CAST a ballot, not to author a
+ * poll, so the tile promised the common action and delivered the rare one — with
+ * the existing votes hidden behind a sheet you had to dismiss first. Creating is
+ * still one tap away on the screen it lands on (and from the FAB).
  *
  * Icons are Lucide line/currentColor via IconTile — no emoji in UI chrome.
  */
@@ -24,7 +31,7 @@ interface QuickAction {
 
 const ACTIONS: QuickAction[] = [
   { id: 'pay', label: 'ادفع', icon: Wallet, to: '/payments' },
-  { id: 'vote', label: 'صوّت', icon: Vote, to: '/votes', create: true },
+  { id: 'vote', label: 'صوّت', icon: Vote, to: '/votes' },
   { id: 'request', label: 'اطلب', icon: MessageSquarePlus, to: '/requests', create: true },
   { id: 'event', label: 'مناسبة', icon: PartyPopper, to: '/events', create: true },
 ];

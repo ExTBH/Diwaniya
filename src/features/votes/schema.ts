@@ -82,6 +82,19 @@ export type VoteOptionInsert = z.infer<typeof voteOptionInsertSchema>;
  * that pair. Shape is server-validated: 'options' votes set option_id, 'yes_no'
  * votes set choice. Members upsert only their own row while the vote is open.
  */
+/**
+ * Minimal member display fields for a voter avatar (joined from profiles via
+ * vote_ballots_member_id_fkey). `member_id` is the voter's profile id so the avatar
+ * can link through to /members/$id, exactly like an event attendee.
+ */
+export const voteVoterSchema = z.object({
+  member_id: z.uuid(),
+  display_name: z.string(),
+  avatar_url: z.string().nullable(),
+});
+
+export type VoteVoter = z.infer<typeof voteVoterSchema>;
+
 export const voteBallotSchema = z.object({
   id: z.uuid(),
   vote_id: z.uuid(),
@@ -100,6 +113,17 @@ export type VoteBallot = z.infer<typeof voteBallotSchema>;
 export const voteOptionTallySchema = z.object({
   option_id: z.uuid(),
   count: z.number().int().nonnegative(),
+  /**
+   * WHO picked this option. A tally that shows only a count tells you five people
+   * voted without saying who — which is the thing you open a vote to find out, the
+   * same argument the events screen makes for its attendee rows.
+   *
+   * This is not a new disclosure: `vote_ballots` has always been
+   * `select … using (true)` (every member may read every ballot), so the data was
+   * already readable by any client. The screen was simply throwing it away. Votes
+   * in this app are a majlis show of hands, not a secret ballot.
+   */
+  voters: voteVoterSchema.array(),
 });
 
 export type VoteOptionTally = z.infer<typeof voteOptionTallySchema>;
@@ -131,6 +155,9 @@ export const voteDetailSchema = voteSchema.extend({
   myBallot: myBallotSchema,
   yesCount: z.number().int().nonnegative(),
   noCount: z.number().int().nonnegative(),
+  /** Who voted إيه / لا on a yes_no vote — the yes_no analogue of tallies[].voters. */
+  yesVoters: voteVoterSchema.array(),
+  noVoters: voteVoterSchema.array(),
 });
 
 export type VoteDetail = z.infer<typeof voteDetailSchema>;

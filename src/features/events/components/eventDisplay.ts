@@ -44,7 +44,8 @@ export function eventPlaceLabel(
   return text && text.length > 0 ? text : 'مكان لسا ما تحدد';
 }
 
-/** First grapheme of a display name, for an avatar fallback. */
-export function nameInitial(name: string): string {
-  return [...name][0] ?? '؟';
-}
+/**
+ * Re-exported from lib/format, which is now its only implementation — this was a
+ * byte-identical copy of the one in the sibling feature.
+ */
+export { nameInitial } from '~/lib/format';
