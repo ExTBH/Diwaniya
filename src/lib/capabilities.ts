@@ -26,6 +26,17 @@ export const can = {
   vibrate: (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator,
 
   /**
+   * Geolocation — «استخدم موقعي الحالي» when القايد sets the diwaniya's location.
+   *
+   * Presence is not permission: the API exists on every target, but the user may
+   * refuse the prompt, the OS may have location off, and it is unavailable in an
+   * insecure context (the LAN-IP dev server over plain http). Every caller must
+   * therefore keep the manual coordinate entry working — this gate only decides
+   * whether to OFFER the shortcut.
+   */
+  geolocation: (): boolean => typeof navigator !== 'undefined' && 'geolocation' in navigator,
+
+  /**
    * Service-worker control — registration lookup, `update()`, and messaging.
    * Present on every target, but absent in insecure contexts and in some private
    * modes, and there is simply no worker registered in `pnpm dev` (see
@@ -86,4 +97,33 @@ export function vibrate(pattern: number | number[]): void {
   if (can.vibrate()) {
     navigator.vibrate(pattern);
   }
+}
+
+/** A coordinate pair, as the geolocation helper hands it back. */
+export interface Coords {
+  lat: number;
+  lng: number;
+}
+
+/**
+ * Ask the device where it is. Resolves to null rather than rejecting when the API
+ * is missing, the user declines, or the fix times out — refusing to share your
+ * location is an ordinary answer, not an error, and the caller's manual entry is
+ * always there.
+ *
+ * `enableHighAccuracy` is on because this pins a specific building on a specific
+ * road: a 500m city-block fix would infer the wrong مجمع, which is worse than no
+ * inference at all. The 15s timeout is generous for the same reason — a cold GPS
+ * fix outdoors is slow, and this is a once-ever action, not a live tracker.
+ */
+export function getCurrentCoords(): Promise<Coords | null> {
+  if (!can.geolocation()) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
+  });
 }

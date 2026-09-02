@@ -2,7 +2,8 @@
  * القايد (admin) — the admin-only section (FEATURES.md §10). Guarded in
  * `beforeLoad` by requireAdmin() (redirects non-admins to home before the route
  * ever renders). Sections, each a Card: دوران الكبار (draw), الإعدادات (split &
- * fund settings), تفاصيل الدفع (benefit details), الشهر (month management), and
+ * fund settings), تفاصيل الدفع (benefit details), موقع الديوانية (where it is, with
+ * the مجمع/طريق inferred from the coordinates), الشهر (month management),
  * الدعوات (invite a member), تنبيه من القايد (send a manual notification).
  *
  * Data: the group config (fetchDiwaniya) and the open month (fetchCurrentFundMonth)
@@ -17,6 +18,7 @@ import { ErrorBoundary, Show, Suspense, createResource } from 'solid-js';
 import { Badge, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { BenefitSection } from '~/features/admin/components/BenefitSection';
 import { InviteSection } from '~/features/admin/components/InviteSection';
+import { LocationSection } from '~/features/admin/components/LocationSection';
 import { MonthSection } from '~/features/admin/components/MonthSection';
 import { NotifySection } from '~/features/admin/components/NotifySection';
 import { RotationAdminSection } from '~/features/admin/components/RotationAdminSection';
@@ -81,6 +83,12 @@ function AdminScreen() {
                     }}
                   />
                   <BenefitSection
+                    config={cfg()}
+                    onSaved={() => {
+                      void refetchConfig();
+                    }}
+                  />
+                  <LocationSection
                     config={cfg()}
                     onSaved={() => {
                       void refetchConfig();
