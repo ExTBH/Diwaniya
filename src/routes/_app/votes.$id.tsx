@@ -11,6 +11,13 @@
  * and "احذف التصويت" → DeleteVoteSheet → deleteVote → navigate back (the options
  * and every ballot cascade server-side).
  *
+ * Below the ballot, "منو صوّت وشنو؟" names WHO picked each option — the same
+ * avatar-row treatment the event screen gives its attendees, and for the same
+ * reason: a bare count tells you five people voted without telling you who, which
+ * is the thing you opened the vote to find out. Votes here are a majlis show of
+ * hands, not a secret ballot, and `vote_ballots` has always been readable by every
+ * member, so this shows data the client already had and was discarding.
+ *
  * The detail is read through createResource (keyed on id + user id) wrapped in its
  * own <Suspense> skeleton + <ErrorBoundary> retry. All numbers/dates go through
  * lib/format.
@@ -19,6 +26,7 @@ import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { ArrowRight, Inbox, Lock, Trash2 } from 'lucide-solid';
 import {
   ErrorBoundary,
+  For,
   Show,
   Suspense,
   createMemo,
@@ -27,13 +35,15 @@ import {
   useTransition,
 } from 'solid-js';
 import { Badge, Button, Card, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
+import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { DeleteVoteSheet } from '~/features/votes/components/DeleteVoteSheet';
 import { VoteBallotCards } from '~/features/votes/components/VoteBallotCards';
 import { errorText } from '~/features/votes/errorText';
 import { closeVote, fetchVoteDetail } from '~/features/votes/queries';
-import type { VoteDetail } from '~/features/votes/schema';
+import type { VoteDetail, VoteVoter } from '~/features/votes/schema';
 import { useAuth } from '~/lib/auth';
-import { formatDate, toArabicDigits } from '~/lib/format';
+import { formatTimeUntil, isPast, nameInitial, toArabicDigits } from '~/lib/format';
+import { useNow } from '~/lib/useNow';
 
 export const Route = createFileRoute('/_app/votes/$id')({
   component: VoteDetailScreen,
@@ -154,6 +164,86 @@ interface VoteBodyProps {
   onDelete: () => void;
 }
 
+/**
+ * A labelled avatar row for one voting bloc (an option, or إيه / لا). `members` is
+ * required — see the screen docstring for why a count on its own is the wrong
+ * answer. Renders nothing when nobody picked it, so an unpicked option doesn't
+ * leave an empty row.
+ */
+function VoterRow(props: { label: string; voters: VoteVoter[]; highlight?: boolean }) {
+  return (
+    <Show when={props.voters.length > 0}>
+      <div class="flex flex-col gap-2">
+        <span class={`text-[12px] font-bold ${props.highlight ? 'text-maroon' : 'text-ink-soft'}`}>
+          {props.label} – {toArabicDigits(props.voters.length)}
+        </span>
+        <div class="flex flex-wrap gap-3">
+          <For each={props.voters}>
+            {(voter) => (
+              <div class="flex flex-col items-center gap-1" style={{ width: '52px' }}>
+                <MemberAvatar
+                  memberId={voter.member_id}
+                  name={voter.display_name}
+                  size="split"
+                  initials={nameInitial(voter.display_name)}
+                  src={voter.avatar_url ?? undefined}
+                  alt={voter.display_name}
+                />
+                <span class="text-ink-soft w-full truncate text-center text-[10.5px] font-medium">
+                  {voter.display_name}
+                </span>
+              </div>
+            )}
+          </For>
+        </div>
+      </div>
+    </Show>
+  );
+}
+
+/**
+ * Who voted for what. For an options vote, one row per option that got a ballot;
+ * for a yes/no vote, an إيه row and a لا row. Empty until somebody votes.
+ */
+function VoterBreakdown(props: { vote: VoteDetail }) {
+  const isOptions = (): boolean => props.vote.type === 'options';
+
+  /** The option label for a tally row — options are matched by id, not by index. */
+  const labelFor = (optionId: string): string =>
+    props.vote.options.find((o) => o.id === optionId)?.label ?? '—';
+
+  return (
+    <Card class="flex flex-col gap-4">
+      <span class="text-ink font-heading text-[15px] font-bold">منو صوّت وشنو؟</span>
+
+      <Show
+        when={props.vote.ballotCount > 0}
+        fallback={<span class="text-ink-soft text-[12px]">ما صوّت أحد بعد 👀</span>}
+      >
+        <Show
+          when={isOptions()}
+          fallback={
+            <>
+              <VoterRow label="إيه" voters={props.vote.yesVoters} />
+              <VoterRow label="لا" voters={props.vote.noVoters} />
+            </>
+          }
+        >
+          <For each={props.vote.tallies}>
+            {(tally) => (
+              <VoterRow
+                label={labelFor(tally.option_id)}
+                voters={tally.voters}
+                highlight={props.vote.winner_option_id === tally.option_id}
+              />
+            )}
+          </For>
+        </Show>
+      </Show>
+    </Card>
+  );
+}
+
 function VoteBody(props: VoteBodyProps) {
   const isOpen = (): boolean => props.vote.status === 'open';
   // Creator-or-admin may manage (RLS enforces; this only gates the affordance).
@@ -167,10 +257,19 @@ function VoteBody(props: VoteBodyProps) {
   const [busy, setBusy] = createSignal(false);
   const [confirmClose, setConfirmClose] = createSignal(false);
   const [closing, setClosing] = createSignal(false);
+  // So the countdown keeps counting while the screen is open.
+  const now = useNow();
 
-  const deadlineText = createMemo<string | null>(() =>
-    props.vote.deadline ? formatDate(new Date(props.vote.deadline)) : null,
-  );
+  // Relative, at the deadline's own granularity — «خلال ١٠ دقايق» rather than the
+  // old day-rounded «باقي ١ يوم». Once it has passed, an open vote is out of time
+  // even though nothing auto-closes it server-side.
+  const deadlineText = createMemo<string | null>(() => {
+    const raw = props.vote.deadline;
+    if (!raw) return null;
+    const when = new Date(raw);
+    if (isPast(when, now())) return 'انتهى الوقت';
+    return formatTimeUntil(when, now());
+  });
 
   async function doClose(): Promise<void> {
     if (closing()) return;
@@ -203,7 +302,17 @@ function VoteBody(props: VoteBodyProps) {
             {toArabicDigits(ballotCount())} صوّتوا
           </span>
           <Show when={deadlineText()}>
-            {(d) => <span class="text-ink-soft text-[11.5px] font-bold">آخر موعد {d()}</span>}
+            {(d) => (
+              <span
+                class={`text-[11.5px] font-bold ${
+                  props.vote.deadline && isPast(new Date(props.vote.deadline), now())
+                    ? 'text-danger'
+                    : 'text-ink-soft'
+                }`}
+              >
+                {d()}
+              </span>
+            )}
           </Show>
         </div>
       </Card>
@@ -215,6 +324,9 @@ function VoteBody(props: VoteBodyProps) {
         onChanged={props.onChanged}
         onBusyChange={setBusy}
       />
+
+      {/* Who voted for what — the point of opening a vote you've already answered. */}
+      <VoterBreakdown vote={props.vote} />
 
       {/* Creator / admin close control. */}
       <Show when={canClose()}>
