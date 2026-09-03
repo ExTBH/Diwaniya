@@ -11,10 +11,12 @@
  *
  * Optional category filter chips (the distinct categories present) filter the
  * list client-side. Every member gets the "ضيف مطعم" CTA; admins additionally
- * get the per-card edit/delete controls (delete → confirm sheet →
- * deleteFoodPlace → refetch) — adding is shared, curating is القايد's. The
- * list is wrapped in <Suspense> (skeleton) + <ErrorBoundary> (retry); mutations
- * bump a refetch signal so the resource re-runs.
+ * get the per-card edit/delete controls — adding is shared, curating is
+ * القايد's. The list is a createListResource inside its own `<places.Section>`
+ * skeleton + retry: deleting drops JUST that card (no fetch at all), and saving
+ * an edit refreshes so the row reconciles in place. This screen used to bump a
+ * version signal that was the resource's SOURCE, which sent the whole directory
+ * back to skeletons every time one card changed.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import {
@@ -28,15 +30,7 @@ import {
   Trash2,
   Utensils,
 } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import {
   Badge,
   Button,
@@ -53,6 +47,7 @@ import { deleteFoodPlace, fetchFoodPlaces } from '~/features/food/queries';
 import type { FoodPlace } from '~/features/food/schema';
 import { useAuth } from '~/lib/auth';
 import { can } from '~/lib/capabilities';
+import { createListResource } from '~/lib/data';
 
 export const Route = createFileRoute('/_app/food')({
   component: FoodScreen,
@@ -68,14 +63,14 @@ function whatsappHref(raw: string): string {
 }
 
 /** Small inline retry surface for the list section when it fails to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب الدليل"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -107,13 +102,7 @@ function FilterChip(props: { label: string; active: boolean; onClick: () => void
 function FoodScreen() {
   const auth = useAuth();
 
-  // A monotonic version that mutations bump to force the resource to refetch.
-  const [version, setVersion] = createSignal(0);
-  const refetch = (): void => {
-    setVersion((v) => v + 1);
-  };
-
-  const [places] = createResource(version, () => fetchFoodPlaces());
+  const places = createListResource(fetchFoodPlaces);
 
   // Client-side category filter (UX only). null = show all.
   const [activeCategory, setActiveCategory] = createSignal<string | null>(null);
@@ -121,15 +110,15 @@ function FoodScreen() {
   // Distinct categories present in the data, for the filter chips.
   const categories = createMemo(() => {
     const set = new Set<string>();
-    for (const p of places() ?? []) {
+    for (const p of places.rows()) {
       if (p.category && p.category.trim()) set.add(p.category.trim());
     }
     return Array.from(set);
   });
 
-  const filtered = createMemo(() => {
+  const filtered = createMemo<readonly FoodPlace[]>(() => {
     const cat = activeCategory();
-    const all = places() ?? [];
+    const all = places.rows();
     if (!cat) return all;
     return all.filter((p) => (p.category?.trim() ?? '') === cat);
   });
@@ -157,7 +146,8 @@ function FoodScreen() {
     try {
       await deleteFoodPlace(target.id);
       setDeleteTarget(null);
-      refetch();
+      // The server has no say in what a delete looks like: drop the one row.
+      places.remove(target.id);
     } finally {
       setDeleting(false);
     }
@@ -207,49 +197,48 @@ function FoodScreen() {
         </Button>
 
         {/* The directory list. */}
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense
+        <places.Section
+          skeleton={
+            <div class="flex flex-col gap-[14px]">
+              <For each={[0, 1, 2]}>
+                {() => <Skeleton height={132} radius="var(--radius-card)" />}
+              </For>
+            </div>
+          }
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={filtered().length > 0}
             fallback={
-              <div class="flex flex-col gap-[14px]">
-                <For each={[0, 1, 2]}>
-                  {() => <Skeleton height={132} radius="var(--radius-card)" />}
-                </For>
-              </div>
+              <EmptyState
+                icon={Utensils}
+                title={activeCategory() ? 'ما فيه مطاعم بهالتصنيف' : 'ما فيه مطاعم بالدليل بعد'}
+                description="ضيف أول مطعم عشان الجماعة يطلبون منه 🍽️"
+                action={
+                  <Show when={!activeCategory()}>
+                    <Button variant="secondary" leadingIcon={Plus} onClick={openCreate}>
+                      ضيف مطعم
+                    </Button>
+                  </Show>
+                }
+              />
             }
           >
-            <Show
-              when={filtered().length > 0}
-              fallback={
-                <EmptyState
-                  icon={Utensils}
-                  title={activeCategory() ? 'ما فيه مطاعم بهالتصنيف' : 'ما فيه مطاعم بالدليل بعد'}
-                  description="ضيف أول مطعم عشان الجماعة يطلبون منه 🍽️"
-                  action={
-                    <Show when={!activeCategory()}>
-                      <Button variant="secondary" leadingIcon={Plus} onClick={openCreate}>
-                        ضيف مطعم
-                      </Button>
-                    </Show>
-                  }
-                />
-              }
-            >
-              <div class="flex flex-col gap-[14px]">
-                <For each={filtered()}>
-                  {(place) => (
-                    <FoodCard
-                      place={place}
-                      isAdmin={auth.isAdmin()}
-                      onEdit={() => openEdit(place)}
-                      onDelete={() => setDeleteTarget(place)}
-                      onShare={() => sharePlace(place)}
-                    />
-                  )}
-                </For>
-              </div>
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+            <div class="flex flex-col gap-[14px]">
+              <For each={filtered()}>
+                {(place) => (
+                  <FoodCard
+                    place={place}
+                    isAdmin={auth.isAdmin()}
+                    onEdit={() => openEdit(place)}
+                    onDelete={() => setDeleteTarget(place)}
+                    onShare={() => sharePlace(place)}
+                  />
+                )}
+              </For>
+            </div>
+          </Show>
+        </places.Section>
       </main>
 
       {/* Create/edit sheet — open to everyone, because adding is. It only ever
@@ -259,7 +248,7 @@ function FoodScreen() {
         open={sheetOpen()}
         onOpenChange={setSheetOpen}
         place={editTarget()}
-        onSaved={() => refetch()}
+        onSaved={() => void places.refresh()}
       />
 
       {/* Admin: delete confirm sheet. */}

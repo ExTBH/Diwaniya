@@ -15,11 +15,15 @@
  * need a cron to maintain it and would be wrong between midnight and whenever that
  * cron ran.
  *
- * Each resource-reading section owns its own <Suspense> skeleton + <ErrorBoundary>
- * retry. Mutations (log / mark-purchased) refetch the affected resources on
- * success. The صرف tab opens on the current calendar month and can be stepped
- * backwards (spending is filtered on
- * `spent_on`); amounts/dates always route through lib/format.
+ * Each list is a createListResource with its own `<Section>` skeleton + retry.
+ * Mutations (log / mark-purchased / add a plan) refresh the affected lists IN
+ * PLACE — the version signal they key off used to be each resource's SOURCE, so
+ * logging one expense sent the total, the category tiles and the whole log back
+ * to skeletons, exactly like a page reload. A month STEP still shows skeletons
+ * (via `stale()`), because holding last month's numbers under this month's
+ * heading would be a lie. The صرف tab opens on the current calendar month and
+ * can be stepped backwards (spending is filtered on `spent_on`); amounts/dates
+ * always route through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import {
@@ -31,15 +35,7 @@ import {
   Receipt,
   RefreshCw,
 } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import {
   Badge,
   Button,
@@ -69,6 +65,7 @@ import {
 } from '~/features/spending/schema';
 import { logSpendingSheet } from '~/features/spending/logSheet.store';
 import { useAuth } from '~/lib/auth';
+import { createListResource } from '~/lib/data';
 import {
   formatBHD,
   formatDate,
@@ -112,15 +109,37 @@ function monthDate(month: string): Date {
   return new Date(Number(yStr), Number(mStr) - 1, 1);
 }
 
+/** The صرف / مخطط row skeleton — also the placeholder while another month loads. */
+function RowsSkeleton(props: { count: number }) {
+  return (
+    <div class="flex flex-col gap-2.5">
+      <For each={Array.from({ length: props.count }, (_, i) => i)}>
+        {() => <Skeleton height={62} radius="var(--radius-card)" />}
+      </For>
+    </div>
+  );
+}
+
+/** The category-tile strip skeleton. */
+function CategoryTilesSkeleton() {
+  return (
+    <div class="flex gap-2.5">
+      <For each={[0, 1, 2]}>
+        {() => <Skeleton height={64} radius="var(--radius-card)" class="flex-1" />}
+      </For>
+    </div>
+  );
+}
+
 /** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب البيانات"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -141,25 +160,36 @@ function SpendingScreen() {
   const [month, setMonth] = createSignal(currentMonth());
   const atCurrentMonth = createMemo(() => month() === currentMonth());
 
-  // Resource sources include the shared change-version so a log from the global
-  // FAB (shell) refetches this screen too, not just the in-screen log sheet.
-  const actualSrc = (): { month: string; v: number } => ({
-    month: month(),
-    v: logSpendingSheet.version(),
+  // --- صرف lists --- keyed on the month ONLY; see the refresh effect below.
+  const spending = createListResource(month, (m: string) => fetchSpending({ month: m }));
+  const byCategory = createListResource(month, (m: string) => fetchSpendingByCategory(m), {
+    key: 'category',
   });
 
-  // --- صرف resources --- (refetch is driven by logSpendingSheet.version)
-  const [spending] = createResource(actualSrc, (s) => fetchSpending({ month: s.month }));
-  const [byCategory] = createResource(actualSrc, (s) => fetchSpendingByCategory(s.month));
+  // --- مخطط list ---
+  const planned = createListResource(fetchPlannedSpending);
 
-  // --- مخطط resource ---
-  const [planned] = createResource(
-    () => logSpendingSheet.version(),
-    () => fetchPlannedSpending(),
+  /**
+   * A logged expense — from this screen's sheet OR the global FAB in the shell —
+   * bumps the shared version, and every spending list refreshes in place. This
+   * is the whole reason the version is no longer part of the resource SOURCE: a
+   * source change leaves the resource unresolved, which re-suspends every
+   * section that reads it. Same data, without the page-reload impression.
+   */
+  createEffect(
+    on(
+      () => logSpendingSheet.version(),
+      () => {
+        void spending.refresh();
+        void byCategory.refresh();
+        void planned.refresh();
+      },
+      { defer: true },
+    ),
   );
 
   // Month total = sum of the month's rows (computed from the already-fetched list).
-  const monthTotal = createMemo(() => (spending() ?? []).reduce((sum, row) => sum + row.amount, 0));
+  const monthTotal = createMemo(() => spending.rows().reduce((sum, row) => sum + row.amount, 0));
 
   // --- sheets ---
   const [logOpen, setLogOpen] = createSignal(false);
@@ -265,33 +295,33 @@ function SpendingScreen() {
         </div>
 
         {/* Month total */}
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={1} />}>
-            <Show when={spending()}>
-              <Card class="flex items-center justify-between">
-                <span class="text-ink-soft text-[12px] font-bold">
-                  {atCurrentMonth() ? 'صرفنا هالشهر' : 'صرفنا بالشهر هذا'}
-                </span>
-                <span class="num text-maroon text-[22px] font-bold">{formatBHD(monthTotal())}</span>
-              </Card>
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+        <spending.Section
+          skeleton={<SkeletonCard lines={1} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          {/* A month step re-shows the skeleton — the held rows are the OTHER
+              month's, and a total under the wrong heading is worse than a wait. */}
+          <Show when={!spending.stale()} fallback={<SkeletonCard lines={1} />}>
+            <Card class="flex items-center justify-between">
+              <span class="text-ink-soft text-[12px] font-bold">
+                {atCurrentMonth() ? 'صرفنا هالشهر' : 'صرفنا بالشهر هذا'}
+              </span>
+              <span class="num text-maroon text-[22px] font-bold">{formatBHD(monthTotal())}</span>
+            </Card>
+          </Show>
+        </spending.Section>
 
         {/* Category tiles */}
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense
-            fallback={
-              <div class="flex gap-2.5">
-                <For each={[0, 1, 2]}>
-                  {() => <Skeleton height={64} radius="var(--radius-card)" class="flex-1" />}
-                </For>
-              </div>
-            }
-          >
-            <Show when={(byCategory() ?? []).length > 0}>
+        <byCategory.Section
+          skeleton={<CategoryTilesSkeleton />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          {/* Stepping to another month shows the skeleton again; a refresh of
+              the SAME month leaves the tiles in place. */}
+          <Show when={!byCategory.stale()} fallback={<CategoryTilesSkeleton />}>
+            <Show when={byCategory.rows().length > 0}>
               <div class="-mx-[18px] flex gap-2.5 overflow-x-auto px-[18px] pb-1">
-                <For each={byCategory()}>
+                <For each={byCategory.rows()}>
                   {(c) => (
                     <Card class="flex min-w-[120px] shrink-0 flex-col gap-2">
                       <IconTile icon={categoryIcon(c.category)} />
@@ -304,8 +334,8 @@ function SpendingScreen() {
                 </For>
               </div>
             </Show>
-          </Suspense>
-        </ErrorBoundary>
+          </Show>
+        </byCategory.Section>
 
         {/* Log CTA — القايد only (logging a spending row is admin-only at the DB) */}
         <Show when={auth.isAdmin()}>
@@ -317,18 +347,13 @@ function SpendingScreen() {
         {/* Transactions log */}
         <section class="flex flex-col gap-2.5" aria-label="سجل المصاريف">
           <h2 class="text-ink-soft text-[12px] font-bold">المصاريف</h2>
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense
-              fallback={
-                <div class="flex flex-col gap-2.5">
-                  <For each={[0, 1, 2, 3]}>
-                    {() => <Skeleton height={62} radius="var(--radius-card)" />}
-                  </For>
-                </div>
-              }
-            >
+          <spending.Section
+            skeleton={<RowsSkeleton count={4} />}
+            error={(retry) => <SectionError retry={retry} />}
+          >
+            <Show when={!spending.stale()} fallback={<RowsSkeleton count={4} />}>
               <Show
-                when={(spending() ?? []).length > 0}
+                when={spending.rows().length > 0}
                 fallback={
                   <EmptyState
                     icon={Receipt}
@@ -338,7 +363,7 @@ function SpendingScreen() {
                 }
               >
                 <div class="flex flex-col gap-2.5">
-                  <For each={spending()}>
+                  <For each={spending.rows()}>
                     {(row) => (
                       <ListRow
                         leading={<IconTile icon={categoryIcon(row.category)} />}
@@ -359,8 +384,8 @@ function SpendingScreen() {
                   </For>
                 </div>
               </Show>
-            </Suspense>
-          </ErrorBoundary>
+            </Show>
+          </spending.Section>
         </section>
       </div>
     );
@@ -377,7 +402,7 @@ function SpendingScreen() {
      * soonest-first, so each group keeps its order for free.
      */
     const groups = createMemo(() => {
-      const items = planned() ?? [];
+      const items = planned.rows();
       const open = items.filter((item) => item.status === 'planned');
       const due = open.filter((item) => {
         const urgency = plannedUrgency(item, today);
@@ -387,7 +412,7 @@ function SpendingScreen() {
       return { due, rest, purchased: items.filter((item) => item.status === 'purchased') };
     });
 
-    const isEmpty = createMemo(() => (planned() ?? []).length === 0);
+    const isEmpty = createMemo(() => planned.rows().length === 0);
 
     return (
       <section class="flex flex-col gap-[18px]" aria-label="المخطط له">
@@ -412,40 +437,33 @@ function SpendingScreen() {
           </div>
         </Show>
 
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense
+        <planned.Section
+          skeleton={<RowsSkeleton count={3} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={!isEmpty()}
             fallback={
-              <div class="flex flex-col gap-2.5">
-                <For each={[0, 1, 2]}>
-                  {() => <Skeleton height={62} radius="var(--radius-card)" />}
-                </For>
-              </div>
+              <EmptyState
+                icon={Inbox}
+                title="ما فيه مخطط شراء"
+                description="أول ما يتوافق على طلب بيطلع هني — وتقدر تضيف شي بنفسك بعد."
+              />
             }
           >
-            <Show
-              when={!isEmpty()}
-              fallback={
-                <EmptyState
-                  icon={Inbox}
-                  title="ما فيه مخطط شراء"
-                  description="أول ما يتوافق على طلب بيطلع هني — وتقدر تضيف شي بنفسك بعد."
-                />
-              }
-            >
-              <div class="flex flex-col gap-[18px]">
-                <PlannedGroup title="مستحق" items={groups().due} />
-                <PlannedGroup title="المخطط" items={groups().rest} />
-                <PlannedGroup title="تم شراؤه" items={groups().purchased} />
-              </div>
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+            <div class="flex flex-col gap-[18px]">
+              <PlannedGroup title="مستحق" items={groups().due} />
+              <PlannedGroup title="المخطط" items={groups().rest} />
+              <PlannedGroup title="تم شراؤه" items={groups().purchased} />
+            </div>
+          </Show>
+        </planned.Section>
       </section>
     );
   }
 
   /** One titled group of planned rows; renders nothing when it has no items. */
-  function PlannedGroup(props: { title: string; items: PlannedSpending[] }) {
+  function PlannedGroup(props: { title: string; items: readonly PlannedSpending[] }) {
     return (
       <Show when={props.items.length > 0}>
         <div class="flex flex-col gap-2.5">

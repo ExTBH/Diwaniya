@@ -85,6 +85,7 @@ diwaniya/
 │   │   └── schema.ts                 # zod schemas / types
 │   ├── components/ui/               # design-system primitives (Kobalte + Tailwind tokens)
 │   ├── lib/
+│   │   ├── data/                    # ⭐ createListResource / createRecordResource (+ Section)
 │   │   ├── supabase/                # client.ts, types.gen.ts
 │   │   ├── auth/                    # session context + route guards
 │   │   ├── push/                    # subscribe + install/permission flow
@@ -192,10 +193,34 @@ The app must ship the smallest possible bundle — it's a mobile PWA on cellular
 
 ## UI loading, Suspense & data fetching
 
-- **Async data uses Solid `createResource`** (Supabase query → Zod-parsed → app state). Don't fetch
-  inside `createEffect`/`onMount` ad-hoc.
-- **Wrap every resource-reading screen/section in `<Suspense>`** with a skeleton fallback, and an
-  `<ErrorBoundary>` (with retry) around it. Route lazy-chunks get route-level Suspense.
+**All screen data goes through `src/lib/data`** — `createListResource` (a list) or
+`createRecordResource` (one record). They are `createResource` + a keyed `reconcile` store, and
+they exist because a bare resource has two failure modes this app had everywhere: a refetch
+**re-suspends** the boundary (the section, or the whole route, flashes back to skeletons to change
+one row), and `<For>` being reference-keyed **rebuilds every row** from the fetch's new objects.
+Read the module docstrings before changing them — the `.latest`-only read and the `<Sync>`
+placement are load-bearing, and both were bugs first.
+
+- **Never `createResource` + `<Suspense>` by hand for screen data.** Use the primitives, and render
+  the data inside the resource's own **`<x.Section skeleton={…} error={(retry) => …}>`** — that is
+  what owns the section's Suspense skeleton and its ErrorBoundary retry, and what keeps the read
+  inside _that_ boundary. A resource whose `Section` (or `Sync`) never renders never syncs.
+- **A second resource sharing one section** (a config singleton read beside a list) mounts
+  **`<other.Sync />`** inside that Section. A plain `createResource` read inside a Section is fine
+  only if nothing ever refetches it — its refetch re-suspends the boundary it's read in.
+- **Mutations do the small thing:** `remove(id)` after a delete, `patch(id, changes)` for a field
+  (both instant, no round trip), and `refresh()` only for state the SERVER derives (roll-up counts,
+  a promotion, an ordering change). `refresh()` never re-suspends; it reconciles row by row.
+- **Never put a change-version signal in a resource's SOURCE.** A source change leaves the resource
+  unresolved, which re-suspends every section reading it. Key on the real key and drive updates with
+  `createEffect(on(version, () => void x.refresh(), { defer: true }))`.
+- **A keyed list that switches keys** (the month stepper) shows its skeleton again via
+  `<Show when={!x.stale()} fallback={skeleton}>` — holding another month's rows under this month's
+  heading is a lie; a same-key refresh is not stale and must not flash.
+- **A component holding an optimistic override of a prop must clear it** when the server value
+  lands (`createEffect(on(() => props.x, () => setOverride(null), { defer: true }))`). Rows are
+  reconciled in place now, so a card is no longer destroyed and rebuilt by its host's refresh —
+  which is what used to reset those signals.
 - **Skeletons come from Boneyard** (`boneyard-js`), surfaced through a thin Solid adapter at
   `components/ui/Skeleton.tsx` (no official Solid build exists) — bones styled with design tokens.
   Never hand-roll one-off skeleton divs.

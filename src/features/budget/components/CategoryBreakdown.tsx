@@ -18,7 +18,7 @@ import { formatBHD } from '~/lib/format';
 
 export interface CategoryBreakdownProps {
   /** Per-category totals for the month, sorted by total descending. */
-  data: CategorySpend[];
+  data: readonly CategorySpend[];
 }
 
 /** Arabic label for a category, falling back to the raw value if unknown. */

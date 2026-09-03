@@ -13,18 +13,15 @@
  *
  * Recording is القايد-only (the button is gated by auth.isAdmin(); RLS is the real
  * guard). Photos open in the shared PhotoViewer.
+ *
+ * The readings are a createListResource: recording one refreshes the list in
+ * place, so the new month's hero appears and the history below it keeps its
+ * rows — the version signal used to be the resource's SOURCE, which sent the
+ * whole screen back to a skeleton on every reading.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import { Plus, Zap } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import {
   Button,
   Card,
@@ -38,6 +35,7 @@ import { RecordReadingSheet } from '~/features/electricity/components/RecordRead
 import { fetchReadings } from '~/features/electricity/queries';
 import type { ReadingWithPhotos } from '~/features/electricity/schema';
 import { useAuth } from '~/lib/auth';
+import { createListResource } from '~/lib/data';
 import { formatBHD, formatMonthYear, formatNumber, parseDateOnly } from '~/lib/format';
 import { logSpendingSheet } from '~/features/spending/logSheet.store';
 
@@ -46,14 +44,14 @@ export const Route = createFileRoute('/_app/electricity')({
 });
 
 /** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Zap}
       title="ما قدرنا نجيب القراءات"
       description="جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={props.reset}>
+        <Button variant="secondary" onClick={props.retry}>
           حاول مرة ثانية
         </Button>
       }
@@ -69,30 +67,38 @@ function usageLabel(kwh: number): string {
 function ElectricityScreen() {
   const auth = useAuth();
 
-  const [readings, actions] = createResource(
-    () => logSpendingSheet.version(),
-    () => fetchReadings(),
+  const readings = createListResource(fetchReadings);
+
+  // A صرف logged anywhere else can be an electricity bill (the trigger writes
+  // one), so keep following the shared version — as a refresh, not a re-fetch
+  // from scratch.
+  createEffect(
+    on(
+      () => logSpendingSheet.version(),
+      () => void readings.refresh(),
+      { defer: true },
+    ),
   );
 
   const [recordOpen, setRecordOpen] = createSignal(false);
   const [photo, setPhoto] = createSignal<{ src: string; alt: string } | null>(null);
 
   /** Newest first, so [0] is the latest month — the hero. */
-  const latest = createMemo<ReadingWithPhotos | null>(() => (readings() ?? [])[0] ?? null);
-  const history = createMemo(() => (readings() ?? []).slice(1));
+  const latest = createMemo<ReadingWithPhotos | null>(() => readings.rows()[0] ?? null);
+  const history = createMemo<readonly ReadingWithPhotos[]>(() => readings.rows().slice(1));
 
   /** The rate to prefill: whatever the latest month was billed at. */
   const lastRate = createMemo(() => latest()?.rate ?? null);
-  const takenMonths = createMemo(() => (readings() ?? []).map((r) => r.month));
+  const takenMonths = createMemo(() => readings.rows().map((r) => r.month));
 
   /**
    * Recording writes a صرف row through a trigger, so the spending screens are stale
-   * the moment this succeeds. Bumping the shared version is what refetches them —
-   * the same signal the log sheet uses — and it re-runs this screen's resource too.
+   * the moment this succeeds. Bumping the shared version is what refreshes them —
+   * the same signal the log sheet uses — and the effect above refreshes this
+   * screen's own list off it.
    */
   function handleRecorded(): void {
     logSpendingSheet.notifyChanged();
-    void actions.refetch();
   }
 
   return (
@@ -112,109 +118,106 @@ function ElectricityScreen() {
           </Button>
         </Show>
 
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={3} />}>
-            <Show
-              when={latest()}
-              fallback={
-                <EmptyState
-                  icon={Zap}
-                  title="ما فيه قراءات بعد"
-                  description="سجّل قراءة الميتر وإحنا نحسب الفاتورة ونضيفها للصرف."
-                />
-              }
-            >
-              {(current) => (
-                <>
-                  {/* Hero — this month's bill. */}
-                  <RaisedCard>
-                    <div class="flex flex-col gap-2">
-                      <span class="text-[13px] font-bold opacity-80">
-                        {formatMonthYear(parseDateOnly(current().month))}
+        <readings.Section
+          skeleton={<SkeletonCard lines={3} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={latest()}
+            fallback={
+              <EmptyState
+                icon={Zap}
+                title="ما فيه قراءات بعد"
+                description="سجّل قراءة الميتر وإحنا نحسب الفاتورة ونضيفها للصرف."
+              />
+            }
+          >
+            {(current) => (
+              <>
+                {/* Hero — this month's bill. */}
+                <RaisedCard>
+                  <div class="flex flex-col gap-2">
+                    <span class="text-[13px] font-bold opacity-80">
+                      {formatMonthYear(parseDateOnly(current().month))}
+                    </span>
+
+                    <Show
+                      when={current().amount !== null}
+                      fallback={
+                        <div class="flex flex-col gap-1">
+                          <span class="font-heading text-[20px] font-bold">أول قراءة</span>
+                          <span class="text-[12px] font-medium opacity-80">
+                            من الشهر الياي نحسب — نبي قراءتين عشان نعرف الفرق.
+                          </span>
+                        </div>
+                      }
+                    >
+                      <span class="num font-heading text-[34px] leading-tight font-bold">
+                        {formatBHD(current().amount ?? 0)}
                       </span>
-
-                      <Show
-                        when={current().amount !== null}
-                        fallback={
-                          <div class="flex flex-col gap-1">
-                            <span class="font-heading text-[20px] font-bold">أول قراءة</span>
-                            <span class="text-[12px] font-medium opacity-80">
-                              من الشهر الياي نحسب — نبي قراءتين عشان نعرف الفرق.
-                            </span>
-                          </div>
-                        }
-                      >
-                        <span class="num font-heading text-[34px] leading-tight font-bold">
-                          {formatBHD(current().amount ?? 0)}
-                        </span>
-                        <span class="num text-[12px] font-medium opacity-80">
-                          {usageLabel(current().usage_kwh ?? 0)} · {formatNumber(current().rate)}{' '}
-                          د.ب للكيلوواط
-                        </span>
-                      </Show>
-
-                      <span class="num text-[11px] font-medium opacity-70">
-                        قراءة الميتر: {formatNumber(current().meter_reading)}
+                      <span class="num text-[12px] font-medium opacity-80">
+                        {usageLabel(current().usage_kwh ?? 0)} · {formatNumber(current().rate)} د.ب
+                        للكيلوواط
                       </span>
-                    </div>
-                  </RaisedCard>
+                    </Show>
 
-                  <Show when={current().photos.length > 0}>
-                    <PhotoStrip reading={current()} onOpen={setPhoto} />
-                  </Show>
+                    <span class="num text-[11px] font-medium opacity-70">
+                      قراءة الميتر: {formatNumber(current().meter_reading)}
+                    </span>
+                  </div>
+                </RaisedCard>
 
-                  {/* History */}
-                  <Show when={history().length > 0}>
-                    <section class="flex flex-col gap-2.5" aria-label="القراءات السابقة">
-                      <h2 class="text-ink-soft text-[12px] font-bold">اللي طاف</h2>
-                      <For each={history()}>
-                        {(reading) => (
-                          <Card>
-                            <div class="flex flex-col gap-2">
-                              <div class="flex items-baseline justify-between gap-2">
-                                <span class="text-ink text-[14px] font-bold">
-                                  {formatMonthYear(parseDateOnly(reading.month))}
-                                </span>
-                                <Show
-                                  when={reading.amount !== null}
-                                  fallback={
-                                    <span class="text-ink-soft text-[12px] font-bold">
-                                      أول قراءة
-                                    </span>
-                                  }
-                                >
-                                  <span class="num text-maroon text-[16px] font-bold">
-                                    {formatBHD(reading.amount ?? 0)}
-                                  </span>
-                                </Show>
-                              </div>
-                              <span class="text-ink-soft num text-[11px] font-medium">
-                                <Show when={reading.usage_kwh !== null}>
-                                  {usageLabel(reading.usage_kwh ?? 0)} ·{' '}
-                                </Show>
-                                الميتر {formatNumber(reading.meter_reading)}
+                <Show when={current().photos.length > 0}>
+                  <PhotoStrip reading={current()} onOpen={setPhoto} />
+                </Show>
+
+                {/* History */}
+                <Show when={history().length > 0}>
+                  <section class="flex flex-col gap-2.5" aria-label="القراءات السابقة">
+                    <h2 class="text-ink-soft text-[12px] font-bold">اللي طاف</h2>
+                    <For each={history()}>
+                      {(reading) => (
+                        <Card>
+                          <div class="flex flex-col gap-2">
+                            <div class="flex items-baseline justify-between gap-2">
+                              <span class="text-ink text-[14px] font-bold">
+                                {formatMonthYear(parseDateOnly(reading.month))}
                               </span>
-                              <Show when={reading.note}>
-                                {(note) => (
-                                  <span class="text-ink-soft text-[11px] font-medium">
-                                    {note()}
-                                  </span>
-                                )}
-                              </Show>
-                              <Show when={reading.photos.length > 0}>
-                                <PhotoStrip reading={reading} onOpen={setPhoto} />
+                              <Show
+                                when={reading.amount !== null}
+                                fallback={
+                                  <span class="text-ink-soft text-[12px] font-bold">أول قراءة</span>
+                                }
+                              >
+                                <span class="num text-maroon text-[16px] font-bold">
+                                  {formatBHD(reading.amount ?? 0)}
+                                </span>
                               </Show>
                             </div>
-                          </Card>
-                        )}
-                      </For>
-                    </section>
-                  </Show>
-                </>
-              )}
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+                            <span class="text-ink-soft num text-[11px] font-medium">
+                              <Show when={reading.usage_kwh !== null}>
+                                {usageLabel(reading.usage_kwh ?? 0)} ·{' '}
+                              </Show>
+                              الميتر {formatNumber(reading.meter_reading)}
+                            </span>
+                            <Show when={reading.note}>
+                              {(note) => (
+                                <span class="text-ink-soft text-[11px] font-medium">{note()}</span>
+                              )}
+                            </Show>
+                            <Show when={reading.photos.length > 0}>
+                              <PhotoStrip reading={reading} onOpen={setPhoto} />
+                            </Show>
+                          </div>
+                        </Card>
+                      )}
+                    </For>
+                  </section>
+                </Show>
+              </>
+            )}
+          </Show>
+        </readings.Section>
       </main>
 
       <RecordReadingSheet

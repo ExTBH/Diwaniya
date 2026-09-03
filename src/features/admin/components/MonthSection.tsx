@@ -13,18 +13,11 @@
  * section says so — then hands القايد straight to the composition step, because
  * a month opened and never composed is the mistake this flow exists to prevent.
  *
- * Owns its own resources + Suspense + ErrorBoundary; the parent passes the config.
+ * Owns its own resources + their `<Section>` (skeleton + retry); the parent
+ * passes the config. Opening a month refreshes them in place.
  */
 import { CalendarPlus } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  Show,
-  Suspense,
-  type Component,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { Show, type Component, createMemo, createSignal } from 'solid-js';
 import { Badge, Button, Card, SkeletonCard } from '~/components/ui';
 import {
   createFundMonth,
@@ -33,6 +26,7 @@ import {
 } from '~/features/fund/queries';
 import type { Diwaniya } from '~/features/fund/schema';
 import { fetchMonthRotation } from '~/features/rotation/queries';
+import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD, formatDate, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
 import { SectionRetry } from './SectionRetry';
@@ -60,28 +54,24 @@ function isDuplicate(err: unknown): boolean {
 }
 
 export const MonthSection: Component<MonthSectionProps> = (props) => {
-  const [current, { refetch }] = createResource(fetchCurrentFundMonth);
+  const current = createRecordResource(fetchCurrentFundMonth, { key: 'month' });
 
   // The month this section would open. Its rotation (usually empty for a month
   // that isn't open yet) decides whether the major portion is real or projected.
   const nextMonth = firstOfThisMonth();
-  const [rotation, { refetch: refetchRotation }] = createResource(
+  const rotation = createListResource(
     () => nextMonth,
-    fetchMonthRotation,
+    (month: string) => fetchMonthRotation(month),
+    { key: 'member_id' },
   );
 
   const [busy, setBusy] = createSignal(false);
 
   /** The month's real الكبار portion — the sum of its rotation rows, or zero. */
-  const majorTotal = createMemo(() => {
-    const rows = rotation.state === 'ready' ? (rotation() ?? []) : [];
-    return rows.reduce((sum, r) => sum + r.extra_amount, 0);
-  });
+  const majorTotal = createMemo(() => rotation.rows().reduce((sum, r) => sum + r.extra_amount, 0));
 
   /** True while القايد hasn't composed this month's الكبار yet. */
-  const isUncomposed = createMemo(
-    () => (rotation.state === 'ready' ? (rotation()?.length ?? 0) : 0) === 0,
-  );
+  const isUncomposed = createMemo(() => rotation.rows().length === 0);
 
   const target = (): number => props.config.base_split * props.config.member_target + majorTotal();
 
@@ -91,7 +81,9 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
     try {
       await createFundMonth({ month, target: target() });
       const provisioned = await provisionMonthPayments(month);
-      await Promise.all([refetch(), refetchRotation()]);
+      // Refreshes reconcile in place — the card shows the newly opened month
+      // without blinking back to its skeleton.
+      await Promise.all([current.refresh(), rotation.refresh()]);
       toast.show(
         `فتحنا الشهر، وجهّزنا ${toArabicDigits(provisioned)} دفعة`,
         'success',
@@ -113,55 +105,56 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
       <section class="flex flex-col gap-3">
         <h2 class="text-ink font-heading text-[18px] font-bold">الشهر</h2>
 
-        <ErrorBoundary fallback={(_e, reset) => <SectionRetry reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={2} />}>
-            <Show
-              when={current()}
-              fallback={<p class="text-ink-soft text-[13px]">ما فتح صندوق هالشهر بعد.</p>}
-            >
-              {(month) => (
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-ink num text-[14px] font-bold">
-                    {formatDate(new Date(`${month().month}T00:00:00`))}
-                  </span>
-                  <Badge variant="success">مفتوح</Badge>
-                </div>
-              )}
-            </Show>
-
-            <p class="text-ink-soft num text-[12px]">هدف الشهر: {formatBHD(target())}</p>
-            {/* Where the الكبار portion came from — or that it isn't there yet, so
-                a target that is "just" the base split doesn't look like a bug. */}
-            <p class="text-ink-soft text-[11px] leading-relaxed">
-              <Show
-                when={isUncomposed()}
-                fallback={
-                  <span>
-                    منها <span class="num">{formatBHD(majorTotal())}</span> من ترتيب الكبار الحالي
-                  </span>
-                }
-              >
-                <span>
-                  <span class="num">
-                    {toArabicDigits(props.config.member_target)} ×{' '}
-                    {formatBHD(props.config.base_split)}
-                  </span>{' '}
-                  — الكبار ما انرتّبوا بعد، والهدف يزيد أول ما ترتّبهم
+        <current.Section
+          skeleton={<SkeletonCard lines={2} />}
+          error={(retry) => <SectionRetry retry={retry} />}
+        >
+          <Show
+            when={current.value()}
+            fallback={<p class="text-ink-soft text-[13px]">ما فتح صندوق هالشهر بعد.</p>}
+          >
+            {(month) => (
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-ink num text-[14px] font-bold">
+                  {formatDate(new Date(`${month().month}T00:00:00`))}
                 </span>
-              </Show>
-            </p>
+                <Badge variant="success">مفتوح</Badge>
+              </div>
+            )}
+          </Show>
 
-            <Button
-              variant="primary"
-              fullWidth
-              leadingIcon={CalendarPlus}
-              disabled={busy()}
-              onClick={() => void onOpenMonth()}
+          <p class="text-ink-soft num text-[12px]">هدف الشهر: {formatBHD(target())}</p>
+          {/* Where the الكبار portion came from — or that it isn't there yet, so
+                a target that is "just" the base split doesn't look like a bug. */}
+          <p class="text-ink-soft text-[11px] leading-relaxed">
+            <Show
+              when={isUncomposed()}
+              fallback={
+                <span>
+                  منها <span class="num">{formatBHD(majorTotal())}</span> من ترتيب الكبار الحالي
+                </span>
+              }
             >
-              {busy() ? 'نفتح…' : 'افتح شهر جديد'}
-            </Button>
-          </Suspense>
-        </ErrorBoundary>
+              <span>
+                <span class="num">
+                  {toArabicDigits(props.config.member_target)} ×{' '}
+                  {formatBHD(props.config.base_split)}
+                </span>{' '}
+                — الكبار ما انرتّبوا بعد، والهدف يزيد أول ما ترتّبهم
+              </span>
+            </Show>
+          </p>
+
+          <Button
+            variant="primary"
+            fullWidth
+            leadingIcon={CalendarPlus}
+            disabled={busy()}
+            onClick={() => void onOpenMonth()}
+          >
+            {busy() ? 'نفتح…' : 'افتح شهر جديد'}
+          </Button>
+        </current.Section>
       </section>
     </Card>
   );

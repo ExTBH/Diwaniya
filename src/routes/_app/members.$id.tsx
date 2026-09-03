@@ -43,7 +43,7 @@ import {
   Users,
 } from 'lucide-solid';
 import type { JSX } from 'solid-js';
-import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { Show, createMemo, createResource, createSignal } from 'solid-js';
 import { Badge, Button, Card, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import type { ProfileEditData } from '~/features/profile/components/EditProfileSheet';
@@ -55,6 +55,7 @@ import type { Profile } from '~/features/members/schema';
 import { fetchMyStats } from '~/features/profile/queries';
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
 
@@ -88,9 +89,11 @@ function MemberProfileScreen() {
   const navigate = useNavigate();
   const monthKey = currentMonthKey();
 
-  const [member, memberActions] = createResource(
+  // The member record reconciles field by field (see lib/data), so an admin
+  // toggle updates the one tag it changes instead of re-mounting the profile.
+  const member = createRecordResource(
     () => params().id,
-    (id) => fetchMember(id),
+    (id: string) => fetchMember(id),
   );
 
   // Stats are keyed on the viewed id; RLS scopes the underlying rows server-side.
@@ -113,21 +116,21 @@ function MemberProfileScreen() {
   // Admin: editing this member's details (the generalized EditProfileSheet).
   const [editOpen, setEditOpen] = createSignal(false);
 
-  // Admin: employment toggle. No-flash — optimistically mutate the member
-  // resource in place, and only refetch (to roll back) when the server rejects.
+  // Admin: employment toggle. No-flash — patch the one field, and only refresh
+  // (to roll back) when the server rejects.
   const [employPending, setEmployPending] = createSignal(false);
 
   async function toggleEmployed(target: Profile): Promise<void> {
     if (employPending()) return;
     const next = !target.is_employed;
     setEmployPending(true);
-    memberActions.mutate((m) => (m ? { ...m, is_employed: next } : m));
+    member.patch({ is_employed: next });
     try {
       await setMemberEmployed(target.id, next);
     } catch {
       toast.error('ما زبط التغيير، حاول مرة ثانية.');
       // Roll back to the server's truth only on failure.
-      void memberActions.refetch();
+      void member.refresh();
     } finally {
       setEmployPending(false);
     }
@@ -135,8 +138,8 @@ function MemberProfileScreen() {
 
   // Admin: promote/demote قايد. Confirmed in a bottom sheet, then the
   // service-role `set-admin` Edge Function flips the app_metadata claim; a DB
-  // trigger mirrors it into profiles.is_admin immediately, so mutating the
-  // resource in place matches server truth (no refetch needed on success).
+  // trigger mirrors it into profiles.is_admin immediately, so patching the
+  // record in place matches server truth (no refetch needed on success).
   const [roleTarget, setRoleTarget] = createSignal<Profile | null>(null);
   const [roleBusy, setRoleBusy] = createSignal(false);
 
@@ -147,7 +150,7 @@ function MemberProfileScreen() {
     setRoleBusy(true);
     try {
       await setMemberAdmin(target.id, next);
-      memberActions.mutate((m) => (m ? { ...m, is_admin: next } : m));
+      member.patch({ is_admin: next });
       toast.success(
         next
           ? `صار ${memberNameOf(target)} قايد — يفعل عنده من تسجيله الياي.`
@@ -222,8 +225,9 @@ function MemberProfileScreen() {
           الأعضاء
         </button>
 
-        <ErrorBoundary
-          fallback={(_err, reset) => (
+        <member.Section
+          skeleton={<SkeletonCard lines={6} />}
+          error={(retry) => (
             <EmptyState
               icon={Users}
               title="ما قدرنا نجيب العضو"
@@ -232,8 +236,7 @@ function MemberProfileScreen() {
                 <Button
                   variant="secondary"
                   onClick={() => {
-                    reset();
-                    void memberActions.refetch();
+                    retry();
                     void statsActions.refetch();
                   }}
                 >
@@ -243,53 +246,51 @@ function MemberProfileScreen() {
             />
           )}
         >
-          <Suspense fallback={<SkeletonCard lines={6} />}>
-            <Show
-              when={member()}
-              fallback={
-                <EmptyState
-                  icon={Users}
-                  title="ما لقينا العضو"
-                  description="يمكن انمسح أو الرابط غلط."
-                  action={
-                    <Button variant="secondary" onClick={goBack}>
-                      رجوع للأعضاء
-                    </Button>
-                  }
+          <Show
+            when={member.value()}
+            fallback={
+              <EmptyState
+                icon={Users}
+                title="ما لقينا العضو"
+                description="يمكن انمسح أو الرابط غلط."
+                action={
+                  <Button variant="secondary" onClick={goBack}>
+                    رجوع للأعضاء
+                  </Button>
+                }
+              />
+            }
+          >
+            {(m) => (
+              <>
+                <MemberProfile
+                  member={m()}
+                  isMe={isMe()}
+                  isAdmin={auth.isAdmin()}
+                  isMajor={isMajorThisMonth()}
+                  stats={stats()}
+                  employPending={employPending()}
+                  onToggleEmployed={() => void toggleEmployed(m())}
+                  onEditDetails={() => setEditOpen(true)}
+                  onChangeRole={() => setRoleTarget(m())}
+                  onRemove={() => setRemoveTarget(m())}
                 />
-              }
-            >
-              {(m) => (
-                <>
-                  <MemberProfile
-                    member={m()}
-                    isMe={isMe()}
-                    isAdmin={auth.isAdmin()}
-                    isMajor={isMajorThisMonth()}
-                    stats={stats()}
-                    employPending={employPending()}
-                    onToggleEmployed={() => void toggleEmployed(m())}
-                    onEditDetails={() => setEditOpen(true)}
-                    onChangeRole={() => setRoleTarget(m())}
-                    onRemove={() => setRemoveTarget(m())}
-                  />
-                  {/* Admin: edit this member's details. The generalized sheet
+                {/* Admin: edit this member's details. The generalized sheet
                       persists via adminUpdateMember (NOT the auth store) and
                       refetches the member resource on save. */}
-                  <Show when={auth.isAdmin() && !isMe()}>
-                    <EditProfileSheet
-                      open={editOpen()}
-                      onOpenChange={setEditOpen}
-                      profile={m()}
-                      save={saveMemberDetails}
-                      onSaved={() => void memberActions.refetch()}
-                    />
-                  </Show>
-                </>
-              )}
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+                <Show when={auth.isAdmin() && !isMe()}>
+                  <EditProfileSheet
+                    open={editOpen()}
+                    onOpenChange={setEditOpen}
+                    profile={m()}
+                    save={saveMemberDetails}
+                    onSaved={() => void member.refresh()}
+                  />
+                </Show>
+              </>
+            )}
+          </Show>
+        </member.Section>
       </main>
 
       {/* Promote/demote confirmation — iOS-style bottom sheet. The copy carries

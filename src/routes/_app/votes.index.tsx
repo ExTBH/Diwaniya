@@ -6,22 +6,14 @@
  * each newest-first) as tappable cards and opens the "سوّ تصويت" sheet to create
  * one. Tapping a card navigates to the detail screen where ballots are cast.
  *
- * The list is read through createResource (keyed on the user id, so ballotCount /
- * myVoted reflect the current voter) and wrapped in its own <Suspense> skeleton +
- * <ErrorBoundary> retry. On create the list refetches so the new vote appears.
+ * The list is a createListResource keyed on the user id (so ballotCount /
+ * myVoted reflect the current voter), rendered inside its own `<votes.Section>`
+ * skeleton + retry. Creating a vote refreshes the list in place — the new card
+ * appears without the section flashing back to skeletons.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Inbox, Plus, Vote } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { CreateVoteSheet } from '~/features/votes/components/CreateVoteSheet';
 import { errorText } from '~/features/votes/errorText';
@@ -29,6 +21,7 @@ import { VoteCard } from '~/features/votes/components/VoteCard';
 import { fetchVotes } from '~/features/votes/queries';
 import type { VoteListItem } from '~/features/votes/schema';
 import { useAuth } from '~/lib/auth';
+import { createListResource } from '~/lib/data';
 
 /** `?create=1` (from the Home quick action / FAB) opens the create sheet on arrival. */
 interface VotesSearch {
@@ -43,14 +36,14 @@ export const Route = createFileRoute('/_app/votes/')({
 });
 
 /** Small inline retry surface for a section that failed to load — surfaces the real error. */
-function SectionError(props: { error: unknown; reset: () => void }) {
+function SectionError(props: { error: unknown; retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب التصاويت"
       description={`صار خطأ — جرّب مرة ثانية. (${errorText(props.error)})`}
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -64,14 +57,16 @@ function VotesScreen() {
 
   // Votes for the current user (carries ballotCount + myVoted). Keyed on the user
   // id so it refetches if the session changes.
-  const [votes, votesActions] = createResource(
+  const votes = createListResource(
     () => auth.user()?.id ?? null,
-    (id) => fetchVotes(id),
+    (id: string) => fetchVotes(id),
   );
 
-  // The query orders newest-first; surface OPEN votes on top of that.
+  // The query orders newest-first; surface OPEN votes on top of that. The
+  // comparator reads `status`, so a vote closing re-sorts — but a change to any
+  // OTHER field doesn't re-run this, it just updates the card that shows it.
   const sorted = createMemo<VoteListItem[]>(() =>
-    [...(votes() ?? [])].sort((a, b) => {
+    [...votes.rows()].sort((a, b) => {
       const aOpen = a.status === 'open' ? 0 : 1;
       const bOpen = b.status === 'open' ? 0 : 1;
       if (aOpen !== bOpen) return aOpen - bOpen;
@@ -103,42 +98,36 @@ function VotesScreen() {
 
         {/* Votes list */}
         <section class="flex flex-col gap-2.5" aria-label="قائمة التصاويت">
-          <ErrorBoundary
-            fallback={(err: unknown, reset) => <SectionError error={err} reset={reset} />}
+          <votes.Section
+            skeleton={
+              <div class="flex flex-col gap-2.5">
+                <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
+              </div>
+            }
+            error={(retry, error) => <SectionError error={error} retry={retry} />}
           >
-            <Suspense
+            <Show
+              when={sorted().length > 0}
               fallback={
-                <div class="flex flex-col gap-2.5">
-                  <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
-                </div>
+                <EmptyState
+                  icon={Vote}
+                  title="ما فيه تصاويت"
+                  description="عندك قرار للجماعة؟ سوّ تصويت وخلّهم يقولون رأيهم 🤝"
+                  action={
+                    <Button variant="gold" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
+                      سوّ تصويت
+                    </Button>
+                  }
+                />
               }
             >
-              <Show
-                when={sorted().length > 0}
-                fallback={
-                  <EmptyState
-                    icon={Vote}
-                    title="ما فيه تصاويت"
-                    description="عندك قرار للجماعة؟ سوّ تصويت وخلّهم يقولون رأيهم 🤝"
-                    action={
-                      <Button variant="gold" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
-                        سوّ تصويت
-                      </Button>
-                    }
-                  />
-                }
-              >
-                <For each={sorted()}>
-                  {(vote) => (
-                    <VoteCard
-                      vote={vote}
-                      onSelect={(id) => void navigate({ to: `/votes/${id}` })}
-                    />
-                  )}
-                </For>
-              </Show>
-            </Suspense>
-          </ErrorBoundary>
+              <For each={sorted()}>
+                {(vote) => (
+                  <VoteCard vote={vote} onSelect={(id) => void navigate({ to: `/votes/${id}` })} />
+                )}
+              </For>
+            </Show>
+          </votes.Section>
         </section>
       </main>
 
@@ -146,7 +135,7 @@ function VotesScreen() {
       <CreateVoteSheet
         open={createOpen()}
         onOpenChange={setCreateOpen}
-        onCreated={() => void votesActions.refetch()}
+        onCreated={() => void votes.refresh()}
       />
     </>
   );

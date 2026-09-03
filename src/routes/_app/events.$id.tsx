@@ -9,22 +9,14 @@
  * delete is the destructive action) and delete (confirm sheet → deleteEvent →
  * navigate back).
  *
- * The event is read through createResource (keyed on id + user) and wrapped in its
- * own <Suspense> skeleton + <ErrorBoundary> retry; a <Show> handles the not-found
+ * The event is a createRecordResource (keyed on id + user) rendered inside its
+ * own `<event.Section>` skeleton + retry — an RSVP reconciles the new roll-ups
+ * into the record on screen instead of re-mounting it; a <Show> handles the not-found
  * (null) case. Counts/dates route through lib/format + the display helpers.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { CalendarDays, ChevronRight, MapPin, NotebookPen, Trash2 } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-  useTransition,
-} from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { DeleteEventSheet } from '~/features/events/components/DeleteEventSheet';
@@ -38,6 +30,7 @@ import {
 import { fetchEvent } from '~/features/events/queries';
 import type { EventWithRsvps, RsvpMember } from '~/features/events/schema';
 import { useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 import { toArabicDigits } from '~/lib/format';
 
 export const Route = createFileRoute('/_app/events/$id')({
@@ -45,14 +38,14 @@ export const Route = createFileRoute('/_app/events/$id')({
 });
 
 /** Inline retry surface for a failed load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={CalendarDays}
       title="ما قدرنا نجيب المناسبة"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -112,8 +105,9 @@ function EventDetailScreen() {
 
   // Always fetch (userId falls back to '' — the _app guard guarantees a session);
   // avoids a "not found" flash during the hydration window.
-  const [event, eventActions] = createResource(
-    () => ({ id: params().id, userId: auth.user()?.id ?? '' }),
+  const eventKey = createMemo(() => ({ id: params().id, userId: auth.user()?.id ?? '' }));
+  const event = createRecordResource(
+    () => eventKey(),
     (key) => fetchEvent(key.id, key.userId),
   );
 
@@ -121,22 +115,20 @@ function EventDetailScreen() {
 
   // Creator-or-admin may manage (RLS enforces; this only gates the UI affordance).
   const canManage = createMemo<boolean>(() => {
-    const e = event();
+    const e = event.value();
     if (!e) return false;
     return auth.isAdmin() || e.created_by === auth.user()?.id;
   });
 
-  // RSVP flips the member's own choice optimistically (inside RsvpButtons), but
-  // the going/declining counts and attendee avatar rows are server roll-ups the
-  // optimistic flip can't reproduce, so a refetch is genuinely needed. Running
-  // it inside a transition lands the authoritative roll-ups WITHOUT re-suspending
-  // the detail <Suspense> and flashing its skeleton.
-  const [, startReconcile] = useTransition();
-
-  function refetch(): Promise<void> {
-    return startReconcile(() => {
-      void eventActions.refetch();
-    });
+  /**
+   * RSVP flips the member's own choice optimistically (inside RsvpButtons), but
+   * the going/declining counts and the attendee avatar rows are server roll-ups
+   * the local flip can't reproduce, so a fetch is genuinely needed. It lands as
+   * a reconcile into the record: the counts and the avatar row update, the rest
+   * of the screen doesn't move.
+   */
+  function refresh(): Promise<void> {
+    return event.refresh();
   }
 
   function goBack(): void {
@@ -157,38 +149,39 @@ function EventDetailScreen() {
           المناسبات
         </button>
 
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={5} />}>
-            <Show
-              when={event()}
-              fallback={
-                <EmptyState
-                  icon={CalendarDays}
-                  title="ما لقينا المناسبة"
-                  description="يمكن انلغت أو الرابط غلط."
-                  action={
-                    <Button variant="secondary" onClick={goBack}>
-                      رجوع للمناسبات
-                    </Button>
-                  }
-                />
-              }
-            >
-              {(ev) => (
-                <EventDetail
-                  event={ev()}
-                  canManage={canManage()}
-                  onChanged={refetch}
-                  onDelete={() => setDeleteOpen(true)}
-                />
-              )}
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+        <event.Section
+          skeleton={<SkeletonCard lines={5} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={event.value()}
+            fallback={
+              <EmptyState
+                icon={CalendarDays}
+                title="ما لقينا المناسبة"
+                description="يمكن انلغت أو الرابط غلط."
+                action={
+                  <Button variant="secondary" onClick={goBack}>
+                    رجوع للمناسبات
+                  </Button>
+                }
+              />
+            }
+          >
+            {(ev) => (
+              <EventDetail
+                event={ev()}
+                canManage={canManage()}
+                onChanged={refresh}
+                onDelete={() => setDeleteOpen(true)}
+              />
+            )}
+          </Show>
+        </event.Section>
       </main>
 
       {/* Delete confirm — only meaningful when the event is loaded + manageable. */}
-      <Show when={event()}>
+      <Show when={event.value()}>
         {(ev) => (
           <DeleteEventSheet
             open={deleteOpen()}

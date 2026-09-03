@@ -6,12 +6,14 @@
  *   0) Month fund total — the whole-group صندوق الشهر: collected so far vs target,
  *      progress, days left, paid count (FundPotCard).
  *   1) Dues hero — the signed-in member's own status; gold "ادفع الحين" CTA opens
- *      the PaySheet. Claim / unclaim are OPTIMISTIC (flip the local row + my row,
- *      then refetch to reconcile).
+ *      the PaySheet. Claim / unclaim are OPTIMISTIC: they patch my record and my
+ *      row on the board, so only those two change.
  *   2) Split breakdown — القسط + الكبار surcharge, from the diwaniya config and
  *      this route's rotation read (SplitBreakdown itself is presentational).
  *   3) Member status board — every member's row; القايد gets inline أكّد / تراجع
- *      admin controls, also optimistic with refetch reconcile.
+ *      admin controls, also optimistic: confirming one member patches THAT row's
+ *      status (see lib/data) — the board doesn't rebuild and nothing re-fetches
+ *      unless the write fails.
  *
  * Data: month key is fetched first (fetchCurrentFundMonth → string | null); the
  * dependent resources are keyed off it, so a null month simply leaves them
@@ -30,7 +32,6 @@ import {
   createMemo,
   createResource,
   createSignal,
-  useTransition,
 } from 'solid-js';
 import { Button, EmptyState, SaduBand, Skeleton, SkeletonCard } from '~/components/ui';
 import { FundPotCard } from '~/features/fund/components/FundPotCard';
@@ -50,6 +51,7 @@ import {
 import type { PaymentStatus } from '~/features/payments/schema';
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
+import { createListResource, createRecordResource } from '~/lib/data';
 import { toast } from '~/lib/toast';
 
 export const Route = createFileRoute('/_app/payments')({
@@ -57,14 +59,14 @@ export const Route = createFileRoute('/_app/payments')({
 });
 
 /** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب البيانات"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -93,7 +95,7 @@ function PaymentsScreen() {
 
   // 2b) Whole-group month fund totals — keyed off the open month; a null month
   //     leaves it un-fetched, like the other month-keyed resources here.
-  const [summary, summaryActions] = createResource(month, (m) => fetchFundSummary(m));
+  const fundSummary = createRecordResource(month, (m: string) => fetchFundSummary(m));
 
   // 2c) The month's دوران الكبار rows, for the split breakdown. Read here rather
   //     than inside SplitBreakdown so it reuses this route's month key instead of
@@ -108,51 +110,47 @@ function PaymentsScreen() {
     const id = memberId();
     return m && id ? { month: m, memberId: id } : null;
   });
-  const [myPayment, myPaymentActions] = createResource(myKey, (k) =>
-    fetchMyPayment(k.month, k.memberId),
+  const myPayment = createRecordResource(
+    () => myKey(),
+    (k) => fetchMyPayment(k.month, k.memberId),
   );
 
   // 4) The whole-month status board.
-  const [board, boardActions] = createResource(month, (m) => fetchMonthPayments(m));
+  const board = createListResource(month, (m: string) => fetchMonthPayments(m));
 
   // --- PaySheet open state ---
   const [paySheetOpen, setPaySheetOpen] = createSignal(false);
 
   // Amount the current member owes = base + major extra (from their own row).
   const myExpected = createMemo<number>(() => {
-    const p = myPayment();
+    const p = myPayment.value();
     return p ? p.base_amount + p.major_extra : 0;
   });
 
   /**
-   * Optimistically set a member's status on the board (mutate the resource in
-   * place), then return so the caller can fire the real mutation + refetch.
+   * Optimistically set a member's status on the board. One field on one row, so
+   * only that row's badge (and its أكّد / تراجع control) re-renders.
    */
   function patchBoardStatus(paymentId: string, status: PaymentStatus): void {
-    boardActions.mutate((rows) =>
-      rows?.map((row) => (row.id === paymentId ? { ...row, status } : row)),
-    );
+    board.patch(paymentId, { status });
   }
 
   /** Optimistically set my own row's status. */
   function patchMyStatus(status: PaymentStatus): void {
-    myPaymentActions.mutate((p) => (p ? { ...p, status } : p));
+    myPayment.patch({ status });
   }
 
   /** Reconcile every payment resource against the server. */
   async function reconcile(): Promise<void> {
-    await Promise.all([boardActions.refetch(), myPaymentActions.refetch()]);
+    await Promise.all([board.refresh(), myPayment.refresh()]);
   }
 
   // The month-total card (collected/paid-count) is server-derived from confirmed
-  // payments — only admin confirm/unconfirm changes it. Refetch it inside a
-  // transition so the total updates WITHOUT re-suspending the FundPotCard's
-  // <Suspense> and flashing its skeleton.
-  const [, startSummaryReconcile] = useTransition();
-  function refetchSummary(): Promise<void> {
-    return startSummaryReconcile(() => {
-      void summaryActions.refetch();
-    });
+  // payments — only admin confirm/unconfirm changes it. The refresh reconciles
+  // into the card on screen, so the total ticks up without the FundPotCard
+  // flashing back to its skeleton.
+  function refreshSummary(): Promise<void> {
+    return fundSummary.refresh();
   }
 
   /**
@@ -173,7 +171,7 @@ function PaymentsScreen() {
 
   // --- member: claim / unclaim (optimistic) ---
   async function handleClaim(): Promise<void> {
-    const p = myPayment();
+    const p = myPayment.value();
     if (!p) return;
     setPaySheetOpen(false);
     patchMyStatus('claimed');
@@ -182,7 +180,7 @@ function PaymentsScreen() {
   }
 
   async function handleUnclaim(): Promise<void> {
-    const p = myPayment();
+    const p = myPayment.value();
     if (!p) return;
     patchMyStatus('unpaid');
     patchBoardStatus(p.id, 'unpaid');
@@ -192,18 +190,18 @@ function PaymentsScreen() {
   // --- admin: confirm / set-unpaid (optimistic) ---
   async function handleConfirm(paymentId: string): Promise<void> {
     patchBoardStatus(paymentId, 'paid');
-    if (myPayment()?.id === paymentId) patchMyStatus('paid');
+    if (myPayment.value()?.id === paymentId) patchMyStatus('paid');
     await runOptimistic(() => adminConfirmPayment(paymentId));
     // Confirming adds this member's cut to the collected total — refresh it.
-    void refetchSummary();
+    void refreshSummary();
   }
 
   async function handleSetUnpaid(paymentId: string): Promise<void> {
     patchBoardStatus(paymentId, 'unpaid');
-    if (myPayment()?.id === paymentId) patchMyStatus('unpaid');
+    if (myPayment.value()?.id === paymentId) patchMyStatus('unpaid');
     await runOptimistic(() => adminSetUnpaid(paymentId));
     // Un-confirming removes their cut from the collected total — refresh it.
-    void refetchSummary();
+    void refreshSummary();
   }
 
   return (
@@ -216,7 +214,7 @@ function PaymentsScreen() {
             never suspends or throws): errored → retry surface, still loading →
             skeleton, resolved-null → the designed "no month yet" empty state,
             open month → the sections (each with its own boundary + skeleton). */}
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+        <ErrorBoundary fallback={(_err, reset) => <SectionError retry={reset} />}>
           <Switch
             fallback={
               <EmptyState
@@ -227,46 +225,48 @@ function PaymentsScreen() {
             }
           >
             <Match when={monthData.state === 'errored'}>
-              <SectionError reset={() => void monthActions.refetch()} />
+              <SectionError retry={() => void monthActions.refetch()} />
             </Match>
             <Match when={monthData.state !== 'ready'}>
               <SkeletonCard lines={3} />
             </Match>
             <Match when={month()}>
               {/* 0) Month fund total — collected so far vs target (whole-group view). */}
-              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-                <Suspense fallback={<SkeletonCard lines={3} />}>
-                  <Show when={summary()}>{(s) => <FundPotCard summary={s()} />}</Show>
-                </Suspense>
-              </ErrorBoundary>
+              <fundSummary.Section
+                skeleton={<SkeletonCard lines={3} />}
+                error={(retry) => <SectionError retry={retry} />}
+              >
+                <Show when={fundSummary.value()}>{(s) => <FundPotCard summary={s()} />}</Show>
+              </fundSummary.Section>
 
               {/* 1) Dues hero — my own status. */}
-              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-                <Suspense fallback={<SkeletonCard lines={2} />}>
-                  <Show
-                    when={myPayment()}
-                    fallback={
-                      <EmptyState
-                        icon={Wallet}
-                        title="ما عندك قسط هالشهر"
-                        description="ما عندك قسط مفتوح لهالشهر بعد."
-                      />
-                    }
-                  >
-                    {(p) => (
-                      <DuesHero
-                        status={p().status}
-                        expected={myExpected()}
-                        onPay={() => setPaySheetOpen(true)}
-                        onUnclaim={handleUnclaim}
-                      />
-                    )}
-                  </Show>
-                </Suspense>
-              </ErrorBoundary>
+              <myPayment.Section
+                skeleton={<SkeletonCard lines={2} />}
+                error={(retry) => <SectionError retry={retry} />}
+              >
+                <Show
+                  when={myPayment.value()}
+                  fallback={
+                    <EmptyState
+                      icon={Wallet}
+                      title="ما عندك قسط هالشهر"
+                      description="ما عندك قسط مفتوح لهالشهر بعد."
+                    />
+                  }
+                >
+                  {(p) => (
+                    <DuesHero
+                      status={p().status}
+                      expected={myExpected()}
+                      onPay={() => setPaySheetOpen(true)}
+                      onUnclaim={handleUnclaim}
+                    />
+                  )}
+                </Show>
+              </myPayment.Section>
 
               {/* 2) Split breakdown — from the diwaniya config. */}
-              <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
+              <ErrorBoundary fallback={(_err, reset) => <SectionError retry={reset} />}>
                 <Suspense fallback={<SkeletonCard lines={3} />}>
                   <Show when={diwaniya()}>
                     {(d) => <SplitBreakdown diwaniya={d()} rotation={rotation() ?? []} />}
@@ -277,44 +277,41 @@ function PaymentsScreen() {
               {/* 3) Member status board. */}
               <section class="flex flex-col gap-2.5" aria-label="حالة الأعضاء">
                 <h2 class="text-ink-soft text-[12px] font-bold">الأعضاء</h2>
-                <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-                  <Suspense
+                <board.Section
+                  skeleton={
+                    <div class="flex flex-col gap-2.5">
+                      <For each={[0, 1, 2, 3, 4]}>
+                        {() => <Skeleton height={62} radius="var(--radius-card)" />}
+                      </For>
+                    </div>
+                  }
+                  error={(retry) => <SectionError retry={retry} />}
+                >
+                  <Show
+                    when={board.rows().length > 0}
                     fallback={
-                      <div class="flex flex-col gap-2.5">
-                        <For each={[0, 1, 2, 3, 4]}>
-                          {() => <Skeleton height={62} radius="var(--radius-card)" />}
-                        </For>
-                      </div>
+                      <EmptyState
+                        icon={Inbox}
+                        title="ما فيه أقساط بعد"
+                        description="أول ما القايد يفتح قسط الشهر بتبيّن الأسماء هني."
+                      />
                     }
                   >
-                    <Show
-                      when={board()}
-                      fallback={
-                        <EmptyState
-                          icon={Inbox}
-                          title="ما فيه أقساط بعد"
-                          description="أول ما القايد يفتح قسط الشهر بتبيّن الأسماء هني."
-                        />
-                      }
-                    >
-                      {(rows) => (
-                        <div class="flex flex-col gap-2.5">
-                          <For each={rows()}>
-                            {(payment) => (
-                              <MemberStatusRow
-                                payment={payment}
-                                isMe={payment.member_id === memberId()}
-                                isAdmin={isAdmin()}
-                                onConfirm={() => handleConfirm(payment.id)}
-                                onSetUnpaid={() => handleSetUnpaid(payment.id)}
-                              />
-                            )}
-                          </For>
-                        </div>
-                      )}
-                    </Show>
-                  </Suspense>
-                </ErrorBoundary>
+                    <div class="flex flex-col gap-2.5">
+                      <For each={board.rows()}>
+                        {(payment) => (
+                          <MemberStatusRow
+                            payment={payment}
+                            isMe={payment.member_id === memberId()}
+                            isAdmin={isAdmin()}
+                            onConfirm={() => handleConfirm(payment.id)}
+                            onSetUnpaid={() => handleSetUnpaid(payment.id)}
+                          />
+                        )}
+                      </For>
+                    </div>
+                  </Show>
+                </board.Section>
               </section>
             </Match>
           </Switch>
@@ -334,7 +331,7 @@ function PaymentsScreen() {
               onOpenChange={setPaySheetOpen}
               diwaniya={d()}
               expected={myExpected()}
-              paymentId={myPayment()?.id ?? null}
+              paymentId={myPayment.value()?.id ?? null}
               onClaim={handleClaim}
             />
           )}

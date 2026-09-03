@@ -22,8 +22,9 @@
  * authored anything that a delete would orphan.
  */
 import { MailX, UserPlus } from 'lucide-solid';
-import { For, Show, type Component, createResource, createSignal } from 'solid-js';
+import { For, Show, type Component, createSignal } from 'solid-js';
 import { Button, Card, Sheet } from '~/components/ui';
+import { createListResource } from '~/lib/data';
 import { inviteMember, removeMember } from '~/features/admin/queries';
 import { fetchPendingInvites } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
@@ -42,8 +43,10 @@ export const InviteSection: Component = () => {
 
   const [busy, setBusy] = createSignal(false);
 
-  // The invites nobody has taken up yet.
-  const [pending, { refetch: refetchPending }] = createResource(fetchPendingInvites);
+  // The invites nobody has taken up yet. A list resource so revoking one drops
+  // THAT row and nothing else — this read used to sit outside any local
+  // boundary, so its refetch re-suspended the whole admin route.
+  const pending = createListResource(fetchPendingInvites);
 
   // Revoke flow: pick one, confirm in a bottom sheet, then removeMember.
   const [revokeTarget, setRevokeTarget] = createSignal<Profile | null>(null);
@@ -57,7 +60,7 @@ export const InviteSection: Component = () => {
       await removeMember({ user_id: target.id });
       toast.success(`ألغينا دعوة ${inviteeName(target)}`);
       setRevokeTarget(null);
-      void refetchPending();
+      pending.remove(target.id);
     } catch {
       toast.error('ما قدرنا نلغي الدعوة. جرّب مرة ثانية.');
     } finally {
@@ -83,7 +86,7 @@ export const InviteSection: Component = () => {
         email: value,
         display_name: displayName,
       });
-      void refetchPending();
+      void pending.refresh();
       if (mailed) {
         toast.show(`دعينا ${displayName} للديوانية`, 'success', 'وصله رمز دخول على إيميله.');
       } else {
@@ -135,37 +138,42 @@ export const InviteSection: Component = () => {
           {busy() ? 'نرسل…' : 'أرسل الدعوة'}
         </Button>
 
-        {/* Invites nobody has opened yet — the only ones worth revoking. */}
-        <Show when={(pending() ?? []).length > 0}>
-          <div class="border-line flex flex-col gap-2 border-t pt-4">
-            <span class="text-ink text-[13px] font-bold">
-              دعوات ما انفتحت ({toArabicDigits((pending() ?? []).length)})
-            </span>
-            <p class="text-ink-soft text-[11px] leading-relaxed">
-              هؤلاء انرسلت لهم دعوة وما دشّوا بعد. تقدر تعيد الإرسال بنفس الإيميل، أو تلغي الدعوة.
-            </p>
-            <For each={pending()}>
-              {(invitee) => (
-                <div class="border-line bg-surface rounded-button flex items-center justify-between gap-2 border px-3 py-2">
-                  <span class="text-ink min-w-0 flex-1 truncate text-[13px] font-bold">
-                    {inviteeName(invitee)}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`ألغِ دعوة ${inviteeName(invitee)}`}
-                    disabled={busy() || revoking()}
-                    onClick={() => setRevokeTarget(invitee)}
-                    class="text-danger rounded-pill inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 text-[12px] font-bold transition-transform active:scale-[0.97] disabled:opacity-50"
-                    style={{ 'background-color': 'var(--danger-fill)' }}
-                  >
-                    <MailX size="1.1em" aria-hidden="true" />
-                    ألغِ الدعوة
-                  </button>
-                </div>
-              )}
-            </For>
-          </div>
-        </Show>
+        {/* Invites nobody has opened yet — the only ones worth revoking. The
+            section has no skeleton and no error surface on purpose: this is a
+            secondary list under a form that works without it, so it simply isn't
+            there until it loads, and a failed load costs the form nothing. */}
+        <pending.Section skeleton={null} error={() => null}>
+          <Show when={pending.rows().length > 0}>
+            <div class="border-line flex flex-col gap-2 border-t pt-4">
+              <span class="text-ink text-[13px] font-bold">
+                دعوات ما انفتحت ({toArabicDigits(pending.rows().length)})
+              </span>
+              <p class="text-ink-soft text-[11px] leading-relaxed">
+                هؤلاء انرسلت لهم دعوة وما دشّوا بعد. تقدر تعيد الإرسال بنفس الإيميل، أو تلغي الدعوة.
+              </p>
+              <For each={pending.rows()}>
+                {(invitee) => (
+                  <div class="border-line bg-surface rounded-button flex items-center justify-between gap-2 border px-3 py-2">
+                    <span class="text-ink min-w-0 flex-1 truncate text-[13px] font-bold">
+                      {inviteeName(invitee)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`ألغِ دعوة ${inviteeName(invitee)}`}
+                      disabled={busy() || revoking()}
+                      onClick={() => setRevokeTarget(invitee)}
+                      class="text-danger rounded-pill inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 text-[12px] font-bold transition-transform active:scale-[0.97] disabled:opacity-50"
+                      style={{ 'background-color': 'var(--danger-fill)' }}
+                    >
+                      <MailX size="1.1em" aria-hidden="true" />
+                      ألغِ الدعوة
+                    </button>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+        </pending.Section>
       </form>
 
       {/* Revoke confirmation. Deliberately calmer than the members-list remove

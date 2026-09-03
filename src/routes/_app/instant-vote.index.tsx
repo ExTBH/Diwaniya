@@ -7,42 +7,36 @@
  * instant vote (newest first) and links each into its detail; the "سوّ تصويت
  * سريع" CTA opens CreateInstantVoteSheet.
  *
- * The list is read through createResource and wrapped in its own <Suspense>
- * skeleton + <ErrorBoundary> retry. Resolved-winner names are resolved by
- * mapping result_place_id against the food directory (fetched once). On create
- * the list refetches so the new vote appears. Counts route through lib/format.
+ * The list is a createListResource, rendered inside its own `<votes.Section>`
+ * skeleton + retry. Resolved-winner names come from mapping result_place_id
+ * against the food directory (fetched once). Creating a vote refreshes the list
+ * in place — the new card appears without the section flashing back to
+ * skeletons. Counts route through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import { Utensils, Zap } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { CreateInstantVoteSheet } from '~/features/instant-vote/components/CreateInstantVoteSheet';
 import { InstantVoteCard } from '~/features/instant-vote/components/InstantVoteCard';
 import { fetchInstantVotes } from '~/features/instant-vote/queries';
 import { fetchFoodPlaces } from '~/features/food/queries';
 import { useAuth } from '~/lib/auth';
+import { createListResource } from '~/lib/data';
 
 export const Route = createFileRoute('/_app/instant-vote/')({
   component: InstantVoteScreen,
 });
 
 /** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Utensils}
       title="ما قدرنا نجيب التصويتات"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -54,9 +48,9 @@ function InstantVoteScreen() {
   const auth = useAuth();
 
   // Instant votes for the current user (carries myVoted). Keyed on the user id.
-  const [votes, votesActions] = createResource(
+  const votes = createListResource(
     () => auth.user()?.id ?? null,
-    (id) => fetchInstantVotes(id),
+    (id: string) => fetchInstantVotes(id),
   );
 
   // The food directory — used only to resolve a winner's name for resolved votes.
@@ -87,42 +81,41 @@ function InstantVoteScreen() {
 
         {/* Votes list */}
         <section class="flex flex-col gap-2.5" aria-label="قائمة التصويتات السريعة">
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense
+          <votes.Section
+            skeleton={
+              <div class="flex flex-col gap-2.5">
+                <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
+              </div>
+            }
+            error={(retry) => <SectionError retry={retry} />}
+          >
+            <Show
+              when={votes.rows().length > 0}
               fallback={
-                <div class="flex flex-col gap-2.5">
-                  <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
-                </div>
+                <EmptyState
+                  icon={Utensils}
+                  title="ما فيه تصويتات"
+                  description="جوعان؟ سوّ تصويت وخلّ الجماعة يقررون وين العشا 🤝"
+                  action={
+                    <Button variant="gold" leadingIcon={Zap} onClick={() => setCreateOpen(true)}>
+                      سوّ تصويت سريع
+                    </Button>
+                  }
+                />
               }
             >
-              <Show
-                when={(votes() ?? []).length > 0}
-                fallback={
-                  <EmptyState
-                    icon={Utensils}
-                    title="ما فيه تصويتات"
-                    description="جوعان؟ سوّ تصويت وخلّ الجماعة يقررون وين العشا 🤝"
-                    action={
-                      <Button variant="gold" leadingIcon={Zap} onClick={() => setCreateOpen(true)}>
-                        سوّ تصويت سريع
-                      </Button>
+              <For each={votes.rows()}>
+                {(vote) => (
+                  <InstantVoteCard
+                    vote={vote}
+                    resultName={
+                      vote.result_place_id ? (nameById().get(vote.result_place_id) ?? null) : null
                     }
                   />
-                }
-              >
-                <For each={votes()}>
-                  {(vote) => (
-                    <InstantVoteCard
-                      vote={vote}
-                      resultName={
-                        vote.result_place_id ? (nameById().get(vote.result_place_id) ?? null) : null
-                      }
-                    />
-                  )}
-                </For>
-              </Show>
-            </Suspense>
-          </ErrorBoundary>
+                )}
+              </For>
+            </Show>
+          </votes.Section>
         </section>
       </main>
 
@@ -130,7 +123,7 @@ function InstantVoteScreen() {
       <CreateInstantVoteSheet
         open={createOpen()}
         onOpenChange={setCreateOpen}
-        onCreated={() => void votesActions.refetch()}
+        onCreated={() => void votes.refresh()}
       />
     </>
   );

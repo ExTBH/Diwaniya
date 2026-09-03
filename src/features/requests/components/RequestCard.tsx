@@ -15,7 +15,7 @@
  */
 import { Check, RotateCcw, ThumbsUp, Trash2, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
-import { Show, Suspense, createSignal, lazy } from 'solid-js';
+import { Show, Suspense, createEffect, createSignal, lazy, on } from 'solid-js';
 import { Badge, Button, Card, ProgressBar } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { useAuth } from '~/lib/auth';
@@ -69,9 +69,28 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
     return onDeleted ? onDeleted() : props.onChanged();
   }
 
-  // Optimistic overrides: null means "use the server value from props".
+  // Optimistic overrides: null/0 mean "use the server value from props".
   const [optimisticMine, setOptimisticMine] = createSignal<boolean | null>(null);
   const [optimisticDelta, setOptimisticDelta] = createSignal(0);
+
+  /**
+   * Clear the overlay the moment the server value it was standing in for lands.
+   *
+   * The row is reconciled IN PLACE now (see lib/data/listResource) — this card
+   * is no longer thrown away and rebuilt by the host's refetch, which is what
+   * used to reset these signals. Without this, an approval would be counted
+   * twice: once by the server in `approvalCount`, once again by the stale delta.
+   */
+  createEffect(
+    on(
+      () => [props.request.approvalCount, props.request.myApproval] as const,
+      () => {
+        setOptimisticMine(null);
+        setOptimisticDelta(0);
+      },
+      { defer: true },
+    ),
+  );
 
   const status = (): RequestWithMeta['status'] => props.request.status;
   const isOpen = (): boolean => status() === 'open';

@@ -18,22 +18,14 @@
  * hands, not a secret ballot, and `vote_ballots` has always been readable by every
  * member, so this shows data the client already had and was discarding.
  *
- * The detail is read through createResource (keyed on id + user id) wrapped in its
- * own <Suspense> skeleton + <ErrorBoundary> retry. All numbers/dates go through
- * lib/format.
+ * The detail is a createRecordResource (keyed on id + user id) rendered inside
+ * its own `<detail.Section>` skeleton + retry. A cast ballot refreshes it, and
+ * the new tally is reconciled INTO the record on screen — the counts and bars
+ * change, the page doesn't. All numbers/dates go through lib/format.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { ArrowRight, Inbox, Lock, Trash2 } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-  useTransition,
-} from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Badge, Button, Card, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { DeleteVoteSheet } from '~/features/votes/components/DeleteVoteSheet';
@@ -42,6 +34,7 @@ import { errorText } from '~/features/votes/errorText';
 import { closeVote, fetchVoteDetail } from '~/features/votes/queries';
 import type { VoteDetail, VoteVoter } from '~/features/votes/schema';
 import { useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 import { formatTimeUntil, isPast, nameInitial, toArabicDigits } from '~/lib/format';
 import { useNow } from '~/lib/useNow';
 
@@ -50,14 +43,14 @@ export const Route = createFileRoute('/_app/votes/$id')({
 });
 
 /** Small inline retry surface for a section that failed to load — surfaces the real error. */
-function SectionError(props: { error: unknown; reset: () => void }) {
+function SectionError(props: { error: unknown; retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب التصويت"
       description={`صار خطأ — جرّب مرة ثانية. (${errorText(props.error)})`}
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -70,24 +63,23 @@ function VoteDetailScreen() {
   const auth = useAuth();
   const navigate = useNavigate();
 
-  // Keyed on id + user id so the tally + myBallot reflect the right voter.
-  const [detail, detailActions] = createResource(
-    () => ({ id: params().id, userId: auth.user()?.id ?? null }),
+  // Keyed on id + user id so the tally + myBallot reflect the right voter. The
+  // key is a memo so its identity is stable between reads (see `stale`).
+  const voteKey = createMemo(() => ({ id: params().id, userId: auth.user()?.id ?? null }));
+  const detail = createRecordResource(
+    () => voteKey(),
     ({ id, userId }) => fetchVoteDetail(id, userId ?? ''),
   );
 
-  // Reconcile inside a transition: casting a ballot recomputes the tally and
-  // closing computes the winner (server-derived), so a refetch is genuinely
-  // needed — but wrapping it keeps the detail <Suspense> from re-suspending and
-  // flashing its skeleton. The optimistic overlay shows the change instantly,
-  // and we await the transition before clearing it so the server tally is in
-  // place when the overlay drops (no flash of stale data).
-  const [, startReconcile] = useTransition();
-
-  function refetch(): Promise<void> {
-    return startReconcile(() => {
-      void detailActions.refetch();
-    });
+  /**
+   * Casting a ballot recomputes the tally and closing computes the winner —
+   * both server-derived, so a fetch is genuinely needed. It lands as a reconcile
+   * into the record already on screen: the counts and the bars move, nothing
+   * re-mounts, and the ballot cards' optimistic overlay drops onto the server's
+   * numbers rather than onto a rebuilt page.
+   */
+  function refresh(): Promise<void> {
+    return detail.refresh();
   }
 
   const [deleteOpen, setDeleteOpen] = createSignal(false);
@@ -111,37 +103,36 @@ function VoteDetailScreen() {
         </button>
 
         <section aria-label="تفاصيل التصويت">
-          <ErrorBoundary
-            fallback={(err: unknown, reset) => <SectionError error={err} reset={reset} />}
+          <detail.Section
+            skeleton={<SkeletonCard lines={5} />}
+            error={(retry, err) => <SectionError error={err} retry={retry} />}
           >
-            <Suspense fallback={<SkeletonCard lines={5} />}>
-              <Show
-                when={detail()}
-                fallback={
-                  <EmptyState
-                    icon={Inbox}
-                    title="التصويت مو موجود"
-                    description="يمكن انحذف أو الرابط غلط."
-                  />
-                }
-              >
-                {(vote) => (
-                  <VoteBody
-                    vote={vote()}
-                    currentUserId={auth.user()?.id ?? null}
-                    isAdmin={auth.isAdmin()}
-                    onChanged={refetch}
-                    onDelete={() => setDeleteOpen(true)}
-                  />
-                )}
-              </Show>
-            </Suspense>
-          </ErrorBoundary>
+            <Show
+              when={detail.value()}
+              fallback={
+                <EmptyState
+                  icon={Inbox}
+                  title="التصويت مو موجود"
+                  description="يمكن انحذف أو الرابط غلط."
+                />
+              }
+            >
+              {(vote) => (
+                <VoteBody
+                  vote={vote()}
+                  currentUserId={auth.user()?.id ?? null}
+                  isAdmin={auth.isAdmin()}
+                  onChanged={refresh}
+                  onDelete={() => setDeleteOpen(true)}
+                />
+              )}
+            </Show>
+          </detail.Section>
         </section>
       </main>
 
       {/* Delete confirm — only meaningful once the vote is loaded. */}
-      <Show when={detail()}>
+      <Show when={detail.value()}>
         {(vote) => (
           <DeleteVoteSheet
             open={deleteOpen()}
