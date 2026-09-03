@@ -61,8 +61,23 @@ alter table public.payments rename column base_amount to amount;
 alter table public.payments
   add column is_major boolean not null default false;
 
-alter table public.payments
-  rename constraint payments_base_amount_check to payments_amount_check;
+-- Cosmetic: keep the check constraint's name in step with the column. Guarded
+-- because a deploy must never fail on a statement that changes no behaviour —
+-- the name is whatever the original inline `check (base_amount >= 0)` was
+-- auto-named, and this migration has already cost one failed deploy.
+do $$
+begin
+  if exists (
+    select 1
+    from pg_constraint
+    where conname = 'payments_base_amount_check'
+      and conrelid = 'public.payments'::regclass
+  ) then
+    alter table public.payments
+      rename constraint payments_base_amount_check to payments_amount_check;
+  end if;
+end
+$$;
 
 ------------------------------------------------------------------------------
 -- 2) Fold the surcharge into the amount, and derive the mark from it.
@@ -71,6 +86,28 @@ alter table public.payments
 -- is a كبير for a month if they were on that month's rotation, or if they were
 -- carrying a surcharge on the payment row itself (the two agree everywhere the
 -- invariant held; the OR is what makes this migration not depend on that).
+--
+-- THE GUARD HAS TO COME OFF FOR THIS ONE STATEMENT. `payments` carries a BEFORE
+-- UPDATE trigger (enforce_payment_update) whose whole job is to refuse an edit
+-- to the money columns from anyone who is not القايد — and a migration is never
+-- القايد: it runs with no JWT, so `is_admin()` is false and `auth.uid()` is
+-- null, and the very first row raises «You can only update your own payment».
+--
+-- That is not hypothetical: this migration passed a local `supabase db reset`
+-- and then failed on the first real deploy, because a reset applies migrations
+-- to an EMPTY payments table (the seed runs afterwards), so the UPDATE touched
+-- zero rows and the row trigger never fired. On the live database it touches
+-- every قسط the group has ever recorded.
+--
+-- Disabling the trigger for the fold is the honest fix — narrower than loosening
+-- the guard itself, which would have to start trusting a null `auth.uid()` and
+-- would therefore weaken it for every other caller forever. The re-enable is not
+-- a loose end: `supabase db push` runs each migration inside a transaction, so
+-- if anything below fails the DISABLE rolls back with it and the guard is never
+-- left off. It names the one trigger (not `disable trigger all`) so the
+-- updated_at stamp still fires — these rows genuinely changed.
+alter table public.payments disable trigger payments_enforce_update;
+
 update public.payments p
 set
   amount = round(p.amount + p.major_extra, 3),
@@ -81,6 +118,8 @@ set
       where r.month = p.month
         and r.member_id = p.member_id
     );
+
+alter table public.payments enable trigger payments_enforce_update;
 
 -- The surcharge column goes only after §2 has folded it into `amount`, so no
 -- migration order can lose money. Its check constraint goes with it.
