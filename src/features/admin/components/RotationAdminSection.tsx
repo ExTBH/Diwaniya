@@ -30,22 +30,13 @@
  * month (or null) and the group config.
  */
 import { SlidersHorizontal } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-  lazy,
-  type Component,
-} from 'solid-js';
+import { For, Show, Suspense, createMemo, createSignal, lazy, type Component } from 'solid-js';
 import { Badge, Button, Card, EmptyState, ListRow, SkeletonCard } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { fetchFundMonth } from '~/features/fund/queries';
 import type { Diwaniya } from '~/features/fund/schema';
+import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { SectionRetry } from './SectionRetry';
 
@@ -65,20 +56,26 @@ function initialOf(name: string): string {
 }
 
 export const RotationAdminSection: Component<RotationAdminSectionProps> = (props) => {
-  const [rotation, { refetch }] = createResource(
+  const rotation = createListResource(
     () => props.month,
-    (month) => fetchMonthRotation(month),
+    (month: string) => fetchMonthRotation(month),
+    { key: 'member_id' },
   );
 
   // The month's STORED target, to compare against what the rotation implies.
-  const [fundMonth, { refetch: refetchFundMonth }] = createResource(
+  const fundMonth = createRecordResource(
     () => props.month,
-    (month) => fetchFundMonth(month),
+    (month: string) => fetchFundMonth(month),
+    { key: 'month' },
   );
 
-  /** Refetch both halves of the comparison after any write. */
-  async function refetchAll(): Promise<void> {
-    await Promise.all([refetch(), refetchFundMonth()]);
+  /**
+   * Refresh both halves of the comparison after any write. Reconciled in place,
+   * so re-composing الكبار updates the rows and the total where they are instead
+   * of flashing this card back to a skeleton.
+   */
+  async function refreshAll(): Promise<void> {
+    await Promise.all([rotation.refresh(), fundMonth.refresh()]);
   }
 
   const [composeOpen, setComposeOpen] = createSignal(false);
@@ -91,7 +88,7 @@ export const RotationAdminSection: Component<RotationAdminSectionProps> = (props
     setComposeOpen(true);
   }
 
-  const rows = createMemo(() => rotation() ?? []);
+  const rows = createMemo(() => rotation.rows());
   const hasDraw = (): boolean => rows().length > 0;
   /** The month's real major total — the sum of the actual rows, not a product. */
   const majorTotal = createMemo(() => rows().reduce((sum, r) => sum + r.extra_amount, 0));
@@ -110,7 +107,7 @@ export const RotationAdminSection: Component<RotationAdminSectionProps> = (props
    * `base_split × member_target` can't invent a mismatch out of 0.0000001.
    */
   const storedTargetMismatch = createMemo(() => {
-    const stored = fundMonth.state === 'ready' ? (fundMonth()?.target ?? null) : null;
+    const stored = fundMonth.value()?.target ?? null;
     if (stored === null) return null;
     const round3 = (n: number): number => Math.round(n * 1000) / 1000;
     return round3(stored) === round3(expectedTarget()) ? null : stored;
@@ -140,8 +137,11 @@ export const RotationAdminSection: Component<RotationAdminSectionProps> = (props
           }
         >
           {(month) => (
-            <ErrorBoundary fallback={(_e, reset) => <SectionRetry reset={reset} />}>
-              <Suspense fallback={<SkeletonCard lines={3} />}>
+            <>
+              <rotation.Section
+                skeleton={<SkeletonCard lines={3} />}
+                error={(retry) => <SectionRetry retry={retry} />}
+              >
                 <Show
                   when={hasDraw()}
                   fallback={
@@ -215,7 +215,7 @@ export const RotationAdminSection: Component<RotationAdminSectionProps> = (props
                     {hasDraw() ? 'عدّل الكبار' : 'رتّب الكبار'}
                   </Button>
                 </div>
-              </Suspense>
+              </rotation.Section>
 
               {/* Hand-composition — mounted only once opened (lazy chunk). */}
               <Show when={composeMounted()}>
@@ -226,12 +226,12 @@ export const RotationAdminSection: Component<RotationAdminSectionProps> = (props
                     month={month()}
                     current={rows()}
                     onSaved={() => {
-                      void refetchAll();
+                      void refreshAll();
                     }}
                   />
                 </Suspense>
               </Show>
-            </ErrorBoundary>
+            </>
           )}
         </Show>
       </section>

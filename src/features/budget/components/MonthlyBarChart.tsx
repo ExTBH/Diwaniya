@@ -19,7 +19,7 @@ import { formatBHD } from '~/lib/format';
 
 export interface MonthlyBarChartProps {
   /** Six months, oldest → newest, zero-filled (from fetchMonthlyTotals). */
-  data: MonthlySpend[];
+  data: readonly MonthlySpend[];
 }
 
 // design-system: gradients — maroon base climbing into the gold fill, so bars

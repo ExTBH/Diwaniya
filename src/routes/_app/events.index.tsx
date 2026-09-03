@@ -6,25 +6,16 @@
  * معتذر); the rest of the upcoming events follow as ListRows that open the detail.
  * Past events are dropped from this screen (it's about what's coming).
  *
- * The list is read through createResource (keyed on the user id so myRsvp is
- * correct) and wrapped in its own <Suspense> skeleton + <ErrorBoundary> retry.
- * "سوّ مناسبة" opens the CreateEventSheet; on create/RSVP the list refetches so the
- * server's authoritative counts + ordering land. Dates/counts route through
- * lib/format + the event display helpers.
+ * The list is a createListResource keyed on the user id (so myRsvp is correct),
+ * rendered inside its own `<events.Section>` skeleton + retry. "سوّ مناسبة" opens
+ * the CreateEventSheet; an RSVP refreshes the list so the server's authoritative
+ * roll-ups land — reconciled row by row, so the hero updates its counts in place
+ * and the rows below it don't move. Dates/counts route through lib/format + the
+ * event display helpers.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { CalendarDays, PartyPopper, Plus } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  useTransition,
-} from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import { Button, EmptyState, IconTile, ListRow, SaduBand, SkeletonCard } from '~/components/ui';
 import { AttendeeStack } from '~/features/events/components/AttendeeStack';
 import { CreateEventSheet } from '~/features/events/components/CreateEventSheet';
@@ -33,6 +24,7 @@ import { eventWhenLabel } from '~/features/events/components/eventDisplay';
 import { fetchEvents } from '~/features/events/queries';
 import type { EventWithRsvps } from '~/features/events/schema';
 import { useAuth } from '~/lib/auth';
+import { createListResource } from '~/lib/data';
 
 /** `?create=1` (from the Home quick action / FAB) opens the create sheet on arrival. */
 interface EventsSearch {
@@ -47,14 +39,14 @@ export const Route = createFileRoute('/_app/events/')({
 });
 
 /** Small inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={CalendarDays}
       title="ما قدرنا نجيب المناسبات"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -67,16 +59,16 @@ function EventsScreen() {
   const navigate = useNavigate();
 
   // Events for the current user (carry myRsvp + roll-ups). Keyed on the user id.
-  const [events, eventsActions] = createResource(
+  const events = createListResource(
     () => auth.user()?.id ?? null,
-    (id) => fetchEvents(id),
+    (id: string) => fetchEvents(id),
   );
 
   // Only what's coming. fetchEvents returns ascending by start time, so this stays
   // ordered soonest-first; the head is the hero, the tail is the list.
   const upcoming = createMemo<EventWithRsvps[]>(() => {
     const now = Date.now();
-    return (events() ?? []).filter((e) => new Date(e.starts_at).getTime() >= now);
+    return events.rows().filter((e) => new Date(e.starts_at).getTime() >= now);
   });
 
   const hero = (): EventWithRsvps | undefined => upcoming()[0];
@@ -93,17 +85,15 @@ function EventsScreen() {
     void navigate({ to: '/events', search: {}, replace: true });
   });
 
-  // RSVP flips the member's own choice optimistically (inside RsvpButtons), but
-  // the going/declining counts, attendee avatars and ordering are server
-  // roll-ups the optimistic flip can't reproduce, so a refetch is genuinely
-  // needed. Running it inside a transition lands the authoritative roll-ups
-  // WITHOUT re-suspending the list <Suspense> and flashing its skeletons.
-  const [, startReconcile] = useTransition();
-
-  function refetch(): Promise<void> {
-    return startReconcile(() => {
-      void eventsActions.refetch();
-    });
+  /**
+   * RSVP flips the member's own choice optimistically (inside RsvpButtons), but
+   * the going/declining counts, the attendee avatars and the ordering are server
+   * roll-ups the local flip can't reproduce, so a fetch is genuinely needed. The
+   * refresh reconciles into the rows on screen: the hero's counts change, its
+   * avatar stack gains one, and nothing else in the list is touched.
+   */
+  function refresh(): Promise<void> {
+    return events.refresh();
   }
 
   return (
@@ -118,68 +108,67 @@ function EventsScreen() {
         </Button>
 
         <section class="flex flex-col gap-[18px]" aria-label="قائمة المناسبات">
-          <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-            <Suspense
+          <events.Section
+            skeleton={
+              <div class="flex flex-col gap-2.5">
+                <For each={[0, 1, 2]}>{() => <SkeletonCard lines={3} />}</For>
+              </div>
+            }
+            error={(retry) => <SectionError retry={retry} />}
+          >
+            <Show
+              when={upcoming().length > 0}
               fallback={
-                <div class="flex flex-col gap-2.5">
-                  <For each={[0, 1, 2]}>{() => <SkeletonCard lines={3} />}</For>
-                </div>
+                <EmptyState
+                  icon={PartyPopper}
+                  title="ما فيه مناسبات جاية"
+                  description="سوّ أول مناسبة وخبّر الجماعة 🎉"
+                  action={
+                    <Button variant="gold" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
+                      سوّ مناسبة
+                    </Button>
+                  }
+                />
               }
             >
-              <Show
-                when={upcoming().length > 0}
-                fallback={
-                  <EmptyState
-                    icon={PartyPopper}
-                    title="ما فيه مناسبات جاية"
-                    description="سوّ أول مناسبة وخبّر الجماعة 🎉"
-                    action={
-                      <Button variant="gold" leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
-                        سوّ مناسبة
-                      </Button>
-                    }
+              {/* Next-event hero */}
+              <Show when={hero()}>
+                {(next) => (
+                  <NextEventHero
+                    event={next()}
+                    onOpen={() => void navigate({ to: '/events/$id', params: { id: next().id } })}
+                    onChanged={() => void refresh()}
                   />
-                }
-              >
-                {/* Next-event hero */}
-                <Show when={hero()}>
-                  {(next) => (
-                    <NextEventHero
-                      event={next()}
-                      onOpen={() => void navigate({ to: '/events/$id', params: { id: next().id } })}
-                      onChanged={() => void refetch()}
-                    />
-                  )}
-                </Show>
-
-                {/* Remaining upcoming events */}
-                <Show when={rest().length > 0}>
-                  <div class="flex flex-col gap-2.5">
-                    <span class="text-ink-soft text-[12px] font-bold">باقي المناسبات</span>
-                    <For each={rest()}>
-                      {(event) => (
-                        <ListRow
-                          leading={<IconTile icon={CalendarDays} />}
-                          title={event.title}
-                          subtitle={eventWhenLabel(event)}
-                          trailing={
-                            <AttendeeStack
-                              members={event.goingMembers}
-                              count={event.goingCount}
-                              max={3}
-                            />
-                          }
-                          onClick={() =>
-                            void navigate({ to: '/events/$id', params: { id: event.id } })
-                          }
-                        />
-                      )}
-                    </For>
-                  </div>
-                </Show>
+                )}
               </Show>
-            </Suspense>
-          </ErrorBoundary>
+
+              {/* Remaining upcoming events */}
+              <Show when={rest().length > 0}>
+                <div class="flex flex-col gap-2.5">
+                  <span class="text-ink-soft text-[12px] font-bold">باقي المناسبات</span>
+                  <For each={rest()}>
+                    {(event) => (
+                      <ListRow
+                        leading={<IconTile icon={CalendarDays} />}
+                        title={event.title}
+                        subtitle={eventWhenLabel(event)}
+                        trailing={
+                          <AttendeeStack
+                            members={event.goingMembers}
+                            count={event.goingCount}
+                            max={3}
+                          />
+                        }
+                        onClick={() =>
+                          void navigate({ to: '/events/$id', params: { id: event.id } })
+                        }
+                      />
+                    )}
+                  </For>
+                </div>
+              </Show>
+            </Show>
+          </events.Section>
         </section>
       </main>
 
@@ -187,7 +176,7 @@ function EventsScreen() {
       <CreateEventSheet
         open={createOpen()}
         onOpenChange={setCreateOpen}
-        onCreated={() => void refetch()}
+        onCreated={() => void refresh()}
       />
     </>
   );

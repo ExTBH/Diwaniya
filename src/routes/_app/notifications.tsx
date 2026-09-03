@@ -9,12 +9,13 @@
  * the list behind a confirm sheet. When push is supported but not yet granted, a
  * "فعّل التنبيهات" card lets the member enable web push.
  *
- * Data is read through createResource (keyed on the user id) and wrapped in its own
- * <Suspense> skeleton + <ErrorBoundary> retry. Mutations do NOT refetch — they
- * mutate() the held list optimistically, because a refetch re-suspends the
- * resource and flashes the whole list back to a skeleton to change one row (see
- * applyOptimistic); the app-icon badge tracks the unread count via
- * the capability helper (a no-op when unsupported). All numbers go through
+ * The list is a createListResource keyed on the user id, rendered inside its own
+ * `<items.Section>` skeleton + retry. Mutations do NOT refetch: they patch or
+ * drop the affected ROW (see applyLocal), so marking one reminder read updates
+ * that row's gold dot and nothing else — no round trip, no re-suspend, and the
+ * rest of the list isn't even touched. Only a FAILED write refreshes, to snap
+ * back to server truth. The app-icon badge tracks the unread count via the
+ * capability helper (a no-op when unsupported). All numbers go through
  * lib/format — never raw digits in the UI.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
@@ -47,16 +48,7 @@ import {
   Zap,
 } from 'lucide-solid';
 import type { LucideIcon } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-} from 'solid-js';
+import { For, Show, createEffect, createMemo, createResource, createSignal } from 'solid-js';
 import { Button, Card, EmptyState, IconTile, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
 import {
   dismiss,
@@ -68,6 +60,7 @@ import {
 import type { Notification, NotificationType } from '~/features/notifications/schema';
 import { useAuth } from '~/lib/auth';
 import { setBadge, clearBadge } from '~/lib/capabilities';
+import { createListResource } from '~/lib/data';
 import { formatRelativeTime, isToday, toArabicDigits } from '~/lib/format';
 import { getPushStatus, subscribeToPush } from '~/lib/push';
 import { toast } from '~/lib/toast';
@@ -126,14 +119,14 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
 };
 
 /** Small inline retry surface for the list when it fails to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Inbox}
       title="ما قدرنا نجيب التذكيرات"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -249,13 +242,16 @@ function NotificationsScreen() {
   const userId = createMemo(() => auth.user()?.id ?? null);
 
   // List keyed on the user id; a null source means it simply doesn't fetch.
-  // `mutate` is how every mutation below updates it — see applyOptimistic.
-  const [items, { mutate }] = createResource(userId, (id) => fetchNotifications(id));
+  // Every mutation below writes THIS list directly — see applyLocal.
+  const items = createListResource(
+    () => userId(),
+    (id: string) => fetchNotifications(id),
+  );
 
   // "نمسح كل التذكيرات؟" confirm sheet.
   const [confirmClear, setConfirmClear] = createSignal(false);
 
-  const unreadCount = createMemo(() => (items() ?? []).filter((n) => !n.read).length);
+  const unreadCount = createMemo(() => items.rows().filter((n) => !n.read).length);
 
   // Keep the app-icon badge in sync with the unread count (no-op when unsupported).
   createEffect(() => {
@@ -264,8 +260,12 @@ function NotificationsScreen() {
     else clearBadge();
   });
 
-  const today = createMemo(() => (items() ?? []).filter((n) => isToday(new Date(n.created_at))));
-  const earlier = createMemo(() => (items() ?? []).filter((n) => !isToday(new Date(n.created_at))));
+  const today = createMemo<readonly Notification[]>(() =>
+    items.rows().filter((n) => isToday(new Date(n.created_at))),
+  );
+  const earlier = createMemo<readonly Notification[]>(() =>
+    items.rows().filter((n) => !isToday(new Date(n.created_at))),
+  );
 
   // Push enable affordance, driven by the REAL subscription state (browser
   // subscription + DB row), not by Notification.permission. `.state`/`.latest` are
@@ -279,33 +279,28 @@ function NotificationsScreen() {
   /**
    * Every mutation here writes the list LOCALLY and leaves it there.
    *
-   * It used to `refetch()`, which reads as the whole page reloading: reading a
-   * resource inside <Suspense> re-suspends it while the refetch is in flight, so
-   * dismissing one reminder swapped the entire list for the skeleton and then
-   * rebuilt it — a full flash to remove one row. The server is already the
-   * source of truth for what we just told it; mutate() applies the same change
-   * to the list we're holding, with no round trip and no re-suspend.
+   * It used to `refetch()`, which reads as the whole page reloading: dismissing
+   * one reminder swapped the entire list for the skeleton and rebuilt it. Now
+   * `apply` touches only the rows that changed — a read flips one row's `read`
+   * field, a dismiss drops one row's DOM node — with no round trip.
    *
-   * On failure the previous list goes back and the member is told, so the UI
-   * never quietly disagrees with the database.
+   * On failure we refresh instead of stitching the old list back: the server is
+   * the authority on what a failed write left behind, and the refresh no longer
+   * costs a skeleton. The member is told either way, so the UI never quietly
+   * disagrees with the database.
    */
-  function applyOptimistic(
-    next: (list: Notification[]) => Notification[],
-    write: () => Promise<void>,
-  ): void {
-    const previous = items() ?? [];
-    mutate(next(previous));
-
+  function applyLocal(apply: () => void, write: () => Promise<void>): void {
+    apply();
     void write().catch(() => {
-      mutate(previous);
+      void items.refresh();
       toast.error('ما ضبطت، حاول مرة ثانية.');
     });
   }
 
   const onOpen = (n: Notification): void => {
     if (!n.read) {
-      applyOptimistic(
-        (list) => list.map((row) => (row.id === n.id ? { ...row, read: true } : row)),
+      applyLocal(
+        () => items.patch(n.id, { read: true }),
         () => markRead(n.id),
       );
     }
@@ -313,8 +308,8 @@ function NotificationsScreen() {
   };
 
   const onDismiss = (id: string): void => {
-    applyOptimistic(
-      (list) => list.filter((row) => row.id !== id),
+    applyLocal(
+      () => items.remove(id),
       () => dismiss(id),
     );
   };
@@ -322,8 +317,9 @@ function NotificationsScreen() {
   const onMarkAll = (): void => {
     const id = userId();
     if (!id) return;
-    applyOptimistic(
-      (list) => list.map((row) => (row.read ? row : { ...row, read: true })),
+    const unread = items.rows().filter((row) => !row.read);
+    applyLocal(
+      () => unread.forEach((row) => items.patch(row.id, { read: true })),
       () => markAllRead(id),
     );
   };
@@ -337,8 +333,9 @@ function NotificationsScreen() {
     const id = userId();
     if (!id) return;
     setConfirmClear(false);
-    applyOptimistic(
-      () => [],
+    const all = items.rows().map((row) => row.id);
+    applyLocal(
+      () => all.forEach((rowId) => items.remove(rowId)),
       () => dismissAll(id),
     );
   };
@@ -355,7 +352,7 @@ function NotificationsScreen() {
           <Show
             when={unreadCount() > 0}
             fallback={
-              <Show when={(items() ?? []).length > 0}>
+              <Show when={items.rows().length > 0}>
                 <button
                   type="button"
                   class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[13px] font-bold"
@@ -381,46 +378,47 @@ function NotificationsScreen() {
           <EnablePushCard onDone={() => void refetchPush()} />
         </Show>
 
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={4} />}>
-            <Show
-              when={(items() ?? []).length > 0}
-              fallback={
-                <EmptyState
-                  icon={Bell}
-                  title="ما عندك تذكيرات 🌙"
-                  description="أول ما يصير شي يهمك بنوصلك خبر هني."
-                />
-              }
-            >
-              <div class="flex flex-col gap-[14px]">
-                <Show when={today().length > 0}>
-                  <section class="flex flex-col gap-[9px]">
-                    <h2 class="text-ink-soft px-1 text-[12px] font-bold">
-                      اليوم · {toArabicDigits(today().length)}
-                    </h2>
-                    <For each={today()}>
-                      {(item) => (
-                        <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
-                      )}
-                    </For>
-                  </section>
-                </Show>
+        <items.Section
+          skeleton={<SkeletonCard lines={4} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={items.rows().length > 0}
+            fallback={
+              <EmptyState
+                icon={Bell}
+                title="ما عندك تذكيرات 🌙"
+                description="أول ما يصير شي يهمك بنوصلك خبر هني."
+              />
+            }
+          >
+            <div class="flex flex-col gap-[14px]">
+              <Show when={today().length > 0}>
+                <section class="flex flex-col gap-[9px]">
+                  <h2 class="text-ink-soft px-1 text-[12px] font-bold">
+                    اليوم · {toArabicDigits(today().length)}
+                  </h2>
+                  <For each={today()}>
+                    {(item) => (
+                      <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
+                    )}
+                  </For>
+                </section>
+              </Show>
 
-                <Show when={earlier().length > 0}>
-                  <section class="flex flex-col gap-[9px]">
-                    <h2 class="text-ink-soft px-1 text-[12px] font-bold">قبل</h2>
-                    <For each={earlier()}>
-                      {(item) => (
-                        <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
-                      )}
-                    </For>
-                  </section>
-                </Show>
-              </div>
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+              <Show when={earlier().length > 0}>
+                <section class="flex flex-col gap-[9px]">
+                  <h2 class="text-ink-soft px-1 text-[12px] font-bold">قبل</h2>
+                  <For each={earlier()}>
+                    {(item) => (
+                      <NotificationRow item={item} onOpen={onOpen} onDismiss={onDismiss} />
+                    )}
+                  </For>
+                </section>
+              </Show>
+            </div>
+          </Show>
+        </items.Section>
       </main>
 
       {/* Clearing the whole list has no undo, so it gets a confirm — the same
@@ -428,8 +426,8 @@ function NotificationsScreen() {
       <Sheet open={confirmClear()} onOpenChange={setConfirmClear} title="نمسح كل التذكيرات؟">
         <div class="flex flex-col gap-4">
           <p class="text-ink-soft text-[14px] leading-relaxed">
-            بتنمسح كل التذكيرات عندك — {toArabicDigits((items() ?? []).length)} تذكير. ما فيه رجعة،
-            بس ما بتفوتك أي شي جاي.
+            بتنمسح كل التذكيرات عندك — {toArabicDigits(items.rows().length)} تذكير. ما فيه رجعة، بس
+            ما بتفوتك أي شي جاي.
           </p>
           <Button variant="primary" fullWidth leadingIcon={Trash2} onClick={onDeleteAll}>
             امسحها كلها

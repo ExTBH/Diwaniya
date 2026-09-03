@@ -14,7 +14,7 @@
  */
 import { Check, RotateCcw, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
-import { Show, createSignal, mergeProps, splitProps } from 'solid-js';
+import { Show, createEffect, createSignal, mergeProps, on, splitProps } from 'solid-js';
 import { Button } from '~/components/ui';
 import { useAuth } from '~/lib/auth';
 import { setRsvp } from '../queries';
@@ -39,6 +39,20 @@ export const RsvpButtons: Component<RsvpButtonsProps> = (props) => {
   const [optimistic, setOptimistic] = createSignal<RsvpStatus | null>(null);
   // Force the chooser open (after "غيرت رأيي") even when a choice already exists.
   const [editing, setEditing] = createSignal(false);
+
+  /**
+   * Drop the optimistic choice once the server value lands. The event row is
+   * reconciled IN PLACE now (see lib/data), so this component is no longer
+   * rebuilt by the host's refresh — and a local override that outlives the
+   * value it was standing in for would keep overriding every later change.
+   */
+  createEffect(
+    on(
+      () => local.myRsvp,
+      () => setOptimistic(null),
+      { defer: true },
+    ),
+  );
 
   const current = (): RsvpStatus | null => optimistic() ?? local.myRsvp;
   // Show the two-button chooser when there's no choice yet, or the user reopened it.

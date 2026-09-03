@@ -6,6 +6,11 @@
  * "خلصتها" button while pending, and a tappable "تم ✓" while done — the toggle
  * is reversible (the DB trigger stamps/clears done_at server-side). Other
  * members' turns are read-only: a "تم ✓" / "باقي" badge.
+ *
+ * The toggle reports the new status up through `onPatch` BEFORE the write, so
+ * the host patches this one row and the button flips on the tap rather than a
+ * round trip later; `onChanged` then reconciles the server-derived parts. On
+ * failure the patch is reversed — the row never quietly disagrees with the DB.
  */
 import { Check } from 'lucide-solid';
 import type { Component } from 'solid-js';
@@ -21,7 +26,12 @@ export interface ChoreOccurrenceRowProps {
   occurrence: OccurrenceWithChore;
   /** True when this turn belongs to the signed-in member (enables the toggle). */
   mine: boolean;
-  /** Called after a successful toggle so the host can refetch the board. */
+  /**
+   * Apply these fields to THIS row now (the host owns the list; see lib/data).
+   * Optional — a read-only row never calls it.
+   */
+  onPatch?: (changes: Partial<OccurrenceWithChore>) => void;
+  /** Called after a successful toggle so the host can reconcile the board. */
   onChanged?: () => void;
 }
 
@@ -39,12 +49,17 @@ export const ChoreOccurrenceRow: Component<ChoreOccurrenceRowProps> = (props) =>
     props.occurrence.status === 'pending' && props.occurrence.due_date < todayDateOnly();
 
   async function toggle(): Promise<void> {
+    const wasDone = done();
+    const next = wasDone ? 'pending' : 'done';
     setBusy(true);
+    // Flip this row now — the tap is the feedback, not the round trip.
+    props.onPatch?.({ status: next });
     try {
-      await markOccurrence(props.occurrence.id, done() ? 'pending' : 'done');
-      toast.success(done() ? 'رجّعناها لك' : 'عفية عليك 👏');
+      await markOccurrence(props.occurrence.id, next);
+      toast.success(wasDone ? 'رجّعناها لك' : 'عفية عليك 👏');
       props.onChanged?.();
     } catch {
+      props.onPatch?.({ status: wasDone ? 'done' : 'pending' });
       toast.error('ما زبطت، حاول مرة ثانية.');
     } finally {
       setBusy(false);

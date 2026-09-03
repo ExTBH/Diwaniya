@@ -61,7 +61,7 @@ export interface ComposeRotationSheetProps {
   /** The open fund month (first-of-month date string) being composed. */
   month: string;
   /** The month's current rotation; the picker opens seeded from it. */
-  current: RotationMember[];
+  current: readonly RotationMember[];
   /** Called after a successful save so the caller can refetch. */
   onSaved: () => void;
 }
@@ -113,7 +113,7 @@ const ComposeRotationSheet: Component<ComposeRotationSheetProps> = (props) => {
   // handleOpenChange is the one place that re-seeds it.
   const [draft, setDraft] = createStore<Draft>(untrack(() => seedFrom(props.current)));
 
-  function seedFrom(rows: RotationMember[]): Draft {
+  function seedFrom(rows: readonly RotationMember[]): Draft {
     const next: Draft = {};
     for (const row of rows) next[row.member_id] = amountText(row.extra_amount);
     return next;

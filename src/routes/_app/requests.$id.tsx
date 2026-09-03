@@ -21,26 +21,27 @@
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { ChevronRight, MessageSquarePlus } from 'lucide-solid';
-import { ErrorBoundary, Show, Suspense, createResource, useTransition } from 'solid-js';
+import { Show, createMemo } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { fetchDiwaniya } from '~/features/fund/queries';
 import { RequestCard } from '~/features/requests/components/RequestCard';
 import { fetchRequest } from '~/features/requests/queries';
 import { useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 
 export const Route = createFileRoute('/_app/requests/$id')({
   component: RequestDetailScreen,
 });
 
 /** Inline retry surface for a failed load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={MessageSquarePlus}
       title="ما قدرنا نجيب الطلب"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -55,24 +56,25 @@ function RequestDetailScreen() {
 
   // userId falls back to '' — the _app guard guarantees a session, and fetching
   // unconditionally avoids a "not found" flash during the hydration window.
-  const [request, requestActions] = createResource(
-    () => ({ id: params().id, userId: auth.user()?.id ?? '' }),
+  const requestKey = createMemo(() => ({ id: params().id, userId: auth.user()?.id ?? '' }));
+  const request = createRecordResource(
+    () => requestKey(),
     (key) => fetchRequest(key.id, key.userId),
   );
 
-  const [diwaniya, diwaniyaActions] = createResource(fetchDiwaniya);
+  // A record resource, not a plain one: it is read INSIDE the Section below, and
+  // a plain resource's refetch would re-suspend that boundary (flashing the
+  // screen) even though the request record itself reconciles in place.
+  const diwaniya = createRecordResource(fetchDiwaniya);
 
-  // RequestCard flips وافق optimistically, but the server may promote the طلب to
-  // 'approved' on the threshold-th approval — a roll-up the optimistic flip
-  // cannot reproduce. Reconcile inside a transition so the authoritative state
-  // lands WITHOUT re-suspending this screen and flashing its skeleton.
-  const [, startReconcile] = useTransition();
-
-  function refetch(): Promise<void> {
-    return startReconcile(() => {
-      void requestActions.refetch();
-      void diwaniyaActions.refetch();
-    });
+  /**
+   * RequestCard flips وافق optimistically, but the server may promote the طلب to
+   * 'approved' on the threshold-th approval — a roll-up the local flip cannot
+   * reproduce. The refresh reconciles into the record on screen, so the count
+   * and the badge change in place instead of the screen re-mounting.
+   */
+  async function refresh(): Promise<void> {
+    await Promise.all([request.refresh(), diwaniya.refresh()]);
   }
 
   function goBack(): void {
@@ -93,40 +95,41 @@ function RequestDetailScreen() {
           الطلبات
         </button>
 
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense fallback={<SkeletonCard lines={4} />}>
-            {/* Both resources are read in the `when`, so one skeleton gates both.
-                diwaniya is compared to undefined, not truthiness: a missing config
-                row resolves to null and still counts as loaded. */}
-            <Show
-              when={diwaniya() !== undefined && request()}
-              fallback={
-                <EmptyState
-                  icon={MessageSquarePlus}
-                  title="ما لقينا الطلب"
-                  description="يمكن انلغى أو الرابط غلط."
-                  action={
-                    <Button variant="secondary" onClick={goBack}>
-                      رجوع للطلبات
-                    </Button>
-                  }
-                />
-              }
-            >
-              {(req) => (
-                <RequestCard
-                  request={req()}
-                  threshold={diwaniya()?.approval_threshold ?? 0}
-                  onChanged={() => void refetch()}
-                  // Deleting from HERE can't just refetch — the طلب is gone, so
-                  // this screen would settle on its "ما لقينا الطلب" state. Go
-                  // back to the list instead.
-                  onDeleted={goBack}
-                />
-              )}
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+        <request.Section
+          skeleton={<SkeletonCard lines={4} />}
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          {/* The threshold loads under THIS section's skeleton and retry — see
+              lib/data's Sync: a resource is only ever read inside a Section. */}
+          <diwaniya.Sync />
+          <Show
+            when={request.value()}
+            fallback={
+              <EmptyState
+                icon={MessageSquarePlus}
+                title="ما لقينا الطلب"
+                description="يمكن انلغى أو الرابط غلط."
+                action={
+                  <Button variant="secondary" onClick={goBack}>
+                    رجوع للطلبات
+                  </Button>
+                }
+              />
+            }
+          >
+            {(req) => (
+              <RequestCard
+                request={req()}
+                threshold={diwaniya.value()?.approval_threshold ?? 0}
+                onChanged={() => void refresh()}
+                // Deleting from HERE can't just refetch — the طلب is gone, so
+                // this screen would settle on its "ما لقينا الطلب" state. Go
+                // back to the list instead.
+                onDeleted={goBack}
+              />
+            )}
+          </Show>
+        </request.Section>
       </main>
     </>
   );

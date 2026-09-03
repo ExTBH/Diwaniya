@@ -20,16 +20,7 @@
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Check, Dice5, MapPin, MessageCircle, Phone, Trash2, Utensils } from 'lucide-solid';
-import {
-  ErrorBoundary,
-  For,
-  Show,
-  Suspense,
-  createMemo,
-  createResource,
-  createSignal,
-  useTransition,
-} from 'solid-js';
+import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
 import {
   Badge,
   Button,
@@ -51,6 +42,7 @@ import {
 } from '~/features/instant-vote/queries';
 import type { InstantVoteDetail } from '~/features/instant-vote/schema';
 import { useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 import { can } from '~/lib/capabilities';
 import { toArabicDigits } from '~/lib/format';
 
@@ -59,14 +51,14 @@ export const Route = createFileRoute('/_app/instant-vote/$id')({
 });
 
 /** Inline retry surface for a section that failed to load. */
-function SectionError(props: { reset: () => void }) {
+function SectionError(props: { retry: () => void }) {
   return (
     <EmptyState
       icon={Utensils}
       title="ما قدرنا نجيب التصويت"
       description="صار خطأ بسيط — جرّب مرة ثانية."
       action={
-        <Button variant="secondary" onClick={() => props.reset()}>
+        <Button variant="secondary" onClick={() => props.retry()}>
           إعادة المحاولة
         </Button>
       }
@@ -83,8 +75,9 @@ function InstantVoteDetailScreen() {
   // fetch (userId falls back to '' — the _app guard guarantees a session, so this
   // only matters for the brief hydration window; fetching avoids a "not found"
   // flash and keeps behaviour consistent with the votes detail screen).
-  const [detail, detailActions] = createResource(
-    () => [params().id, auth.user()?.id ?? ''] as const,
+  const detailKey = createMemo(() => [params().id, auth.user()?.id ?? ''] as const);
+  const detail = createRecordResource(
+    () => detailKey(),
     ([ivId, uid]) => fetchInstantVoteDetail(ivId, uid),
   );
 
@@ -96,19 +89,15 @@ function InstantVoteDetailScreen() {
   const [busy, setBusy] = createSignal(false);
 
   // Casting recomputes the server tally and resolving draws/persists the winner
-  // (server-derived state that's displayed), so a refetch is genuinely needed —
-  // but it runs inside a transition so the detail <Suspense> doesn't re-suspend
-  // and flash its skeletons. We await the transition before dropping the
-  // optimistic overlay so the authoritative tally is already in place.
-  const [, startReconcile] = useTransition();
-  const reconcile = (): Promise<void> =>
-    startReconcile(() => {
-      void detailActions.refetch();
-    });
+  // (server-derived state that's displayed), so a fetch is genuinely needed — it
+  // reconciles into the record on screen, so the bars and counts move without
+  // the screen re-mounting. We await it before dropping the optimistic overlay
+  // so the authoritative tally is already in place.
+  const refresh = (): Promise<void> => detail.refresh();
 
-  const myBallot = (): string | null => optimisticBallot() ?? detail()?.myBallot ?? null;
+  const myBallot = (): string | null => optimisticBallot() ?? detail.value()?.myBallot ?? null;
 
-  const isCreator = (): boolean => detail()?.created_by === auth.user()?.id;
+  const isCreator = (): boolean => detail.value()?.created_by === auth.user()?.id;
   const canResolve = (): boolean => isCreator() || auth.isAdmin();
   // Same authority deletes it (RLS enforces; this only gates the affordance).
   const canManage = canResolve;
@@ -121,7 +110,7 @@ function InstantVoteDetailScreen() {
 
   // Top-tally place_id (the current leader), if any ballots exist.
   const leadingPlaceId = createMemo<string | null>(() => {
-    const top = (detail()?.tallies ?? [])[0];
+    const top = (detail.value()?.tallies ?? [])[0];
     return top && top.count > 0 ? top.place_id : null;
   });
 
@@ -134,7 +123,7 @@ function InstantVoteDetailScreen() {
     setOptimisticBallot(placeId);
     try {
       await castInstantBallot(params().id, uid, placeId);
-      await reconcile();
+      await refresh();
       // The refetched detail now carries the authoritative myBallot.
       setOptimisticBallot(null);
     } catch {
@@ -153,7 +142,7 @@ function InstantVoteDetailScreen() {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (!pick) return;
       await resolveInstantVote(params().id, pick.id);
-      await reconcile();
+      await refresh();
     } catch {
       // Leave as-is; a retry is a tap away.
     } finally {
@@ -165,45 +154,44 @@ function InstantVoteDetailScreen() {
     <>
       <SaduBand />
       <main class="flex flex-col gap-[18px] px-[18px] py-6">
-        <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
-          <Suspense
+        <detail.Section
+          skeleton={
+            <div class="flex flex-col gap-2.5">
+              <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
+            </div>
+          }
+          error={(retry) => <SectionError retry={retry} />}
+        >
+          <Show
+            when={detail.value()}
             fallback={
-              <div class="flex flex-col gap-2.5">
-                <For each={[0, 1, 2]}>{() => <SkeletonCard lines={2} />}</For>
-              </div>
+              <EmptyState
+                icon={Utensils}
+                title="ما لقينا التصويت"
+                description="يمكن انحذف أو الرابط غلط."
+              />
             }
           >
-            <Show
-              when={detail()}
-              fallback={
-                <EmptyState
-                  icon={Utensils}
-                  title="ما لقينا التصويت"
-                  description="يمكن انحذف أو الرابط غلط."
-                />
-              }
-            >
-              {(d) => (
-                <DetailBody
-                  detail={d()}
-                  places={places() ?? []}
-                  myBallot={myBallot()}
-                  leadingPlaceId={leadingPlaceId()}
-                  busy={busy()}
-                  canResolve={canResolve()}
-                  canManage={canManage()}
-                  onVote={(id) => void vote(id)}
-                  onDrawRandom={() => void drawRandom()}
-                  onDelete={() => setDeleteOpen(true)}
-                />
-              )}
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+            {(d) => (
+              <DetailBody
+                detail={d()}
+                places={places() ?? []}
+                myBallot={myBallot()}
+                leadingPlaceId={leadingPlaceId()}
+                busy={busy()}
+                canResolve={canResolve()}
+                canManage={canManage()}
+                onVote={(id) => void vote(id)}
+                onDrawRandom={() => void drawRandom()}
+                onDelete={() => setDeleteOpen(true)}
+              />
+            )}
+          </Show>
+        </detail.Section>
       </main>
 
       {/* Delete confirm — only meaningful once the vote is loaded. */}
-      <Show when={detail()}>
+      <Show when={detail.value()}>
         {(d) => (
           <DeleteInstantVoteSheet
             open={deleteOpen()}

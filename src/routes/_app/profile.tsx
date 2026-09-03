@@ -17,7 +17,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Crown, LogOut, Moon, Sun, UserPen } from 'lucide-solid';
 import type { JSX } from 'solid-js';
-import { ErrorBoundary, Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
 import {
   Badge,
   Button,
@@ -34,6 +34,7 @@ import { PushSettingsRow } from '~/features/profile/components/PushSettingsRow';
 import { fetchMyStats } from '~/features/profile/queries';
 import { fetchMonthRotation } from '~/features/rotation/queries';
 import { signOut, useAuth } from '~/lib/auth';
+import { createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { useTheme } from '~/lib/theme';
 
@@ -81,10 +82,14 @@ function ProfileScreen() {
     return !!me && (rotation() ?? []).some((r) => r.member_id === me);
   });
 
-  // --- my roll-up stats — keyed off the user id ---
-  const [stats, { refetch: refetchStats }] = createResource(
+  // --- my roll-up stats — keyed off the user id. A record resource, so saving
+  // the profile refreshes the numbers in place instead of flashing the tiles ---
+  const stats = createRecordResource(
     () => auth.user()?.id ?? null,
-    (id) => fetchMyStats(id),
+    // The stats roll-up carries no id — reconcile finds none on either side and
+    // merges the numbers into the record we hold, which is what we want: there
+    // is only ever one of them.
+    (id: string) => fetchMyStats(id),
   );
 
   return (
@@ -138,35 +143,28 @@ function ProfileScreen() {
         </Card>
 
         {/* Stat cards — paid months / total paid / events attending. */}
-        <ErrorBoundary
-          fallback={(_err, reset) => (
+        <stats.Section
+          skeleton={<StatsSkeleton />}
+          error={(retry) => (
             <Card>
               <div class="flex flex-col items-center gap-2 py-2 text-center">
                 <span class="text-ink-soft text-[12px] font-medium">ما قدرنا نجيب إحصائياتك.</span>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    reset();
-                    void refetchStats();
-                  }}
-                >
+                <Button variant="secondary" onClick={() => retry()}>
                   جرّب مرة ثانية
                 </Button>
               </div>
             </Card>
           )}
         >
-          <Suspense fallback={<StatsSkeleton />}>
-            <div class="grid grid-cols-3 gap-2">
-              <StatCard label="شهر دفعته" value={toArabicDigits(stats()?.paidMonths ?? 0)} />
-              <StatCard label="مجموع دفعك" value={formatBHD(stats()?.totalPaid ?? 0)} />
-              <StatCard
-                label="مناسبة حضرتها"
-                value={toArabicDigits(stats()?.eventsAttending ?? 0)}
-              />
-            </div>
-          </Suspense>
-        </ErrorBoundary>
+          <div class="grid grid-cols-3 gap-2">
+            <StatCard label="شهر دفعته" value={toArabicDigits(stats.value()?.paidMonths ?? 0)} />
+            <StatCard label="مجموع دفعك" value={formatBHD(stats.value()?.totalPaid ?? 0)} />
+            <StatCard
+              label="مناسبة حضرتها"
+              value={toArabicDigits(stats.value()?.eventsAttending ?? 0)}
+            />
+          </div>
+        </stats.Section>
 
         {/* Edit profile */}
         <Button
@@ -213,7 +211,7 @@ function ProfileScreen() {
         open={editOpen()}
         onOpenChange={setEditOpen}
         profile={auth.profile()}
-        onSaved={() => void refetchStats()}
+        onSaved={() => void stats.refresh()}
       />
     </>
   );

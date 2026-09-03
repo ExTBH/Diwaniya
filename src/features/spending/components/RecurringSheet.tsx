@@ -20,8 +20,9 @@
  */
 import { RefreshCw, Trash2 } from 'lucide-solid';
 import type { Component } from 'solid-js';
-import { ErrorBoundary, For, Show, Suspense, createResource, createSignal } from 'solid-js';
+import { For, Show, createSignal } from 'solid-js';
 import { Button, EmptyState, ListRow, Sheet, Skeleton, Switch } from '~/components/ui';
+import { createListResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
 import {
@@ -66,7 +67,9 @@ function scheduleLabel(row: RecurringSpending): string {
 }
 
 export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
-  const [rows, actions] = createResource(
+  // Fetched only once the sheet is open (a null source doesn't fetch). Toggling
+  // or removing a definition writes THAT row — the sheet's list never blinks.
+  const rows = createListResource(
     () => (props.open ? 'open' : null),
     () => fetchRecurringSpending(),
   );
@@ -74,13 +77,16 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
   const [generating, setGenerating] = createSignal(false);
 
   async function toggleActive(row: RecurringSpending): Promise<void> {
+    const next = !row.active;
     setBusyId(row.id);
+    // Flip the switch on the tap; the write only confirms it.
+    rows.patch(row.id, { active: next });
     try {
-      await updateRecurringSpending(row.id, { active: !row.active });
-      void actions.refetch();
+      await updateRecurringSpending(row.id, { active: next });
       props.onChanged?.();
-      toast.success(row.active ? 'وقّفناها' : 'رجّعناها تشتغل');
+      toast.success(next ? 'رجّعناها تشتغل' : 'وقّفناها');
     } catch {
+      rows.patch(row.id, { active: !next });
       toast.error('ما زبطت، حاول مرة ثانية.');
     } finally {
       setBusyId(null);
@@ -91,7 +97,7 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
     setBusyId(row.id);
     try {
       await deleteRecurringSpending(row.id);
-      void actions.refetch();
+      rows.remove(row.id);
       props.onChanged?.();
       toast.success('شلناها');
     } catch {
@@ -120,80 +126,75 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange} title="الفواتير المتكررة">
       <div class="flex flex-col gap-3">
-        <ErrorBoundary
-          fallback={(_err, reset) => (
+        <rows.Section
+          skeleton={
+            <div class="flex flex-col gap-2.5">
+              <For each={[0, 1]}>{() => <Skeleton height={62} radius="var(--radius-card)" />}</For>
+            </div>
+          }
+          error={(retry) => (
             <EmptyState
               icon={RefreshCw}
               title="ما قدرنا نجيبها"
               description="جرّب مرة ثانية."
               action={
-                <Button variant="secondary" onClick={reset}>
+                <Button variant="secondary" onClick={() => retry()}>
                   حاول مرة ثانية
                 </Button>
               }
             />
           )}
         >
-          <Suspense
+          <Show
+            when={rows.rows().length > 0}
             fallback={
-              <div class="flex flex-col gap-2.5">
-                <For each={[0, 1]}>
-                  {() => <Skeleton height={62} radius="var(--radius-card)" />}
-                </For>
-              </div>
+              <EmptyState
+                icon={RefreshCw}
+                title="ما فيه فواتير متكررة"
+                description="ضيف مخطط وشغّل «يتكرر» عشان يرد كل شهر بروحه."
+              />
             }
           >
-            <Show
-              when={(rows() ?? []).length > 0}
-              fallback={
-                <EmptyState
-                  icon={RefreshCw}
-                  title="ما فيه فواتير متكررة"
-                  description="ضيف مخطط وشغّل «يتكرر» عشان يرد كل شهر بروحه."
-                />
-              }
-            >
-              <div class="flex flex-col gap-2.5">
-                <For each={rows()}>
-                  {(row) => (
-                    <ListRow
-                      title={row.title}
-                      subtitle={
-                        <span class={row.active ? undefined : 'opacity-60'}>
-                          <span class="num">{formatBHD(row.amount)}</span> ·{' '}
-                          <span class="num">{scheduleLabel(row)}</span> ·{' '}
-                          {SPENDING_CATEGORY_LABELS[
-                            row.category as keyof typeof SPENDING_CATEGORY_LABELS
-                          ] ?? row.category}
-                        </span>
-                      }
-                      trailing={
-                        <span class="flex items-center gap-1">
-                          <Switch
-                            checked={row.active}
-                            disabled={busyId() === row.id}
-                            onChange={() => void toggleActive(row)}
-                            ariaLabel={`تشغيل ${row.title}`}
-                          />
-                          <Button
-                            variant="secondary"
-                            leadingIcon={Trash2}
-                            disabled={busyId() === row.id}
-                            aria-label={`شيل ${row.title}`}
-                            class="min-h-[36px] px-3 py-2 text-[12px]"
-                            onClick={() => void remove(row)}
-                          >
-                            شيل
-                          </Button>
-                        </span>
-                      }
-                    />
-                  )}
-                </For>
-              </div>
-            </Show>
-          </Suspense>
-        </ErrorBoundary>
+            <div class="flex flex-col gap-2.5">
+              <For each={rows.rows()}>
+                {(row) => (
+                  <ListRow
+                    title={row.title}
+                    subtitle={
+                      <span class={row.active ? undefined : 'opacity-60'}>
+                        <span class="num">{formatBHD(row.amount)}</span> ·{' '}
+                        <span class="num">{scheduleLabel(row)}</span> ·{' '}
+                        {SPENDING_CATEGORY_LABELS[
+                          row.category as keyof typeof SPENDING_CATEGORY_LABELS
+                        ] ?? row.category}
+                      </span>
+                    }
+                    trailing={
+                      <span class="flex items-center gap-1">
+                        <Switch
+                          checked={row.active}
+                          disabled={busyId() === row.id}
+                          onChange={() => void toggleActive(row)}
+                          ariaLabel={`تشغيل ${row.title}`}
+                        />
+                        <Button
+                          variant="secondary"
+                          leadingIcon={Trash2}
+                          disabled={busyId() === row.id}
+                          aria-label={`شيل ${row.title}`}
+                          class="min-h-[36px] px-3 py-2 text-[12px]"
+                          onClick={() => void remove(row)}
+                        >
+                          شيل
+                        </Button>
+                      </span>
+                    }
+                  />
+                )}
+              </For>
+            </div>
+          </Show>
+        </rows.Section>
 
         <p class="text-ink-soft text-[11px] leading-relaxed font-medium">
           إطفاء الفاتورة يوقّف تطليعها ويخلّي اللي طلع قبل مكانه. الشيل يمسحها نهائياً — واللي طلع
