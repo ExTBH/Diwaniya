@@ -12,7 +12,9 @@
  *   2) Member status board — every member's row with THEIR قسط; القايد gets
  *      inline أكّد / تراجع admin controls, also optimistic: confirming one member
  *      patches THAT row's status (see lib/data) — the board doesn't rebuild and
- *      nothing re-fetches unless the write fails.
+ *      nothing re-fetches unless the write fails. «تراجع» CONFIRMS first: أكّد is
+ *      re-doable in one tap, but taking a confirmation BACK tells a member who
+ *      already paid that he hasn't — and it was a 44px pill in a list of ten.
  *
  * THE «القسط» BREAKDOWN CARD IS GONE, on purpose. It showed three numbers from
  * three different places — your snapshotted base, the CURRENT config's
@@ -28,7 +30,7 @@
  * is UX only and is reconciled by the refetch (and rejected by RLS if invalid).
  */
 import { createFileRoute } from '@tanstack/solid-router';
-import { Inbox, Wallet } from 'lucide-solid';
+import { Inbox, RotateCcw, Wallet } from 'lucide-solid';
 import {
   ErrorBoundary,
   For,
@@ -39,7 +41,14 @@ import {
   createResource,
   createSignal,
 } from 'solid-js';
-import { Button, EmptyState, SaduBand, Skeleton, SkeletonCard } from '~/components/ui';
+import {
+  Button,
+  ConfirmSheet,
+  EmptyState,
+  SaduBand,
+  Skeleton,
+  SkeletonCard,
+} from '~/components/ui';
 import { FundPotCard } from '~/features/fund/components/FundPotCard';
 import { fetchDiwaniya, fetchCurrentFundMonth, fetchFundSummary } from '~/features/fund/queries';
 import { DuesHero } from '~/features/payments/components/DuesHero';
@@ -53,9 +62,10 @@ import {
   fetchMyPayment,
   unclaimPayment,
 } from '~/features/payments/queries';
-import type { PaymentStatus } from '~/features/payments/schema';
+import type { MemberPayment, PaymentStatus } from '~/features/payments/schema';
 import { useAuth } from '~/lib/auth';
 import { createListResource, createRecordResource } from '~/lib/data';
+import { formatBHD } from '~/lib/format';
 import { toast } from '~/lib/toast';
 
 export const Route = createFileRoute('/_app/payments')({
@@ -191,7 +201,19 @@ function PaymentsScreen() {
     void refreshSummary();
   }
 
-  async function handleSetUnpaid(paymentId: string): Promise<void> {
+  // «تراجع» confirms — the row it targets is one a member already paid.
+  const [unpaidTarget, setUnpaidTarget] = createSignal<MemberPayment | null>(null);
+
+  /** The targeted row's قسط, formatted — '' while no row is targeted. */
+  const unpaidAmount = (): string => {
+    const target = unpaidTarget();
+    return target ? formatBHD(target.amount) : '';
+  };
+
+  async function handleSetUnpaid(): Promise<void> {
+    const target = unpaidTarget();
+    if (!target) return;
+    const paymentId = target.id;
     patchBoardStatus(paymentId, 'unpaid');
     if (myPayment.value()?.id === paymentId) patchMyStatus('unpaid');
     await runOptimistic(() => adminSetUnpaid(paymentId));
@@ -292,7 +314,7 @@ function PaymentsScreen() {
                             isMe={payment.member_id === memberId()}
                             isAdmin={isAdmin()}
                             onConfirm={() => handleConfirm(payment.id)}
-                            onSetUnpaid={() => handleSetUnpaid(payment.id)}
+                            onSetUnpaid={() => setUnpaidTarget(payment)}
                           />
                         )}
                       </For>
@@ -304,6 +326,29 @@ function PaymentsScreen() {
           </Switch>
         </ErrorBoundary>
       </main>
+
+      {/* «تراجع» confirm — money state, so it says whose and how much. The
+          mutation is optimistic and `runOptimistic` swallows the failure into a
+          toast + reconcile, so this never throws; the sheet just closes. */}
+      <ConfirmSheet
+        open={unpaidTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnpaidTarget(null);
+        }}
+        title="نتراجع عن التأكيد؟"
+        body={
+          <>
+            <span class="text-ink font-bold">{unpaidTarget()?.member.display_name}</span> بيرجع
+            «باقي» بقسطه <span class="num text-ink font-bold">{unpaidAmount()}</span>، وينزل من
+            محصّل الصندوق.
+          </>
+        }
+        consequence="سوّها بس إذا التأكيد كان بالغلط — يوصله تنبيه إن قسطه صار باقي."
+        confirmLabel="تراجع"
+        pendingLabel="نتراجع…"
+        confirmIcon={RotateCcw}
+        onConfirm={handleSetUnpaid}
+      />
 
       {/* Pay sheet — needs the diwaniya Benefit details. Rendered once diwaniya is
           in. This read sits OUTSIDE the section boundaries above, so it gets its

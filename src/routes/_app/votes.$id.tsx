@@ -335,12 +335,11 @@ function VoteBody(props: VoteBodyProps) {
       {/* Creator / admin delete control — destructive, so it sits last. */}
       <Show when={canManage()}>
         <Button
-          variant="secondary"
+          variant="danger"
           fullWidth
           leadingIcon={Trash2}
           disabled={busy()}
           onClick={() => props.onDelete()}
-          class="!border-danger/30 !text-danger"
         >
           احذف التصويت
         </Button>

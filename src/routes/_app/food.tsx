@@ -265,18 +265,17 @@ function FoodScreen() {
               بتشيل <span class="text-ink font-bold">{deleteTarget()?.name}</span> من الدليل. ما
               يصير تراجع.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              fullWidth
+              leadingIcon={Trash2}
               disabled={deleting()}
               onClick={() => void confirmDelete()}
-              class="rounded-button text-terra inline-flex min-h-[44px] w-full items-center justify-center gap-2 border px-[26px] py-[13px] text-[13.5px] leading-none font-bold transition-transform active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50"
-              style={{ 'border-color': 'rgba(168,51,31,0.40)' }}
             >
-              <Trash2 size="1.15em" aria-hidden="true" />
               <Show when={!deleting()} fallback="نشيله…">
                 شيله من الدليل
               </Show>
-            </button>
+            </Button>
             <Button variant="secondary" fullWidth onClick={() => setDeleteTarget(null)}>
               لا، خلّه
             </Button>

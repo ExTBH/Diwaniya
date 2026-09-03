@@ -48,6 +48,9 @@ export type { ListRowProps } from './ListRow';
 export { Sheet } from './Sheet';
 export type { SheetProps } from './Sheet';
 
+export { ConfirmSheet } from './ConfirmSheet';
+export type { ConfirmSheetProps } from './ConfirmSheet';
+
 export { PhotoViewer } from './PhotoViewer';
 export type { PhotoViewerProps } from './PhotoViewer';
 

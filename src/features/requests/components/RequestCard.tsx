@@ -8,15 +8,17 @@
  *
  * Admins (القايد) get a "رفض" control on open requests, and — on a REJECTED one
  * — "رجّعه للتصويت", because a rejection that cannot be taken back is a decision
- * القايد has to get right first time. They also get "امسح الطلب" at ANY status,
- * behind a confirm sheet: رفض parks a طلب on the list forever, and some طلبات
- * shouldn't stay there at all. All numbers route through lib/format; the approve
- * control keeps a >=44px hit target.
+ * القايد has to get right first time. رفض itself CONFIRMS: it parks the طلب on
+ * the list for everybody and notifies the proposer, and it used to fire on the
+ * first tap of a small pill sitting right beside «وافق». They also get "امسح
+ * الطلب" at ANY status, behind its own sheet, because some طلبات shouldn't stay
+ * on the list at all. All numbers route through lib/format; the approve control
+ * keeps a >=44px hit target.
  */
 import { Check, RotateCcw, ThumbsUp, Trash2, X } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show, Suspense, createEffect, createSignal, lazy, on } from 'solid-js';
-import { Badge, Button, Card, ProgressBar } from '~/components/ui';
+import { Badge, Button, Card, ConfirmSheet, ProgressBar } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import { useAuth } from '~/lib/auth';
 import { formatBHD, toArabicDigits } from '~/lib/format';
@@ -124,15 +126,16 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
     }
   }
 
-  /** Admin-only: reject the request, then refetch. */
+  // Admin: رفض, behind a confirm. It is not a delete, but it IS one-way for
+  // everyone else — the طلب stops collecting approvals and the proposer is told.
+  const [rejectOpen, setRejectOpen] = createSignal(false);
+
+  /** Admin-only: reject the request, then refetch. Throws so the sheet reports it. */
   async function reject(): Promise<void> {
-    if (busy()) return;
     setBusy(true);
     try {
       await rejectRequest(props.request.id);
       await props.onChanged();
-    } catch {
-      // Leave the row as-is; a retry is a tap away.
     } finally {
       setBusy(false);
     }
@@ -235,7 +238,7 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
               variant="secondary"
               leadingIcon={X}
               disabled={busy()}
-              onClick={() => void reject()}
+              onClick={() => setRejectOpen(true)}
             >
               رفض
             </Button>
@@ -270,16 +273,36 @@ export const RequestCard: Component<RequestCardProps> = (props) => {
           confirm sheet and wears the danger treatment the events detail uses. */}
       <Show when={auth.isAdmin()}>
         <Button
-          variant="secondary"
+          variant="danger"
           fullWidth
           leadingIcon={Trash2}
           disabled={busy()}
           onClick={openDelete}
-          class="!border-danger/30 !text-danger"
         >
           امسح الطلب
         </Button>
       </Show>
+
+      {/* رفض confirm — the approvals it already collected are kept, which is
+          exactly why رفض is reversible and worth saying out loud here. */}
+      <ConfirmSheet
+        open={rejectOpen()}
+        onOpenChange={setRejectOpen}
+        title="نرفض الطلب؟"
+        body={
+          <>
+            <span class="text-ink font-bold">{props.request.title}</span> بيوقف عن جمع الموافقات
+            ويصير مرفوض للربع كلهم، ونخبر صاحب الطلب.
+          </>
+        }
+        consequence="الموافقات اللي جمعها تبقى مكانها — تقدر ترجّعه للتصويت بعدين وما يبدي من الصفر."
+        confirmLabel="ارفضه"
+        pendingLabel="نرفض…"
+        confirmIcon={X}
+        errorMessage="ما قدرنا نرفض الطلب. جرّب مرة ثانية."
+        successMessage="رفضنا الطلب"
+        onConfirm={reject}
+      />
 
       <Show when={deleteMounted()}>
         <Suspense fallback={null}>

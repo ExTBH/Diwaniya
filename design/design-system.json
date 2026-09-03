@@ -287,6 +287,14 @@
       "radius": "button",
       "weight": 700
     },
+    "buttonDanger": {
+      "bg": "transparent",
+      "border": "semantic.danger.border",
+      "text": "semantic.danger.text",
+      "radius": "button",
+      "weight": 700,
+      "usage": "the confirming action of a destructive flow (delete, reject, revert a payment, sign out) — never alone in a row, always paired with a calm secondary that backs out"
+    },
     "chip": {
       "bg": "chip",
       "text": "maroon",
@@ -378,6 +386,16 @@
       "scrim": "rgba(20,8,6,0.5)",
       "animation": "slide-up 0.28s cubic-bezier(0.2,0.8,0.2,1)",
       "usage": "iOS-style; create menu, location share. Preferred over full-screen modals."
+    },
+    "confirmSheet": {
+      "base": "bottomSheet — every irreversible or outward-facing action confirms here; never a native confirm(), never inline",
+      "title": "a question in the group's own voice («نمسح الطلب؟»), not a warning label",
+      "body": "13px ink-soft, leading-relaxed. Names the subject in bold ink and says plainly what will not come back — and what SURVIVES the action, when something does",
+      "consequence": "optional second line, 12px, on danger.fill with a 1px danger.border — for a consequence the member would otherwise discover later (a planned purchase that stays, a push that reaches every device)",
+      "actions": "one row, gap 2: the calm «back out» secondary first (flex-1), then the confirming button (flex-1) — buttonDanger when something is destroyed, buttonPrimary when it is merely one-way (closing a vote, drawing a winner)",
+      "pending": "the confirming button swaps its label for a present-tense «…» form and both controls disable; the sheet stays open on failure so a retry is one tap away",
+      "feedback": "toast on success and on failure — never an inline error inside the sheet",
+      "usage": "delete, reject, revert, resolve-by-draw, broadcast, sign out. Reversible toggles (switches, RSVP, chore done, claiming your own قسط) never confirm"
     },
     "photoViewer": {
       "scrim": "rgba(20,8,6,0.92)",

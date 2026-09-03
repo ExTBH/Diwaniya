@@ -30,6 +30,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmSheet,
   CopyRow,
   IconTile,
   ListRow,
@@ -70,6 +71,10 @@ function ProfileScreen() {
   const month = currentMonth();
 
   const [editOpen, setEditOpen] = createSignal(false);
+
+  // Sign-out confirms. It is a full-width button sitting directly under the
+  // settings list — one stray thumb and getting back in costs an OTP email.
+  const [logoutOpen, setLogoutOpen] = createSignal(false);
 
   const onLogout = async (): Promise<void> => {
     await signOut();
@@ -257,7 +262,7 @@ function ProfileScreen() {
           </div>
         </section>
 
-        <Button variant="secondary" fullWidth leadingIcon={LogOut} onClick={() => void onLogout()}>
+        <Button variant="danger" fullWidth leadingIcon={LogOut} onClick={() => setLogoutOpen(true)}>
           تسجيل الخروج
         </Button>
 
@@ -265,6 +270,20 @@ function ProfileScreen() {
           الديوانية · إصدار {toArabicDigits(APP_VERSION)}
         </p>
       </main>
+
+      {/* Sign-out confirm. Nothing is destroyed — but getting back in needs a
+          code by email, which is a lot for a mis-tap. */}
+      <ConfirmSheet
+        open={logoutOpen()}
+        onOpenChange={setLogoutOpen}
+        title="تطلع من حسابك؟"
+        body="بترجع لصفحة الدخول، وبتحتاج كود يديد على إيميلك عشان ترجع."
+        confirmLabel="اطلع"
+        pendingLabel="نطلّعك…"
+        confirmIcon={LogOut}
+        errorMessage="ما قدرنا نطلّعك. حاول مرة ثانية."
+        onConfirm={onLogout}
+      />
 
       {/* Edit-profile bottom sheet — saves then refreshProfile() updates the hero. */}
       <EditProfileSheet
