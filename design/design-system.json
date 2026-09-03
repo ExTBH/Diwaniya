@@ -462,26 +462,24 @@
   "domain": {
     "fund": {
       "ar": "صندوق الشهر",
-      "desc": "Monthly shared pot with a target amount and progress."
+      "desc": "Monthly shared pot with a target amount and progress. The target is the SUM of the month's أقساط — never typed by hand, never projected from settings — so the goal cannot disagree with the dues behind it.",
+      "target": "sum(الأقساط of the month)"
     },
     "split": {
       "ar": "القسط",
-      "desc": "Fixed equal share for every member.",
-      "baseAmount": 60,
-      "unit": "BHD"
+      "desc": "What ONE member owes for ONE month, as a single amount. القايد sets every member's own قسط when he composes the month, so amounts differ between members and between months; nothing is derived from a group-wide figure.",
+      "chosenBy": "القايد, per member, when the month is composed",
+      "prefillAmount": 60,
+      "unit": "BHD",
+      "note": "prefillAmount is ONLY what the composition sheet pre-fills a row with — a suggestion for the typing hand, not a default that means anything."
     },
     "majorSplitRotation": {
-      "ar": "دوران الكبار",
-      "desc": "Each month some members pay an extra cut on top of the normal split. القايد either runs the random draw (using the defaults below) or composes the month by hand — any number of members, a custom amount each, so amounts may differ within one month. Any member may be included; the random draw still prefers الموظفين.",
-      "countDefault": 3,
-      "extraAmountDefault": 30,
-      "customComposition": true,
-      "amountsMayVaryWithinMonth": true,
-      "unit": "BHD",
-      "eligibility": "any member; the random draw pool is الموظفين",
-      "selection": "random draw or manual composition",
-      "drawTiming": "end of month",
-      "fundTarget": "the month's target follows the real composition, unless القايد has set a custom target"
+      "ar": "الكبار",
+      "desc": "A MARK on a member for one month — «this one is carrying more this month». It carries no money of its own: that member's قسط already says what they owe. Set alongside the amounts when القايد composes the month, and chosen again every month.",
+      "marking": "per month, on the member's own قسط",
+      "eligibility": "any member",
+      "carriesMoney": false,
+      "note": "No random draw, no default count, no default cut. Until 2026-09 this was a separate rotation carrying its own extra amount per member; the extra was folded into the قسط and the rotation dropped — two numbers for one debt is what made a member's own dues unreadable («قسطك ٤٠» above «الأساسي ١٥» and «الكبار ٥٠»)."
     },
     "request": {
       "ar": "طلب",

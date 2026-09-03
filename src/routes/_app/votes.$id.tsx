@@ -23,7 +23,7 @@
  * the new tally is reconciled INTO the record on screen — the counts and bars
  * change, the page doesn't. All numbers/dates go through lib/format.
  */
-import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import { ArrowRight, Inbox, Lock, Trash2 } from 'lucide-solid';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Badge, Button, Card, EmptyState, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
@@ -34,6 +34,7 @@ import { errorText } from '~/features/votes/errorText';
 import { closeVote, fetchVoteDetail } from '~/features/votes/queries';
 import type { VoteDetail, VoteVoter } from '~/features/votes/schema';
 import { useAuth } from '~/lib/auth';
+import { useGoBack } from '~/lib/navigation';
 import { createRecordResource } from '~/lib/data';
 import { formatTimeUntil, isPast, nameInitial, toArabicDigits } from '~/lib/format';
 import { useNow } from '~/lib/useNow';
@@ -61,7 +62,6 @@ function SectionError(props: { error: unknown; retry: () => void }) {
 function VoteDetailScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const navigate = useNavigate();
 
   // Keyed on id + user id so the tally + myBallot reflect the right voter. The
   // key is a memo so its identity is stable between reads (see `stale`).
@@ -84,9 +84,9 @@ function VoteDetailScreen() {
 
   const [deleteOpen, setDeleteOpen] = createSignal(false);
 
-  function goBack(): void {
-    void navigate({ to: '/votes' });
-  }
+  // Back = where you CAME FROM (this screen opens from several places), falling
+  // back to the list when it was opened directly. See lib/navigation.
+  const goBack = useGoBack('/votes', 'التصاويت');
 
   return (
     <>
@@ -95,11 +95,11 @@ function VoteDetailScreen() {
         {/* Back */}
         <button
           type="button"
-          onClick={goBack}
+          onClick={goBack.back}
           class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
         >
           <ArrowRight size="1.1em" />
-          التصاويت
+          {goBack.label()}
         </button>
 
         <section aria-label="تفاصيل التصويت">
@@ -139,7 +139,7 @@ function VoteDetailScreen() {
             onOpenChange={setDeleteOpen}
             voteId={vote().id}
             voteTitle={vote().title}
-            onDeleted={goBack}
+            onDeleted={goBack.back}
           />
         )}
       </Show>

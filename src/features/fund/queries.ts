@@ -2,14 +2,16 @@ import { supabase } from '~/lib/supabase/client';
 import {
   diwaniyaSchema,
   diwaniyaUpdateSchema,
-  fundMonthInsertSchema,
   fundMonthSchema,
   fundSummarySchema,
+  monthCompositionInputSchema,
+  monthCompositionResultSchema,
   type Diwaniya,
   type DiwaniyaUpdate,
   type FundMonth,
-  type FundMonthInsert,
   type FundSummary,
+  type MonthCompositionInput,
+  type MonthCompositionResult,
 } from './schema';
 
 /**
@@ -50,12 +52,9 @@ export async function fetchCurrentFundMonth(): Promise<FundMonth | null> {
 
 /**
  * One month's row by its `month` key, or null when that month was never opened.
- *
- * Exists so a screen can read the month's STORED `target` — the number the group
- * actually sees on the fund card — separately from the target a composition
- * IMPLIES. `set_major_rotation` keeps the two in step, except when القايد has
- * hand-set a custom target, which it refuses to clobber; the admin rotation section
- * compares them to surface exactly that case.
+ * Its `target` is the sum of that month's أقساط, kept in step by
+ * `set_month_composition` (the only writer) — so unlike before, it cannot
+ * disagree with the rows behind it.
  */
 export async function fetchFundMonth(month: string): Promise<FundMonth | null> {
   const { data, error } = await supabase
@@ -94,18 +93,14 @@ function daysLeftInMonth(month: string): number {
 
 /**
  * Derived fund summary for a given month: target (from fund_months), amount
- * collected so far (sum of base + major extra over confirmed-paid payments),
- * how many members have paid, the total member count, and days left in the
- * month. Assembled from a few reads and parsed before returning.
+ * collected so far (the sum of what confirmed-paid members owed), how many
+ * members have paid, the total member count, and days left in the month.
+ * Assembled from a few reads and parsed before returning.
  */
 export async function fetchFundSummary(month: string): Promise<FundSummary> {
   const [monthRes, paidRes, membersRes] = await Promise.all([
     supabase.from('fund_months').select('target').eq('month', month).single(),
-    supabase
-      .from('payments')
-      .select('base_amount, major_extra')
-      .eq('month', month)
-      .eq('status', 'paid'),
+    supabase.from('payments').select('amount').eq('month', month).eq('status', 'paid'),
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
   ]);
 
@@ -114,7 +109,7 @@ export async function fetchFundSummary(month: string): Promise<FundSummary> {
   if (membersRes.error) throw membersRes.error;
 
   const paid = paidRes.data ?? [];
-  const collected = paid.reduce((sum, p) => sum + p.base_amount + p.major_extra, 0);
+  const collected = paid.reduce((sum, p) => sum + p.amount, 0);
 
   return fundSummarySchema.parse({
     month,
@@ -144,51 +139,36 @@ export async function updateDiwaniya(patch: DiwaniyaUpdate): Promise<Diwaniya> {
   return diwaniyaSchema.parse(data);
 }
 
-/** Open a new fund month (admin-only via RLS). */
-export async function createFundMonth(input: FundMonthInsert): Promise<FundMonth> {
-  const payload = fundMonthInsertSchema.parse(input);
-
-  const { data, error } = await supabase.from('fund_months').insert(payload).select().single();
-
-  if (error) throw error;
-  return fundMonthSchema.parse(data);
-}
-
 /**
- * Provision the month's payment rows: insert an 'unpaid' payment (base_amount =
- * diwaniya.base_split, major_extra = 0) for every member who doesn't already
- * have one for `month`. This is how القايد opens a new month's board. Idempotent
- * — re-running only fills gaps. Admin-only via RLS. Returns the count inserted.
+ * Compose a month — the ONE call that opens a month and the ONE call that edits
+ * it. Each entry is a member with THEIR OWN قسط and their كبير mark; the RPC
+ * upserts a payment row per entry, drops the unpaid rows of members left out,
+ * and sets `fund_months.target` to the sum of the month's rows. One Postgres
+ * transaction, so a half-composed month is not representable.
+ *
+ * THE INVARIANT this protects: `fund_months.target` must equal the sum of the
+ * month's `payments.amount`, and each member must owe exactly what القايد typed.
+ * Nothing is derived from `diwaniya.base_split` any more — that is only what the
+ * sheet pre-fills a row with, which is why opening a month no longer has a
+ * "defaults now, decide later" phase at all.
+ *
+ * Admin-only (the RPC raises otherwise, and RLS would refuse the writes anyway).
+ * `kept_paid > 0` in the result means القايد left out a member whose row was
+ * already claimed/paid: that row was KEPT (deleting it would delete money the
+ * group has collected) and the caller must say so rather than pretend otherwise.
  */
-export async function provisionMonthPayments(month: string): Promise<number> {
-  const diwaniya = await fetchDiwaniya();
-  if (!diwaniya) {
-    throw new Error('إعدادات الديوانية ما هي موجودة بعد — ما نقدر نفتح الشهر بدونها.');
-  }
+export async function setMonthComposition(
+  input: MonthCompositionInput,
+): Promise<MonthCompositionResult> {
+  const { month, entries } = monthCompositionInputSchema.parse(input);
 
-  const [profilesRes, existingRes] = await Promise.all([
-    supabase.from('profiles').select('id'),
-    supabase.from('payments').select('member_id').eq('month', month),
-  ]);
-
-  if (profilesRes.error) throw profilesRes.error;
-  if (existingRes.error) throw existingRes.error;
-
-  const existing = new Set((existingRes.data ?? []).map((row) => row.member_id));
-  const missing = (profilesRes.data ?? []).filter((p) => !existing.has(p.id));
-
-  if (missing.length === 0) return 0;
-
-  const rows = missing.map((p) => ({
-    month,
-    member_id: p.id,
-    base_amount: diwaniya.base_split,
-    major_extra: 0,
-    status: 'unpaid' as const,
-  }));
-
-  const { error } = await supabase.from('payments').insert(rows);
+  const { data, error } = await supabase.rpc('set_month_composition', {
+    p_month: month,
+    p_entries: entries,
+  });
 
   if (error) throw error;
-  return rows.length;
+
+  // The RPC returns jsonb — typed only as `Json`, so Zod is what gives it a shape.
+  return monthCompositionResultSchema.parse(data);
 }

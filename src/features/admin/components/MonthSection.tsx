@@ -1,35 +1,40 @@
 /**
- * MonthSection — القايد month management (الشهر): shows the current open fund
- * month (or "ما فتح صندوق") and a "افتح شهر جديد" action. Opening computes the
- * month as the first calendar day of the current month, computes the target, creates
- * the fund month, then provisions every member's unpaid payment row. The unique
- * constraint on an existing month is caught and surfaced as a friendly message.
+ * MonthSection — القايد month management (الشهر): which month is open, what its
+ * أقساط add up to, and the one action that composes it.
  *
- * TARGET MATH — a NEW month opens at `base_split × member_target` and nothing
- * more. There is no configured الكبار default to project from any more: القايد
- * composes the month's دوران الكبار afterwards, member by member, and
- * `set_major_rotation` raises the stored target to match in the same transaction.
- * So the number shown here before composing is the floor, not a guess, and the
- * section says so — then hands القايد straight to the composition step, because
- * a month opened and never composed is the mistake this flow exists to prevent.
+ * THE MONTH IS COMPOSED, NEVER DEFAULTED. This section used to open a month on
+ * one tap — provisioning everybody at `base_split` and computing a target from
+ * `base_split × member_target` — and then ask القايد to fix الكبار afterwards.
+ * Between those two acts the board stated amounts nobody had chosen. Now
+ * «افتح شهر جديد» opens the composition sheet: every member, their own قسط, and
+ * who is a كبير, all decided BEFORE anything is written. «عدّل الأقساط» is the
+ * same sheet on an already-open month, so editing mid-month is one flow, not a
+ * second one.
+ *
+ * The month it manages is the current CALENDAR month, as «افتح شهر جديد» always
+ * meant — and when an earlier month is still open (somebody forgot to close it,
+ * and the rest of the app treats THAT one as the current صندوق) the card says
+ * so instead of letting the two quietly disagree.
+ *
+ * The target is not shown as a projection any more, because it is not one: it is
+ * the sum of the month's own payment rows, kept in step by
+ * `set_month_composition` (see fund/queries).
  *
  * Owns its own resources + their `<Section>` (skeleton + retry); the parent
- * passes the config. Opening a month refreshes them in place.
+ * passes the config, whose `base_split` is only what the sheet pre-fills.
  */
-import { CalendarPlus } from 'lucide-solid';
-import { Show, type Component, createMemo, createSignal } from 'solid-js';
+import { CalendarPlus, SlidersHorizontal } from 'lucide-solid';
+import { Show, Suspense, type Component, createMemo, createSignal, lazy } from 'solid-js';
 import { Badge, Button, Card, SkeletonCard } from '~/components/ui';
-import {
-  createFundMonth,
-  fetchCurrentFundMonth,
-  provisionMonthPayments,
-} from '~/features/fund/queries';
+import { fetchCurrentFundMonth, fetchFundMonth } from '~/features/fund/queries';
 import type { Diwaniya } from '~/features/fund/schema';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import { fetchMonthPayments } from '~/features/payments/queries';
 import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD, formatDate, toArabicDigits } from '~/lib/format';
-import { toast } from '~/lib/toast';
 import { SectionRetry } from './SectionRetry';
+
+/** The composition flow — its own async chunk, mounted only once opened. */
+const ComposeMonthSheet = lazy(() => import('~/features/fund/components/ComposeMonthSheet'));
 
 export interface MonthSectionProps {
   config: Diwaniya;
@@ -43,61 +48,54 @@ function firstOfThisMonth(): string {
   return `${y}-${m}-01`;
 }
 
-/** Postgres unique-violation (the month already exists). */
-function isDuplicate(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    'code' in err &&
-    (err as { code?: unknown }).code === '23505'
-  );
-}
-
 export const MonthSection: Component<MonthSectionProps> = (props) => {
-  const current = createRecordResource(fetchCurrentFundMonth, { key: 'month' });
+  /**
+   * The month this section manages is ALWAYS the current calendar one — that is
+   * what «افتح شهر جديد» has always meant, and pinning it to whatever happens to
+   * be open would make a month somebody forgot to close block the new one.
+   */
+  const month = firstOfThisMonth();
 
-  // The month this section would open. Its rotation (usually empty for a month
-  // that isn't open yet) decides whether the major portion is real or projected.
-  const nextMonth = firstOfThisMonth();
-  const rotation = createListResource(
-    () => nextMonth,
-    (month: string) => fetchMonthRotation(month),
-    { key: 'member_id' },
+  /** This calendar month's own row — does it exist yet, and is it open? */
+  const thisMonth = createRecordResource(
+    () => month,
+    (m: string) => fetchFundMonth(m),
+    { key: 'month' },
   );
 
-  const [busy, setBusy] = createSignal(false);
+  /**
+   * The month the REST of the app treats as current (the latest open one). Read
+   * to catch the one state القايد needs told about: an older month still open.
+   */
+  const openMonth = createRecordResource(fetchCurrentFundMonth, { key: 'month' });
 
-  /** The month's real الكبار portion — the sum of its rotation rows, or zero. */
-  const majorTotal = createMemo(() => rotation.rows().reduce((sum, r) => sum + r.extra_amount, 0));
+  /** The month's rows — what the sheet opens seeded from, and what it totals. */
+  const rows = createListResource(
+    () => month,
+    (m: string) => fetchMonthPayments(m),
+  );
 
-  /** True while القايد hasn't composed this month's الكبار yet. */
-  const isUncomposed = createMemo(() => rotation.rows().length === 0);
+  const isOpen = (): boolean => thisMonth.value() !== undefined;
+  /** An EARLIER month is still collecting — the «ما نسيت تقفله؟» case. */
+  const stragglerMonth = createMemo(() => {
+    const open = openMonth.value();
+    return open && open.month !== month ? open.month : null;
+  });
+  const owed = createMemo(() => rows.rows().reduce((sum, r) => sum + r.amount, 0));
+  const majorCount = createMemo(() => rows.rows().filter((r) => r.is_major).length);
 
-  const target = (): number => props.config.base_split * props.config.member_target + majorTotal();
+  const [composeOpen, setComposeOpen] = createSignal(false);
+  // Latches once the sheet has been opened so the lazy chunk is fetched on demand
+  // (not on route load) but the sheet stays mounted for its close animation.
+  const [composeMounted, setComposeMounted] = createSignal(false);
 
-  async function onOpenMonth() {
-    setBusy(true);
-    const month = firstOfThisMonth();
-    try {
-      await createFundMonth({ month, target: target() });
-      const provisioned = await provisionMonthPayments(month);
-      // Refreshes reconcile in place — the card shows the newly opened month
-      // without blinking back to its skeleton.
-      await Promise.all([current.refresh(), rotation.refresh()]);
-      toast.show(
-        `فتحنا الشهر، وجهّزنا ${toArabicDigits(provisioned)} دفعة`,
-        'success',
-        'الحين رتّب الكبار فوق — اختر مين يدفع وحدّد حصة كل واحد.',
-      );
-    } catch (err) {
-      if (isDuplicate(err)) {
-        toast.error('هالشهر مفتوح من قبل — ما نقدر نفتحه مرتين.');
-      } else {
-        toast.error('ما قدرنا نفتح الشهر. جرّب مرة ثانية.');
-      }
-    } finally {
-      setBusy(false);
-    }
+  function openCompose(): void {
+    setComposeMounted(true);
+    setComposeOpen(true);
+  }
+
+  async function refresh(): Promise<void> {
+    await Promise.all([thisMonth.refresh(), openMonth.refresh(), rows.refresh()]);
   }
 
   return (
@@ -105,57 +103,85 @@ export const MonthSection: Component<MonthSectionProps> = (props) => {
       <section class="flex flex-col gap-3">
         <h2 class="text-ink font-heading text-[18px] font-bold">الشهر</h2>
 
-        <current.Section
+        <thisMonth.Section
           skeleton={<SkeletonCard lines={2} />}
           error={(retry) => <SectionRetry retry={retry} />}
         >
-          <Show
-            when={current.value()}
-            fallback={<p class="text-ink-soft text-[13px]">ما فتح صندوق هالشهر بعد.</p>}
-          >
-            {(month) => (
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-ink num text-[14px] font-bold">
-                  {formatDate(new Date(`${month().month}T00:00:00`))}
-                </span>
-                <Badge variant="success">مفتوح</Badge>
-              </div>
+          {/* Both load under this same skeleton — the rows feed the totals below
+              and the sheet's seed, the open month feeds the straggler note. */}
+          <rows.Sync />
+          <openMonth.Sync />
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-ink num text-[14px] font-bold">
+              {formatDate(new Date(`${month}T00:00:00`))}
+            </span>
+            <Show when={isOpen()} fallback={<Badge variant="neutral">ما انفتح</Badge>}>
+              <Badge variant="success">مفتوح</Badge>
+            </Show>
+          </div>
+
+          {/* An earlier month left collecting — the app treats THAT one as the
+              current صندوق, so say it out loud rather than letting the two
+              disagree quietly. */}
+          <Show when={stragglerMonth()}>
+            {(straggler) => (
+              <p class="text-ink-soft text-[11px] leading-relaxed">
+                صندوق <span class="num">{formatDate(new Date(`${straggler()}T00:00:00`))}</span> لسا
+                مفتوح — اقفله أول عشان الأقساط ما تتلخبط.
+              </p>
             )}
           </Show>
 
-          <p class="text-ink-soft num text-[12px]">هدف الشهر: {formatBHD(target())}</p>
-          {/* Where the الكبار portion came from — or that it isn't there yet, so
-                a target that is "just" the base split doesn't look like a bug. */}
+          {/* What the month's أقساط add up to — the target IS this sum. */}
+          <Show when={isOpen()}>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-ink-soft text-[12px] font-bold">
+                مجموع الأقساط
+                <Show when={majorCount() > 0}>
+                  <span class="text-ink-mute num font-medium">
+                    {' '}
+                    · {toArabicDigits(majorCount())} من الكبار
+                  </span>
+                </Show>
+              </span>
+              <span class="num text-maroon text-[14px] font-bold">{formatBHD(owed())}</span>
+            </div>
+          </Show>
+
           <p class="text-ink-soft text-[11px] leading-relaxed">
             <Show
-              when={isUncomposed()}
-              fallback={
-                <span>
-                  منها <span class="num">{formatBHD(majorTotal())}</span> من ترتيب الكبار الحالي
-                </span>
-              }
+              when={isOpen()}
+              fallback="أول ما تفتح الشهر تحدّد قسط كل عضو وتعلّم الكبار — ما فيه أقساط جاهزة."
             >
-              <span>
-                <span class="num">
-                  {toArabicDigits(props.config.member_target)} ×{' '}
-                  {formatBHD(props.config.base_split)}
-                </span>{' '}
-                — الكبار ما انرتّبوا بعد، والهدف يزيد أول ما ترتّبهم
-              </span>
+              تقدر تعدّل قسط أي عضو أو تعلّمه كبير بأي وقت — واللي دفع يبقى واصل.
             </Show>
           </p>
 
           <Button
-            variant="primary"
+            variant={isOpen() ? 'secondary' : 'primary'}
             fullWidth
-            leadingIcon={CalendarPlus}
-            disabled={busy()}
-            onClick={() => void onOpenMonth()}
+            leadingIcon={isOpen() ? SlidersHorizontal : CalendarPlus}
+            onClick={openCompose}
           >
-            {busy() ? 'نفتح…' : 'افتح شهر جديد'}
+            {isOpen() ? 'عدّل أقساط الشهر' : 'افتح شهر جديد'}
           </Button>
-        </current.Section>
+        </thisMonth.Section>
       </section>
+
+      {/* The composition — mounted only once opened (lazy chunk). */}
+      <Show when={composeMounted()}>
+        <Suspense fallback={null}>
+          <ComposeMonthSheet
+            open={composeOpen()}
+            onOpenChange={setComposeOpen}
+            month={month}
+            prefill={props.config.base_split}
+            current={rows.rows()}
+            onSaved={() => void refresh()}
+          />
+        </Suspense>
+      </Show>
     </Card>
   );
 };

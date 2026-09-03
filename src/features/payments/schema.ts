@@ -18,8 +18,17 @@ export const paymentSchema = z.object({
   id: z.uuid(),
   month: z.string(),
   member_id: z.uuid(),
-  base_amount: z.number(),
-  major_extra: z.number(),
+  /**
+   * The WHOLE قسط this member owes for this month — there is no base/surcharge
+   * split any more. القايد types every member's own amount when he composes the
+   * month (see fund/queries → setMonthComposition).
+   */
+  amount: z.number(),
+  /**
+   * This member is one of الكبار this month. A MARK, not money: `amount` already
+   * carries what they owe. Composed monthly, so there is no lasting flag.
+   */
+  is_major: z.boolean(),
   status: paymentStatusSchema,
   claimed_at: z.string().nullable(),
   confirmed_by: z.uuid().nullable(),
@@ -42,20 +51,14 @@ const paymentMemberSchema = z.object({
 
 /**
  * Joined view for the month's status board: a payment row plus its member's
- * display fields, with a derived `isMajor` flag (this member is in the
- * major-split rotation this month, i.e. major_extra > 0).
+ * display fields. The Supabase embed nests the profile under the `member`
+ * alias — see the `.select(...)` string in queries.ts.
  *
- * The Supabase embed nests the profile under the `member` alias — see the
- * `.select(...)` string in queries.ts. `isMajor` is computed in the transform,
- * not stored, so the parsed object is the exact UI shape.
+ * `isMajor` used to be derived here (major_extra > 0); the mark is a real column
+ * now, so the row IS the UI shape and there is nothing to transform.
  */
-export const memberPaymentSchema = paymentSchema
-  .extend({
-    member: paymentMemberSchema,
-  })
-  .transform((row) => ({
-    ...row,
-    isMajor: row.major_extra > 0,
-  }));
+export const memberPaymentSchema = paymentSchema.extend({
+  member: paymentMemberSchema,
+});
 
 export type MemberPayment = z.infer<typeof memberPaymentSchema>;

@@ -7,8 +7,18 @@ handoff: current state, the gotchas that cost real time, and the queued work.
 Details of shipped work live in the commit messages — they are long on purpose. This file points
 at them rather than repeating them.
 
-## State (2026-09-01)
+## State (2026-09-03)
 
+- **A قسط is now ONE number per member per month, and the month is COMPOSED when it is
+  opened.** `payments.base_amount + major_extra` collapsed into `payments.amount`,
+  `payments.is_major` became the كبير mark, and `public.major_rotation` (table +
+  `set_major_rotation`) is **dropped** — replaced by `set_month_composition(month, entries)`,
+  one transaction that opens the month, writes every member's own قسط and mark, and sets the
+  target to their sum. القايد does all of it in one sheet («افتح شهر جديد» / «عدّل أقساط
+  الشهر»); nothing is defaulted and then corrected. Migration `20260903120000` carries the data
+  (`amount := base_amount + major_extra`, `is_major` from the old rotation), so no month
+  restates what anybody owed. **`base_split` / `member_target` no longer derive anything** —
+  the first is the sheet's pre-fill, the second is for the group's own reference.
 - **Live** at https://diwaniya.extbh.dev (HTTPS enforced), Supabase project
   `nfqgbxsfvocqbptqxept`. CI deploys migrations → config → functions → secrets → Pages on every
   push to main. Last deploy: run `33442913787`, all three jobs green, all migrations applied.

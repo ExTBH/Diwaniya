@@ -1,7 +1,14 @@
 /**
  * SettingsSection — القايد editing of the split & fund settings: base_split,
  * member_target, vote_majority (shown/edited as a
- * percent), approval_threshold. Bound to controlled signals seeded from the
+ * percent), approval_threshold.
+ *
+ * NOTE what base_split and member_target now mean: NOTHING is derived from them.
+ * The month's أقساط and its target are composed per member (see
+ * ComposeMonthSheet / set_month_composition), so base_split is only the number
+ * that sheet pre-fills each row with and member_target is only the roster size
+ * the group is sizing for. The hints say exactly that, because the old ones
+ * («يدخل بحساب هدف الشهر») described the arithmetic that was removed. Bound to controlled signals seeded from the
  * loaded config; on save we diff against the original and PATCH only the changed
  * fields via updateDiwaniya, then ask the parent to refetch. Numbers are
  * validated (parsed) before save; success/error shown inline in warm Arabic.
@@ -91,6 +98,7 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
           label="القسط الأساسي (د.ب)"
           value={baseSplit()}
           onInput={(v) => setBaseSplit(v)}
+          hint="الرقم اللي نعبّي به أقساط الشهر أول ما تفتحه — تقدر تغيّر أي قسط وقتها."
           inputmode="decimal"
           ltr
           disabled={busy()}
@@ -99,15 +107,14 @@ export const SettingsSection: Component<SettingsSectionProps> = (props) => {
           label="عدد الأعضاء المستهدف"
           value={memberTarget()}
           onInput={(v) => setMemberTarget(v)}
-          hint="كم عضو يتحمّله الصندوق — يدخل بحساب هدف الشهر."
+          hint="كم عضو يتحمّله الصندوق — للعلم بس؛ هدف الشهر يطلع من مجموع الأقساط."
           inputmode="numeric"
           ltr
           disabled={busy()}
         />
-        {/* دوران الكبار is deliberately absent: there is no default count and no
-            default cut any more. Each month القايد picks who pays and types each
-            person's own amount in the دوران الكبار section above, and can change
-            that any time mid-month. */}
+        {/* الكبار is deliberately absent from settings: it is a MARK set per
+            month, next to the أقساط it explains, in «الشهر» above — there is no
+            count and no cut to configure. */}
         <AdminField
           label="نسبة الأغلبية للتصويت (٪)"
           hint="مثال: ٦٠ يعني تنجح بأغلبية ٦٠٪"

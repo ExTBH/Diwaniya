@@ -35,6 +35,26 @@ export async function fetchMonthPayments(month: string): Promise<MemberPayment[]
   return memberPaymentSchema.array().parse(data);
 }
 
+/**
+ * The members marked كبار for a month, with their own قسط, newest-composed
+ * first. Feeds the «الكبار هالشهر» card on Home and the كبير badges on the
+ * members list / a member's page — which used to read `major_rotation`, a table
+ * that no longer exists: the mark lives on the payment row now (see the
+ * 20260903120000 migration).
+ */
+export async function fetchMonthMajors(month: string): Promise<MemberPayment[]> {
+  const { data, error } = await supabase
+    .from('payments')
+    .select(MEMBER_EMBED)
+    .eq('month', month)
+    .eq('is_major', true)
+    .order('amount', { ascending: false })
+    .order('display_name', { ascending: true, referencedTable: 'profiles' });
+
+  if (error) throw error;
+  return memberPaymentSchema.array().parse(data);
+}
+
 /** The signed-in member's own payment row for the month, or null if none. */
 export async function fetchMyPayment(month: string, memberId: string): Promise<Payment | null> {
   const { data, error } = await supabase
