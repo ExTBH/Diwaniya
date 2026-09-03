@@ -19,7 +19,7 @@
  * the approval threshold), both read inside the same <Suspense> so one skeleton
  * gates both.
  */
-import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import { ChevronRight, MessageSquarePlus } from 'lucide-solid';
 import { Show, createMemo } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
@@ -27,6 +27,7 @@ import { fetchDiwaniya } from '~/features/fund/queries';
 import { RequestCard } from '~/features/requests/components/RequestCard';
 import { fetchRequest } from '~/features/requests/queries';
 import { useAuth } from '~/lib/auth';
+import { useGoBack } from '~/lib/navigation';
 import { createRecordResource } from '~/lib/data';
 
 export const Route = createFileRoute('/_app/requests/$id')({
@@ -52,7 +53,6 @@ function SectionError(props: { retry: () => void }) {
 function RequestDetailScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const navigate = useNavigate();
 
   // userId falls back to '' — the _app guard guarantees a session, and fetching
   // unconditionally avoids a "not found" flash during the hydration window.
@@ -77,9 +77,9 @@ function RequestDetailScreen() {
     await Promise.all([request.refresh(), diwaniya.refresh()]);
   }
 
-  function goBack(): void {
-    void navigate({ to: '/requests' });
-  }
+  // Back = where you CAME FROM (this screen opens from several places), falling
+  // back to the list when it was opened directly. See lib/navigation.
+  const goBack = useGoBack('/requests', 'الطلبات');
 
   return (
     <>
@@ -88,11 +88,11 @@ function RequestDetailScreen() {
         {/* Back — RTL: the chevron points to the inline-end (right). */}
         <button
           type="button"
-          onClick={goBack}
+          onClick={goBack.back}
           class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
         >
           <ChevronRight size="1.1em" aria-hidden="true" />
-          الطلبات
+          {goBack.label()}
         </button>
 
         <request.Section
@@ -110,7 +110,7 @@ function RequestDetailScreen() {
                 title="ما لقينا الطلب"
                 description="يمكن انلغى أو الرابط غلط."
                 action={
-                  <Button variant="secondary" onClick={goBack}>
+                  <Button variant="secondary" onClick={goBack.back}>
                     رجوع للطلبات
                   </Button>
                 }
@@ -125,7 +125,7 @@ function RequestDetailScreen() {
                 // Deleting from HERE can't just refetch — the طلب is gone, so
                 // this screen would settle on its "ما لقينا الطلب" state. Go
                 // back to the list instead.
-                onDeleted={goBack}
+                onDeleted={goBack.back}
               />
             )}
           </Show>

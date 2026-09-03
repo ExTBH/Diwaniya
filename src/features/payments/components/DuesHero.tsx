@@ -1,7 +1,8 @@
 /**
- * DuesHero — the signed-in member's own dues status for the open month, on the
- * majlis RaisedCard. Shows the amount owed (base + major extra), a status badge,
- * and the right action for the current status:
+ * DuesHero — the signed-in member's own قسط for the open month, on the majlis
+ * RaisedCard. Shows the ONE amount they owe (there is no base/surcharge split
+ * any more — القايد composes each member's own قسط), a «من الكبار» mark when
+ * they are one, a status badge, and the right action for the current status:
  *   unpaid  → gold "ادفع الحين" CTA (opens the PaySheet)
  *   claimed → "بانتظار تأكيد القايد" + a تراجع (unclaim) action
  *   paid    → a confirmed state, no action
@@ -12,14 +13,16 @@
 import { BadgeCheck, Clock, Wallet } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Match, Show, Switch, createSignal } from 'solid-js';
-import { Button } from '~/components/ui';
+import { Badge, Button } from '~/components/ui';
 import type { PaymentStatus } from '~/features/payments/schema';
 import { formatBHD } from '~/lib/format';
 
 export interface DuesHeroProps {
   status: PaymentStatus;
-  /** Amount owed this month — base + major extra. */
+  /** The whole قسط owed this month — one number, off the member's own row. */
   expected: number;
+  /** This member is marked one of الكبار this month (a mark, not extra money). */
+  isMajor?: boolean;
   /** Open the PaySheet. */
   onPay: () => void;
   /** Revert a claim back to unpaid; resolves once done. */
@@ -82,7 +85,13 @@ export const DuesHero: Component<DuesHeroProps> = (props) => {
           </span>
         </div>
 
-        <span class="num text-[40px] leading-none font-bold">{formatBHD(props.expected)}</span>
+        <div class="flex flex-wrap items-baseline gap-2.5">
+          <span class="num text-[40px] leading-none font-bold">{formatBHD(props.expected)}</span>
+          {/* The mark, next to the number it explains — «why is mine bigger؟». */}
+          <Show when={props.isMajor}>
+            <Badge variant="warning">من الكبار</Badge>
+          </Show>
+        </div>
 
         <Switch>
           <Match when={props.status === 'unpaid'}>

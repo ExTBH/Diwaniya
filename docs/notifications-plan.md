@@ -135,14 +135,14 @@ no new logic, only the notification.
 
 ### Fund / payments
 
-| #   | Event                      | Fires on                                 | Recipients                     | Type                    | Deep link   | Draft copy                                                      | P           |
-| --- | -------------------------- | ---------------------------------------- | ------------------------------ | ----------------------- | ----------- | --------------------------------------------------------------- | ----------- |
-| 10  | Month opened               | `fund_months` INSERT (`status='open'`)   | everyone                       | `month_opened`          | `/payments` | «فتحنا شهر يديد» / «قسط {month} صار متاح — {amount} لكل واحد»   | ✅ **done** |
-| 11  | Drawn in دوران الكبار      | `major_rotation` INSERT                  | each drawn member              | `rotation_drawn`        | `/payments` | «طلعت عليك القرعة» / «هالشهر عليك {extra} زيادة — دوران الكبار» | ✅ **done** |
-| 12  | Payment confirmed          | `payments` UPDATE → `status='paid'`      | that `member_id`               | `payment_confirmed`     | `/payments` | «وصل قسطك» / «القايد ثبّت دفعتك لشهر {month} — عافيه»           | ✅ **done** |
-| 13  | Member claims they paid    | `payments` UPDATE → `status='claimed'`   | admins only (`is_admin`)       | `payment_claim_pending` | `/payments` | «دفعة تنطر تثبيت» / «{name} قال إنه دفع قسط {month}»            | ✅ **done** |
-| 14  | Still unpaid late in month | daily sweep                              | members with `status='unpaid'` | `payment_due_reminder`  | `/payments` | «قسط الشهر» / «باقي قسط {month} — لا تنساه»                     | ✅ **done** |
-| 15  | Month closed               | `fund_months` UPDATE → `status='closed'` | everyone                       | `month_closed`          | `/budget`   | «سكّرنا الشهر» / «شهر {month} خلص — شوف الحساب»                 | ✅ **done** |
+| #   | Event                      | Fires on                                 | Recipients                     | Type                    | Deep link   | Draft copy                                                      | P                                                                                   |
+| --- | -------------------------- | ---------------------------------------- | ------------------------------ | ----------------------- | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 10  | Month opened               | `fund_months` INSERT (`status='open'`)   | everyone                       | `month_opened`          | `/payments` | «فتحنا شهر يديد» / «قسط {month} صار متاح — {amount} لكل واحد»   | ✅ **done**                                                                         |
+| 11  | Marked من الكبار           | `payments` INSERT/UPDATE of `is_major`   | that member                    | `rotation_drawn`        | `/payments` | «أنت من الكبار هالشهر» / «هالشهر عليك {amount} — أنت من الكبار» | ✅ **done** (re-homed 2026-09: كبير is a mark on the قسط, `major_rotation` is gone) |
+| 12  | Payment confirmed          | `payments` UPDATE → `status='paid'`      | that `member_id`               | `payment_confirmed`     | `/payments` | «وصل قسطك» / «القايد ثبّت دفعتك لشهر {month} — عافيه»           | ✅ **done**                                                                         |
+| 13  | Member claims they paid    | `payments` UPDATE → `status='claimed'`   | admins only (`is_admin`)       | `payment_claim_pending` | `/payments` | «دفعة تنطر تثبيت» / «{name} قال إنه دفع قسط {month}»            | ✅ **done**                                                                         |
+| 14  | Still unpaid late in month | daily sweep                              | members with `status='unpaid'` | `payment_due_reminder`  | `/payments` | «قسط الشهر» / «باقي قسط {month} — لا تنساه»                     | ✅ **done**                                                                         |
+| 15  | Month closed               | `fund_months` UPDATE → `status='closed'` | everyone                       | `month_closed`          | `/budget`   | «سكّرنا الشهر» / «شهر {month} خلص — شوف الحساب»                 | ✅ **done**                                                                         |
 
 Row 13 is the only **admin-targeted** notification, and the only one that unblocks someone
 else's action — worth not deferring too long.

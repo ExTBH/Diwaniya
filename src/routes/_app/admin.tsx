@@ -1,10 +1,14 @@
 /**
  * القايد (admin) — the admin-only section (FEATURES.md §10). Guarded in
  * `beforeLoad` by requireAdmin() (redirects non-admins to home before the route
- * ever renders). Sections, each a Card: دوران الكبار (draw), الإعدادات (split &
- * fund settings), تفاصيل الدفع (benefit details), موقع الديوانية (where it is, with
- * the مجمع/طريق inferred from the coordinates), الشهر (month management),
+ * ever renders). Sections, each a Card: الشهر (compose the month — every
+ * member's قسط and who is a كبير, which is also where a month is opened),
+ * الإعدادات (split & fund settings), تفاصيل الدفع (benefit details), موقع
+ * الديوانية (where it is, with the مجمع/طريق inferred from the coordinates),
  * الدعوات (invite a member), تنبيه من القايد (send a manual notification).
+ *
+ * دوران الكبار has no card of its own any more: كبير is a mark on the month's
+ * composition, so it is set where the أقساط are set.
  *
  * Data: the group config (fetchDiwaniya) is a createRecordResource and the open
  * month (fetchCurrentFundMonth) a plain resource, both threaded into the section
@@ -15,17 +19,16 @@
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import { Inbox, ShieldCheck } from 'lucide-solid';
-import { Show, createResource } from 'solid-js';
+import { Show } from 'solid-js';
 import { Badge, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { BenefitSection } from '~/features/admin/components/BenefitSection';
 import { InviteSection } from '~/features/admin/components/InviteSection';
 import { LocationSection } from '~/features/admin/components/LocationSection';
 import { MonthSection } from '~/features/admin/components/MonthSection';
 import { NotifySection } from '~/features/admin/components/NotifySection';
-import { RotationAdminSection } from '~/features/admin/components/RotationAdminSection';
 import { SectionRetry } from '~/features/admin/components/SectionRetry';
 import { SettingsSection } from '~/features/admin/components/SettingsSection';
-import { fetchCurrentFundMonth, fetchDiwaniya } from '~/features/fund/queries';
+import { fetchDiwaniya } from '~/features/fund/queries';
 import { requireAdmin } from '~/lib/auth';
 import { createRecordResource } from '~/lib/data';
 
@@ -37,11 +40,9 @@ export const Route = createFileRoute('/_app/admin')({
 });
 
 function AdminScreen() {
-  // The singleton config drives the settings, benefit, rotation and month
-  // sections. The open month drives the rotation draw.
+  // The singleton config drives the settings, benefit, location and month
+  // sections. MonthSection owns the month itself (it composes it).
   const config = createRecordResource(fetchDiwaniya);
-  const [month] = createResource(fetchCurrentFundMonth);
-  const openMonth = (): string | null => month()?.month ?? null;
 
   return (
     <>
@@ -79,7 +80,8 @@ function AdminScreen() {
           >
             {(cfg) => (
               <>
-                <RotationAdminSection month={openMonth()} config={cfg()} />
+                {/* الشهر first: composing it is the month's opening act. */}
+                <MonthSection config={cfg()} />
                 <SettingsSection
                   config={cfg()}
                   onSaved={() => {
@@ -98,7 +100,6 @@ function AdminScreen() {
                     void config.refresh();
                   }}
                 />
-                <MonthSection config={cfg()} />
               </>
             )}
           </Show>

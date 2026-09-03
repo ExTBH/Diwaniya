@@ -85,7 +85,7 @@ interface RecoveryStep {
 /** The three reasons we ask — concrete, not "to improve your experience". */
 const REASONS: { icon: LucideIcon; text: string }[] = [
   { icon: Vote, text: 'تصويت جديد أو قرب ينتهي وما صوّتت' },
-  { icon: Wallet, text: 'قسط الشهر ودورك في دوران الكبار' },
+  { icon: Wallet, text: 'قسط الشهر وإذا كنت من الكبار' },
   { icon: CalendarCheck, text: 'مناسبة أو دورك في المشترى' },
 ];
 

@@ -4,7 +4,7 @@
  * المناسبة الجاية event section, and the آخر المصاريف recent-spending section.
  *
  * Data: createResource over the fund queries. The month key is fetched first
- * (fetchCurrentFundMonth → string | null); the summary and rotation resources are
+ * (fetchCurrentFundMonth → string | null); the summary and الكبار resources are
  * driven off that month and only run when a month is open — passing `false`/`null`
  * as the source keeps a resource un-fetched, so fetchFundSummary is never called
  * with a null month. Every resource-reading section is wrapped in <Suspense>
@@ -30,8 +30,8 @@ import { fetchCurrentFundMonth, fetchFundSummary } from '~/features/fund/queries
 import { NextEventSection, QuickActions, RecentSpendingSection } from '~/features/home/components';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import { fetchUnreadCount } from '~/features/notifications/queries';
-import { MajorMembersCard } from '~/features/rotation/components/MajorMembersCard';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import { MajorMembersCard } from '~/features/payments/components/MajorMembersCard';
+import { fetchMonthMajors } from '~/features/payments/queries';
 import { useAuth } from '~/lib/auth';
 import { clearBadge, setBadge } from '~/lib/capabilities';
 
@@ -99,7 +99,9 @@ function Home() {
   // 2) Summary + rotation — keyed off the month. A null/false source key means the
   //    resource simply doesn't fetch, so we never call the fetchers without a month.
   const [summary] = createResource(month, (m) => fetchFundSummary(m));
-  const [rotation] = createResource(month, (m) => fetchMonthRotation(m));
+  // الكبار هالشهر — the members MARKED كبار on the month's composition, each with
+  // their own قسط (the mark lives on the payment row now, not a rotation table).
+  const [majors] = createResource(month, (m) => fetchMonthMajors(m));
 
   // Onboarding: a member's name + phone are required. New members (invited with
   // just an email) land here with an incomplete profile — force the edit sheet
@@ -182,7 +184,7 @@ function Home() {
         <Show when={month()}>
           <ErrorBoundary fallback={(_err, reset) => <SectionError reset={reset} />}>
             <Suspense fallback={<SkeletonCard lines={3} />}>
-              <Show when={rotation()}>{(r) => <MajorMembersCard members={r()} />}</Show>
+              <Show when={majors()}>{(rows) => <MajorMembersCard members={rows()} />}</Show>
             </Suspense>
           </ErrorBoundary>
         </Show>

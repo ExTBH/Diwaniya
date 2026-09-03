@@ -5,15 +5,22 @@
  * <ErrorBoundary> retry):
  *   0) Month fund total — the whole-group صندوق الشهر: collected so far vs target,
  *      progress, days left, paid count (FundPotCard).
- *   1) Dues hero — the signed-in member's own status; gold "ادفع الحين" CTA opens
- *      the PaySheet. Claim / unclaim are OPTIMISTIC: they patch my record and my
- *      row on the board, so only those two change.
- *   2) Split breakdown — القسط + الكبار surcharge, from the diwaniya config and
- *      this route's rotation read (SplitBreakdown itself is presentational).
- *   3) Member status board — every member's row; القايد gets inline أكّد / تراجع
- *      admin controls, also optimistic: confirming one member patches THAT row's
- *      status (see lib/data) — the board doesn't rebuild and nothing re-fetches
- *      unless the write fails.
+ *   1) Dues hero — the signed-in member's own قسط for the month, marked «من
+ *      الكبار» when it is; gold "ادفع الحين" CTA opens the PaySheet. Claim /
+ *      unclaim are OPTIMISTIC: they patch my record and my row on the board, so
+ *      only those two change.
+ *   2) Member status board — every member's row with THEIR قسط; القايد gets
+ *      inline أكّد / تراجع admin controls, also optimistic: confirming one member
+ *      patches THAT row's status (see lib/data) — the board doesn't rebuild and
+ *      nothing re-fetches unless the write fails.
+ *
+ * THE «القسط» BREAKDOWN CARD IS GONE, on purpose. It showed three numbers from
+ * three different places — your snapshotted base, the CURRENT config's
+ * base_split, and the whole group's الكبار total — under a heading that reads
+ * personal, which is how a member could see «قسطك ٤٠» above «الأساسي ١٥» and
+ * «الكبار ٥٠». A قسط is one number per member per month now (composed by القايد,
+ * see fund/components/ComposeMonthSheet), so the hero states it and the fund card
+ * states the group's goal. There is nothing left to break down.
  *
  * Data: month key is fetched first (fetchCurrentFundMonth → string | null); the
  * dependent resources are keyed off it, so a null month simply leaves them
@@ -27,7 +34,6 @@ import {
   For,
   Match,
   Show,
-  Suspense,
   Switch,
   createMemo,
   createResource,
@@ -39,7 +45,6 @@ import { fetchDiwaniya, fetchCurrentFundMonth, fetchFundSummary } from '~/featur
 import { DuesHero } from '~/features/payments/components/DuesHero';
 import { MemberStatusRow } from '~/features/payments/components/MemberStatusRow';
 import { PaySheet } from '~/features/payments/components/PaySheet';
-import { SplitBreakdown } from '~/features/payments/components/SplitBreakdown';
 import {
   adminConfirmPayment,
   adminSetUnpaid,
@@ -49,7 +54,6 @@ import {
   unclaimPayment,
 } from '~/features/payments/queries';
 import type { PaymentStatus } from '~/features/payments/schema';
-import { fetchMonthRotation } from '~/features/rotation/queries';
 import { useAuth } from '~/lib/auth';
 import { createListResource, createRecordResource } from '~/lib/data';
 import { toast } from '~/lib/toast';
@@ -97,12 +101,6 @@ function PaymentsScreen() {
   //     leaves it un-fetched, like the other month-keyed resources here.
   const fundSummary = createRecordResource(month, (m: string) => fetchFundSummary(m));
 
-  // 2c) The month's دوران الكبار rows, for the split breakdown. Read here rather
-  //     than inside SplitBreakdown so it reuses this route's month key instead of
-  //     fetching its own; it is only ever read inside the breakdown's own
-  //     <Suspense>/<ErrorBoundary> section below.
-  const [rotation] = createResource(month, (m) => fetchMonthRotation(m));
-
   // 3) My own payment row — keyed off (month, memberId). A null source key leaves
   //    the resource un-fetched, so the fetcher never runs without both values.
   const myKey = createMemo<{ month: string; memberId: string } | null>(() => {
@@ -121,11 +119,8 @@ function PaymentsScreen() {
   // --- PaySheet open state ---
   const [paySheetOpen, setPaySheetOpen] = createSignal(false);
 
-  // Amount the current member owes = base + major extra (from their own row).
-  const myExpected = createMemo<number>(() => {
-    const p = myPayment.value();
-    return p ? p.base_amount + p.major_extra : 0;
-  });
+  // What the current member owes this month — one number, off their own row.
+  const myExpected = createMemo<number>(() => myPayment.value()?.amount ?? 0);
 
   /**
    * Optimistically set a member's status on the board. One field on one row, so
@@ -258,6 +253,7 @@ function PaymentsScreen() {
                     <DuesHero
                       status={p().status}
                       expected={myExpected()}
+                      isMajor={p().is_major}
                       onPay={() => setPaySheetOpen(true)}
                       onUnclaim={handleUnclaim}
                     />
@@ -265,16 +261,7 @@ function PaymentsScreen() {
                 </Show>
               </myPayment.Section>
 
-              {/* 2) Split breakdown — from the diwaniya config. */}
-              <ErrorBoundary fallback={(_err, reset) => <SectionError retry={reset} />}>
-                <Suspense fallback={<SkeletonCard lines={3} />}>
-                  <Show when={diwaniya()}>
-                    {(d) => <SplitBreakdown diwaniya={d()} rotation={rotation() ?? []} />}
-                  </Show>
-                </Suspense>
-              </ErrorBoundary>
-
-              {/* 3) Member status board. */}
+              {/* 2) Member status board. */}
               <section class="flex flex-col gap-2.5" aria-label="حالة الأعضاء">
                 <h2 class="text-ink-soft text-[12px] font-bold">الأعضاء</h2>
                 <board.Section

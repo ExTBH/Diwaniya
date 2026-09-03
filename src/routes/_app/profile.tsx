@@ -1,27 +1,36 @@
 /**
- * Profile (الملف) — design-system §13.
+ * Profile (الملف) — design-system §13. Four labelled groups, in the order a
+ * member reads them:
  *
- * Hero: avatar + name + a subtitle line ("موظف · من ربع التأسيس", a كبير-هالشهر
- * badge when the member is in this month's major-split draw, and القايد/مشرف for
- * admins). Then three roll-up stat cards (paid months / total paid / events
- * attending), an "عدّل ملفك" edit flow, a two-row settings list (dark mode and
- * push, each a Switch), and finally logout + version. الأعضاء / التذكيرات /
- * المساعدة used to sit here too; the first two only duplicated /more and the
- * third was an inert paragraph dressed as a row.
+ *   1. WHO YOU ARE — avatar + name + the subtitle line ("موظف · من ربع
+ *      التأسيس"), القايد for admins, and a «من الكبار هالشهر» badge when this
+ *      month's composition marks you one.
+ *   2. بياناتك — your جوال and إيميل, each with a copy button, and «عدّل ملفك».
+ *      The phone was not on this screen AT ALL before, which is odd for the one
+ *      page that is about you — and the number القايد asks you for is the number
+ *      you should be able to hand over in one tap.
+ *   3. إحصائياتك — the three roll-ups (paid months / total paid / events).
+ *   4. الإعدادات — dark mode and push, each a Switch; then logout + version.
  *
- * Each resource-reading section owns its own <Suspense> skeleton + <ErrorBoundary>
- * retry: the stat cards key off the user id, the كبير badge off the current month.
- * The edit flow saves via updateOwnProfile then refreshProfile so the hero updates
- * in place. All counts/amounts route through lib/format; push is gated via lib/push.
+ * The page had grown into a flat stack of cards, buttons and rows with no
+ * grouping — hero, three tiles, a button, two switches, another button — so this
+ * gives each group a heading and puts «عدّل ملفك» next to the data it edits
+ * instead of floating between the stats and the settings.
+ *
+ * The stats read through a record resource with its own `<Section>` (skeleton +
+ * retry); the كبير badge keys off the current month. The edit flow saves via
+ * updateOwnProfile then refreshProfile so the hero updates in place. All
+ * counts/amounts route through lib/format; push is gated via lib/push.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
-import { Crown, LogOut, Moon, Sun, UserPen } from 'lucide-solid';
+import { AtSign, Crown, LogOut, Moon, Phone, Sun, UserPen } from 'lucide-solid';
 import type { JSX } from 'solid-js';
 import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
 import {
   Badge,
   Button,
   Card,
+  CopyRow,
   IconTile,
   ListRow,
   SaduBand,
@@ -32,7 +41,7 @@ import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import { PushSettingsRow } from '~/features/profile/components/PushSettingsRow';
 import { fetchMyStats } from '~/features/profile/queries';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import { fetchMonthMajors } from '~/features/payments/queries';
 import { signOut, useAuth } from '~/lib/auth';
 import { createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
@@ -45,7 +54,7 @@ export const Route = createFileRoute('/_app/profile')({
   component: ProfileScreen,
 });
 
-/** Current month as a first-of-month `YYYY-MM-01` key — fund_months/major_rotation
+/** Current month as a first-of-month `YYYY-MM-01` key — fund_months/payments
  * store `month` as a date, so the key must be a full date, not just `YYYY-MM`. */
 function currentMonth(): string {
   const now = new Date();
@@ -72,14 +81,14 @@ function ProfileScreen() {
     return name ? name.slice(0, 1) : '؟';
   };
 
-  // --- كبير هالشهر — is the signed-in member in this month's major-split draw? ---
-  const [rotation] = createResource(
+  // --- كبير هالشهر — is the signed-in member marked كبير on this month? ---
+  const [majors] = createResource(
     () => month,
-    (m) => fetchMonthRotation(m),
+    (m) => fetchMonthMajors(m),
   );
   const isMajorThisMonth = createMemo<boolean>(() => {
     const me = auth.user()?.id;
-    return !!me && (rotation() ?? []).some((r) => r.member_id === me);
+    return !!me && (majors() ?? []).some((row) => row.member_id === me);
   });
 
   // --- my roll-up stats — keyed off the user id. A record resource, so saving
@@ -98,7 +107,7 @@ function ProfileScreen() {
       <main class="flex flex-col gap-[14px] px-[18px] py-6">
         <h1 class="font-heading text-maroon text-3xl font-bold">الملف</h1>
 
-        {/* Hero — avatar + name + subtitle line. */}
+        {/* 1) Who you are. */}
         <Card>
           <div class="flex items-center gap-3">
             {/* Your own photo — tap it to see it big (initials-only: not tappable). */}
@@ -142,60 +151,111 @@ function ProfileScreen() {
           </div>
         </Card>
 
-        {/* Stat cards — paid months / total paid / events attending. */}
-        <stats.Section
-          skeleton={<StatsSkeleton />}
-          error={(retry) => (
-            <Card>
-              <div class="flex flex-col items-center gap-2 py-2 text-center">
-                <span class="text-ink-soft text-[12px] font-medium">ما قدرنا نجيب إحصائياتك.</span>
-                <Button variant="secondary" onClick={() => retry()}>
-                  جرّب مرة ثانية
-                </Button>
-              </div>
-            </Card>
-          )}
-        >
-          <div class="grid grid-cols-3 gap-2">
-            <StatCard label="شهر دفعته" value={toArabicDigits(stats.value()?.paidMonths ?? 0)} />
-            <StatCard label="مجموع دفعك" value={formatBHD(stats.value()?.totalPaid ?? 0)} />
-            <StatCard
-              label="مناسبة حضرتها"
-              value={toArabicDigits(stats.value()?.eventsAttending ?? 0)}
-            />
-          </div>
-        </stats.Section>
+        {/* 2) بياناتك — the details other members ask you for, copyable. */}
+        <section class="flex flex-col gap-2.5" aria-label="بياناتك">
+          <h2 class="text-ink-soft px-1 text-[12px] font-bold">بياناتك</h2>
+          <Card>
+            <div class="flex flex-col gap-3">
+              <Show
+                when={auth.profile()?.phone}
+                fallback={
+                  <p class="text-ink-soft text-[12px] leading-relaxed">
+                    ما دخّلت رقمك بعد — ضيفه عشان الربع يوصلك.
+                  </p>
+                }
+              >
+                {(phone) => (
+                  <CopyRow
+                    icon={Phone}
+                    label="الجوال"
+                    value={phone()}
+                    href={`tel:${phone()}`}
+                    tone="maroon"
+                    copyAriaLabel="انسخ رقم الجوال"
+                  />
+                )}
+              </Show>
 
-        {/* Edit profile */}
-        <Button
-          variant="secondary"
-          fullWidth
-          leadingIcon={UserPen}
-          onClick={() => setEditOpen(true)}
-        >
-          عدّل ملفك
-        </Button>
+              {/* The email is the login identity — read-only here, but copyable
+                  because it is what القايد needs to re-invite or fix an account. */}
+              <Show when={auth.user()?.email}>
+                {(email) => (
+                  <>
+                    <div class="bg-line h-px" aria-hidden="true" />
+                    <CopyRow
+                      icon={AtSign}
+                      label="الإيميل"
+                      value={email()}
+                      copyAriaLabel="انسخ الإيميل"
+                    />
+                  </>
+                )}
+              </Show>
 
-        {/* Settings */}
-        <div class="flex flex-col gap-[9px] pt-1">
-          {/* Dark mode — a switch, not a button: it's a boolean, and the row
-              already says which way it's set. */}
-          <ListRow
-            leading={<IconTile icon={theme.theme() === 'dark' ? Moon : Sun} />}
-            title="الوضع الليلي"
-            subtitle={theme.theme() === 'dark' ? 'مفعّل' : 'مطفّي'}
-            trailing={
-              <Switch
-                checked={theme.theme() === 'dark'}
-                onChange={() => theme.toggleTheme()}
-                ariaLabel="الوضع الليلي"
+              <Button
+                variant="secondary"
+                fullWidth
+                leadingIcon={UserPen}
+                onClick={() => setEditOpen(true)}
+              >
+                عدّل ملفك
+              </Button>
+            </div>
+          </Card>
+        </section>
+
+        {/* 3) إحصائياتك — paid months / total paid / events attending. */}
+        <section class="flex flex-col gap-2.5" aria-label="إحصائياتك">
+          <h2 class="text-ink-soft px-1 text-[12px] font-bold">إحصائياتك</h2>
+          <stats.Section
+            skeleton={<StatsSkeleton />}
+            error={(retry) => (
+              <Card>
+                <div class="flex flex-col items-center gap-2 py-2 text-center">
+                  <span class="text-ink-soft text-[12px] font-medium">
+                    ما قدرنا نجيب إحصائياتك.
+                  </span>
+                  <Button variant="secondary" onClick={() => retry()}>
+                    جرّب مرة ثانية
+                  </Button>
+                </div>
+              </Card>
+            )}
+          >
+            <div class="grid grid-cols-3 gap-2">
+              <StatCard label="شهر دفعته" value={toArabicDigits(stats.value()?.paidMonths ?? 0)} />
+              <StatCard label="مجموع دفعك" value={formatBHD(stats.value()?.totalPaid ?? 0)} />
+              <StatCard
+                label="مناسبة حضرتها"
+                value={toArabicDigits(stats.value()?.eventsAttending ?? 0)}
               />
-            }
-          />
+            </div>
+          </stats.Section>
+        </section>
 
-          {/* Push notifications — gated via lib/push. */}
-          <PushSettingsRow />
-        </div>
+        {/* 4) الإعدادات — then the way out. */}
+        <section class="flex flex-col gap-2.5" aria-label="الإعدادات">
+          <h2 class="text-ink-soft px-1 text-[12px] font-bold">الإعدادات</h2>
+          <div class="flex flex-col gap-[9px]">
+            {/* Dark mode — a switch, not a button: it's a boolean, and the row
+                already says which way it's set. */}
+            <ListRow
+              leading={<IconTile icon={theme.theme() === 'dark' ? Moon : Sun} />}
+              title="الوضع الليلي"
+              subtitle={theme.theme() === 'dark' ? 'مفعّل' : 'مطفّي'}
+              trailing={
+                <Switch
+                  checked={theme.theme() === 'dark'}
+                  onChange={() => theme.toggleTheme()}
+                  ariaLabel="الوضع الليلي"
+                />
+              }
+            />
+
+            {/* Push notifications — gated via lib/push. */}
+            <PushSettingsRow />
+          </div>
+        </section>
 
         <Button variant="secondary" fullWidth leadingIcon={LogOut} onClick={() => void onLogout()}>
           تسجيل الخروج

@@ -18,7 +18,7 @@
  * The creator (or القايد) also gets "احذف التصويت" → DeleteInstantVoteSheet →
  * deleteInstantVote → navigate back (the ballots cascade server-side).
  */
-import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import { Check, Dice5, MapPin, MessageCircle, Phone, Trash2, Utensils } from 'lucide-solid';
 import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
 import {
@@ -42,6 +42,7 @@ import {
 } from '~/features/instant-vote/queries';
 import type { InstantVoteDetail } from '~/features/instant-vote/schema';
 import { useAuth } from '~/lib/auth';
+import { useGoBack } from '~/lib/navigation';
 import { createRecordResource } from '~/lib/data';
 import { can } from '~/lib/capabilities';
 import { toArabicDigits } from '~/lib/format';
@@ -69,7 +70,6 @@ function SectionError(props: { retry: () => void }) {
 function InstantVoteDetailScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const navigate = useNavigate();
 
   // Detail keyed on (voteId, userId) so it refetches on either change. We always
   // fetch (userId falls back to '' — the _app guard guarantees a session, so this
@@ -104,9 +104,9 @@ function InstantVoteDetailScreen() {
 
   const [deleteOpen, setDeleteOpen] = createSignal(false);
 
-  function goBack(): void {
-    void navigate({ to: '/instant-vote' });
-  }
+  // Back = where you CAME FROM (this screen opens from several places), falling
+  // back to the list when it was opened directly. See lib/navigation.
+  const goBack = useGoBack('/instant-vote', 'تصويت سريع');
 
   // Top-tally place_id (the current leader), if any ballots exist.
   const leadingPlaceId = createMemo<string | null>(() => {
@@ -198,7 +198,7 @@ function InstantVoteDetailScreen() {
             onOpenChange={setDeleteOpen}
             instantVoteId={d().id}
             instantVoteTitle={d().title}
-            onDeleted={goBack}
+            onDeleted={goBack.back}
           />
         )}
       </Show>

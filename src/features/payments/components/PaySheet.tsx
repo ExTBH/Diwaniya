@@ -14,14 +14,12 @@
  * qrcode dep stays out of the main chunk. Pure presentational otherwise — the
  * route owns the resources / Suspense / ErrorBoundary.
  */
-import { BadgeCheck, Copy, Landmark, Phone, QrCode, User, Wallet } from 'lucide-solid';
-import type { LucideIcon } from 'lucide-solid';
+import { BadgeCheck, Landmark, Phone, QrCode, User, Wallet } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { Show, Suspense, createSignal, lazy } from 'solid-js';
-import { Button, EmptyState, IconTile, Sheet, Skeleton } from '~/components/ui';
+import { Button, CopyRow, EmptyState, IconTile, Sheet, Skeleton } from '~/components/ui';
 import type { Diwaniya } from '~/features/fund/schema';
 import { formatBHD } from '~/lib/format';
-import { toast } from '~/lib/toast';
 
 // The QR generator (and its qrcode dep) load on demand, off the initial chunk.
 const BenefitQr = lazy(() => import('./BenefitQr').then((m) => ({ default: m.BenefitQr })));
@@ -38,89 +36,6 @@ export interface PaySheetProps {
   /** Self-claim action — resolves once the row is advanced to 'claimed'. */
   onClaim: () => Promise<void>;
 }
-
-/** Whether the Clipboard API is usable (feature-detected; eslint-allowlisted). */
-function canCopy(): boolean {
-  return typeof navigator !== 'undefined' && 'clipboard' in navigator;
-}
-
-/**
- * CopyRow — a single benefit detail line (icon + label + dir=ltr right-aligned
- * value) with a copy button. Copy uses the Clipboard API and confirms with a
- * success toast; if the clipboard is unavailable it selects the text and shows
- * an error toast. When `href` is set the value is also a tappable `<a>` (tel:).
- */
-const CopyRow: Component<{
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  copyAriaLabel: string;
-  /** Optional tel:/mailto: link — makes the value tappable but keeps copy. */
-  href?: string;
-  /** Maroon (tappable) vs ink (plain) value tone. */
-  tone?: 'ink' | 'maroon';
-}> = (props) => {
-  let valueRef: HTMLSpanElement | undefined;
-
-  async function copy(): Promise<void> {
-    if (canCopy()) {
-      try {
-        await navigator.clipboard.writeText(props.value);
-        toast.success('تم النسخ ✓');
-        return;
-      } catch {
-        // fall through to the selection fallback + error toast
-      }
-    }
-    // Clipboard unavailable (or it failed): select the value so the member can
-    // copy it by hand, and tell them with an error toast.
-    if (valueRef) {
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(valueRef);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-    toast.error('ما نقدر ننسخ تلقائياً — حدّدناه لك، انسخه يدوياً');
-  }
-
-  const valueClass = () =>
-    `${props.tone === 'maroon' ? 'text-maroon' : 'text-ink'} num truncate text-end text-[13px] font-bold`;
-
-  return (
-    <div class="flex items-center gap-3">
-      <IconTile icon={props.icon} />
-      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="text-ink-soft text-[11px] font-medium">{props.label}</span>
-        <Show
-          when={props.href}
-          fallback={
-            <span ref={valueRef} dir="ltr" class={valueClass()}>
-              {props.value}
-            </span>
-          }
-        >
-          {(href) => (
-            <a href={href()} class="no-underline">
-              <span ref={valueRef} dir="ltr" class={valueClass()}>
-                {props.value}
-              </span>
-            </a>
-          )}
-        </Show>
-      </span>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        aria-label={props.copyAriaLabel}
-        class="text-maroon inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 text-[12px] font-bold"
-      >
-        <Copy size="1.1em" aria-hidden="true" />
-        نسخ
-      </button>
-    </div>
-  );
-};
 
 export const PaySheet: Component<PaySheetProps> = (props) => {
   const [claiming, setClaiming] = createSignal(false);

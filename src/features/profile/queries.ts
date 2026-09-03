@@ -23,10 +23,9 @@ const myStatsSchema = z.object({
 
 export type MyStats = z.infer<typeof myStatsSchema>;
 
-/** Just the amount columns we sum for the "total paid" tile. */
+/** Just the amount column we sum for the "total paid" tile. */
 const paidRowSchema = z.object({
-  base_amount: z.number(),
-  major_extra: z.number(),
+  amount: z.number(),
 });
 
 /**
@@ -45,12 +44,8 @@ export async function fetchMyStats(userId: string): Promise<MyStats> {
       .select('id', { count: 'exact', head: true })
       .eq('member_id', userId)
       .eq('status', 'paid'),
-    // (b) total paid — sum base + major over the paid months.
-    supabase
-      .from('payments')
-      .select('base_amount, major_extra')
-      .eq('member_id', userId)
-      .eq('status', 'paid'),
+    // (b) total paid — sum what they owed over the months they actually paid.
+    supabase.from('payments').select('amount').eq('member_id', userId).eq('status', 'paid'),
     // (c) عدد المناسبات — count of "going" RSVPs.
     supabase
       .from('event_rsvps')
@@ -64,7 +59,7 @@ export async function fetchMyStats(userId: string): Promise<MyStats> {
   if (goingCountRes.error) throw goingCountRes.error;
 
   const paidRows = paidRowSchema.array().parse(paidRowsRes.data ?? []);
-  const totalPaid = paidRows.reduce((sum, r) => sum + r.base_amount + r.major_extra, 0);
+  const totalPaid = paidRows.reduce((sum, r) => sum + r.amount, 0);
 
   return myStatsSchema.parse({
     paidMonths: paidCountRes.count ?? 0,

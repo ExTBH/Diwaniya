@@ -30,7 +30,7 @@ import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { MemberRow } from '~/features/members/components/MemberRow';
 import { fetchMembers, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import { fetchMonthMajors } from '~/features/payments/queries';
 import { useAuth } from '~/lib/auth';
 import { createListResource } from '~/lib/data';
 import { toast } from '~/lib/toast';
@@ -52,10 +52,10 @@ function MembersScreen() {
   const monthKey = currentMonthKey();
 
   const members = createListResource(fetchMembers);
-  const [rotation] = createResource(() => monthKey, fetchMonthRotation);
+  const [majors] = createResource(() => monthKey, fetchMonthMajors);
 
-  // The set of member ids drawn for this month's major split (كبار هالشهر).
-  const majorIds = createMemo(() => new Set((rotation() ?? []).map((r) => r.member_id)));
+  // The members marked كبار on this month's composition (كبار هالشهر).
+  const majorIds = createMemo(() => new Set((majors() ?? []).map((row) => row.member_id)));
 
   // Members whose employment toggle is mid-flight (disabled while pending).
   const [pendingIds, setPendingIds] = createSignal<ReadonlySet<string>>(new Set());

@@ -81,9 +81,11 @@ end $$;
 
 -- ---------------------------------------------------------------------------
 -- Fund / Payments seed (P5) — current month 2026-06.
--- base_split 60 × 10 members + a hand-composed دوران الكبار of 3 × 30 = target
--- 690 BHD. The الكبار half lives in public.major_rotation (per member, per
--- month) — there is no configured default count or cut any more.
+-- The month is COMPOSED: every member has their own قسط on their own payment
+-- row, and three of them are marked كبار at 90 instead of the 60 everyone else
+-- pays. `fund_months.target` is the sum of those rows (7×60 + 3×90 = 690), which
+-- is the only thing it ever is now — base_split/member_target below are just
+-- what the composition sheet pre-fills.
 -- ---------------------------------------------------------------------------
 
 insert into public.diwaniya (
@@ -106,13 +108,13 @@ values ('2026-06-01', 690, 'open');
 -- demonstrable. Inserted directly (the BEFORE UPDATE enforce trigger only fires
 -- on UPDATE), so we set confirmation columns explicitly here.
 insert into public.payments (
-  month, member_id, base_amount, major_extra, status, claimed_at, confirmed_by, confirmed_at
+  month, member_id, amount, is_major, status, claimed_at, confirmed_by, confirmed_at
 )
 select
   '2026-06-01'::date,
   p.id,
-  60,
-  v.major_extra,
+  v.amount,
+  v.is_major,
   v.status,
   case when v.status in ('claimed', 'paid') then now() else null end,
   case when v.status = 'paid'
@@ -120,26 +122,19 @@ select
        else null end,
   case when v.status = 'paid' then now() else null end
 from (values
-  ('admin@diwaniya.test',   0, 'paid'),
-  ('ali@diwaniya.test',    30, 'paid'),
-  ('yousif@diwaniya.test', 30, 'claimed'),
-  ('hamad@diwaniya.test',   0, 'paid'),
-  ('sayed@diwaniya.test',  30, 'unpaid'),
-  ('jasim@diwaniya.test',   0, 'claimed'),
-  ('fadhel@diwaniya.test',  0, 'unpaid'),
-  ('mahmood@diwaniya.test', 0, 'paid'),
-  ('khalid@diwaniya.test',  0, 'unpaid'),
-  ('redha@diwaniya.test',   0, 'unpaid')
-) as v(email, major_extra, status)
+  ('admin@diwaniya.test',   60, false, 'paid'),
+  ('ali@diwaniya.test',     90, true,  'paid'),
+  ('yousif@diwaniya.test',  90, true,  'claimed'),
+  ('hamad@diwaniya.test',   60, false, 'paid'),
+  ('sayed@diwaniya.test',   90, true,  'unpaid'),
+  ('jasim@diwaniya.test',   60, false, 'claimed'),
+  ('fadhel@diwaniya.test',  60, false, 'unpaid'),
+  ('mahmood@diwaniya.test', 60, false, 'paid'),
+  ('khalid@diwaniya.test',  60, false, 'unpaid'),
+  ('redha@diwaniya.test',   60, false, 'unpaid')
+) as v(email, amount, is_major, status)
 join auth.users u on u.email = v.email
 join public.profiles p on p.id = u.id;
-
--- The major-split draw (دوران الكبار) for the month: 3 employed members.
-insert into public.major_rotation (month, member_id, extra_amount)
-select '2026-06-01'::date, p.id, 30
-from auth.users u
-join public.profiles p on p.id = u.id
-where u.email in ('ali@diwaniya.test', 'yousif@diwaniya.test', 'sayed@diwaniya.test');
 
 -- ---------------------------------------------------------------------------
 -- Spending / Requests seed (P6). created_by/payer/proposer must be set

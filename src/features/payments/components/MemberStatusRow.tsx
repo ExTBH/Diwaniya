@@ -1,7 +1,11 @@
 /**
  * MemberStatusRow — one member's row on the month status board: avatar + name,
- * tags (·كبير for the major-split rotation, ·أنت for the current user), and a
- * trailing status badge (دفع / باقي / بانتظار). For القايد it also surfaces the
+ * their OWN قسط for the month with its tags (·كبير for a marked member, ·أنت for
+ * the current user), and a trailing status badge (دفع / باقي / بانتظار).
+ *
+ * The amount is on the row because every member's قسط is now their own number,
+ * composed per month: a board that showed only who had paid could not answer
+ * «paid how much؟» without opening each profile. For القايد it also surfaces the
  * admin controls inline — "أكّد" to confirm an unpaid/claimed row, "تراجع" to set
  * a paid row back to unpaid. Admin actions are async (the route reconciles via
  * refetch); a per-row busy signal disables the buttons while a mutation is open.
@@ -16,6 +20,7 @@ import { Match, Show, Switch, createSignal } from 'solid-js';
 import { Badge, ListRow } from '~/components/ui';
 import { MemberAvatar } from '~/features/members/components/MemberAvatar';
 import type { MemberPayment } from '~/features/payments/schema';
+import { formatBHD } from '~/lib/format';
 
 export interface MemberStatusRowProps {
   payment: MemberPayment;
@@ -55,7 +60,7 @@ export const MemberStatusRow: Component<MemberStatusRowProps> = (props) => {
 
   const tags = (): string => {
     const parts: string[] = [];
-    if (props.payment.isMajor) parts.push('كبير');
+    if (props.payment.is_major) parts.push('كبير');
     if (props.isMe) parts.push('أنت');
     return parts.join(' · ');
   };
@@ -77,11 +82,16 @@ export const MemberStatusRow: Component<MemberStatusRowProps> = (props) => {
           src={props.payment.member.avatar_url ?? undefined}
           initials={initials(props.payment.member.display_name)}
           alt={props.payment.member.display_name}
-          ring={props.isMe ? 'highlight' : false}
+          ring={props.payment.is_major ? 'highlight' : props.isMe ? 'default' : false}
         />
       }
       title={props.payment.member.display_name}
-      subtitle={<Show when={tags()}>{(t) => <span class="num">· {t()}</span>}</Show>}
+      subtitle={
+        <span class="num">
+          {formatBHD(props.payment.amount)}
+          <Show when={tags()}>{(t) => <> · {t()}</>}</Show>
+        </span>
+      }
       trailing={
         <div class="flex items-center gap-2">
           {/* Status badge */}

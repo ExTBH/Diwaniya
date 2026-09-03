@@ -14,7 +14,7 @@
  * into the record on screen instead of re-mounting it; a <Show> handles the not-found
  * (null) case. Counts/dates route through lib/format + the display helpers.
  */
-import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import { CalendarDays, ChevronRight, MapPin, NotebookPen, Trash2 } from 'lucide-solid';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Button, Card, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
@@ -30,6 +30,7 @@ import {
 import { fetchEvent } from '~/features/events/queries';
 import type { EventWithRsvps, RsvpMember } from '~/features/events/schema';
 import { useAuth } from '~/lib/auth';
+import { useGoBack } from '~/lib/navigation';
 import { createRecordResource } from '~/lib/data';
 import { toArabicDigits } from '~/lib/format';
 
@@ -101,7 +102,6 @@ function AttendeeRow(props: {
 function EventDetailScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const navigate = useNavigate();
 
   // Always fetch (userId falls back to '' — the _app guard guarantees a session);
   // avoids a "not found" flash during the hydration window.
@@ -131,9 +131,9 @@ function EventDetailScreen() {
     return event.refresh();
   }
 
-  function goBack(): void {
-    void navigate({ to: '/events' });
-  }
+  // Back = where you CAME FROM (this screen opens from several places), falling
+  // back to the list when it was opened directly. See lib/navigation.
+  const goBack = useGoBack('/events', 'المناسبات');
 
   return (
     <>
@@ -142,11 +142,11 @@ function EventDetailScreen() {
         {/* Back — RTL: chevron points to the inline-end (right). */}
         <button
           type="button"
-          onClick={goBack}
+          onClick={goBack.back}
           class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
         >
           <ChevronRight size="1.1em" aria-hidden="true" />
-          المناسبات
+          {goBack.label()}
         </button>
 
         <event.Section
@@ -161,7 +161,7 @@ function EventDetailScreen() {
                 title="ما لقينا المناسبة"
                 description="يمكن انلغت أو الرابط غلط."
                 action={
-                  <Button variant="secondary" onClick={goBack}>
+                  <Button variant="secondary" onClick={goBack.back}>
                     رجوع للمناسبات
                   </Button>
                 }
@@ -188,7 +188,7 @@ function EventDetailScreen() {
             onOpenChange={setDeleteOpen}
             eventId={ev().id}
             eventTitle={ev().title}
-            onDeleted={goBack}
+            onDeleted={goBack.back}
           />
         )}
       </Show>

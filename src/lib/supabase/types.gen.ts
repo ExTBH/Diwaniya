@@ -632,45 +632,6 @@ export type Database = {
           },
         ]
       }
-      major_rotation: {
-        Row: {
-          created_at: string
-          extra_amount: number
-          id: string
-          member_id: string
-          month: string
-        }
-        Insert: {
-          created_at?: string
-          extra_amount: number
-          id?: string
-          member_id: string
-          month: string
-        }
-        Update: {
-          created_at?: string
-          extra_amount?: number
-          id?: string
-          member_id?: string
-          month?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "major_rotation_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "major_rotation_month_fkey"
-            columns: ["month"]
-            isOneToOne: false
-            referencedRelation: "fund_months"
-            referencedColumns: ["month"]
-          },
-        ]
-      }
       notifications: {
         Row: {
           body: string | null
@@ -720,39 +681,39 @@ export type Database = {
       }
       payments: {
         Row: {
-          base_amount: number
+          amount: number
           claimed_at: string | null
           confirmed_at: string | null
           confirmed_by: string | null
           created_at: string
           id: string
-          major_extra: number
+          is_major: boolean
           member_id: string
           month: string
           status: string
           updated_at: string
         }
         Insert: {
-          base_amount: number
+          amount: number
           claimed_at?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
           created_at?: string
           id?: string
-          major_extra?: number
+          is_major?: boolean
           member_id: string
           month: string
           status?: string
           updated_at?: string
         }
         Update: {
-          base_amount?: number
+          amount?: number
           claimed_at?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
           created_at?: string
           id?: string
-          major_extra?: number
+          is_major?: boolean
           member_id?: string
           month?: string
           status?: string
@@ -1341,10 +1302,6 @@ export type Database = {
       ping_keepalive: { Args: never; Returns: undefined }
       send_daily_reminders: { Args: never; Returns: number }
       send_vote_closing_reminders: { Args: never; Returns: number }
-      set_major_rotation: {
-        Args: { p_entries: Json; p_month: string }
-        Returns: Json
-      }
       set_member_employed: {
         Args: { employed: boolean; target: string }
         Returns: {
@@ -1365,6 +1322,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_month_composition: {
+        Args: { p_entries: Json; p_month: string }
+        Returns: Json
       }
       upsert_push_subscription: {
         Args: {

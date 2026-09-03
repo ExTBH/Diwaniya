@@ -31,7 +31,7 @@
  * on navigation) wrapped in its own <Suspense> skeleton + <ErrorBoundary> retry; a
  * <Show> handles the not-found (null) case. All numbers route through lib/format.
  */
-import { createFileRoute, useNavigate } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import {
   Briefcase,
   ChevronRight,
@@ -53,8 +53,9 @@ import { memberNameOf } from '~/features/members/components/MemberRow';
 import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
 import { fetchMyStats } from '~/features/profile/queries';
-import { fetchMonthRotation } from '~/features/rotation/queries';
+import { fetchMonthMajors } from '~/features/payments/queries';
 import { useAuth } from '~/lib/auth';
+import { useGoBack } from '~/lib/navigation';
 import { createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
@@ -86,7 +87,6 @@ const WHATSAPP_GREEN = '#25d366';
 function MemberProfileScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const navigate = useNavigate();
   const monthKey = currentMonthKey();
 
   // The member record reconciles field by field (see lib/data), so an admin
@@ -102,15 +102,15 @@ function MemberProfileScreen() {
     (id) => fetchMyStats(id),
   );
 
-  // This month's major-split draw — to badge the member as كبير هالشهر.
-  const [rotation] = createResource(
+  // This month's كبار — to badge the member as كبير هالشهر.
+  const [majors] = createResource(
     () => monthKey,
-    (m) => fetchMonthRotation(m),
+    (m) => fetchMonthMajors(m),
   );
 
   const isMe = createMemo<boolean>(() => params().id === auth.user()?.id);
   const isMajorThisMonth = createMemo<boolean>(() =>
-    (rotation() ?? []).some((r) => r.member_id === params().id),
+    (majors() ?? []).some((row) => row.member_id === params().id),
   );
 
   // Admin: editing this member's details (the generalized EditProfileSheet).
@@ -186,7 +186,7 @@ function MemberProfileScreen() {
       // The member this screen is built on no longer exists — refetching would
       // leave القايد staring at a "ما لقينا العضو" shell. Go back to the roster,
       // which re-fetches on mount and comes back without him.
-      goBack();
+      goBack.back();
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
       toast.error(
@@ -207,9 +207,9 @@ function MemberProfileScreen() {
     await adminUpdateMember(target.id, data);
   }
 
-  function goBack(): void {
-    void navigate({ to: '/members' });
-  }
+  // Back = where you CAME FROM (this screen opens from several places), falling
+  // back to the list when it was opened directly. See lib/navigation.
+  const goBack = useGoBack('/members', 'الأعضاء');
 
   return (
     <>
@@ -218,11 +218,11 @@ function MemberProfileScreen() {
         {/* Back — RTL: chevron points to the inline-end (right). */}
         <button
           type="button"
-          onClick={goBack}
+          onClick={goBack.back}
           class="text-ink-soft inline-flex min-h-[44px] items-center gap-1.5 self-start text-[13px] font-bold"
         >
           <ChevronRight size="1.1em" aria-hidden="true" />
-          الأعضاء
+          {goBack.label()}
         </button>
 
         <member.Section
@@ -254,7 +254,7 @@ function MemberProfileScreen() {
                 title="ما لقينا العضو"
                 description="يمكن انمسح أو الرابط غلط."
                 action={
-                  <Button variant="secondary" onClick={goBack}>
+                  <Button variant="secondary" onClick={goBack.back}>
                     رجوع للأعضاء
                   </Button>
                 }

@@ -291,10 +291,15 @@ The Supabase anon key is public by design; client code is fully untrusted. There
 
 ## Domain quick reference (see `design/design-system.json` → `domain`)
 
-- **صندوق الشهر (fund):** monthly shared pot with a target + progress.
-- **القسط (split):** fixed equal share per member (base 60 BHD).
-- **دوران الكبار (major split rotation):** each month **3 random employed members** pay an
-  extra fixed cut (30 BHD), drawn at end of month.
+- **صندوق الشهر (fund):** monthly shared pot. Its target is the **sum of the month's أقساط** —
+  never typed, never projected from settings.
+- **القسط (split):** what **one member owes for one month**, as a single amount. القايد sets
+  every member's own قسط when he **composes the month** (`set_month_composition`, one
+  transaction: the month, every payment row, the target). `diwaniya.base_split` is only what
+  the composition sheet PRE-FILLS a row with.
+- **الكبار (major):** a **mark** on a member for one month — "this one is carrying more this
+  month". It carries no money of its own: that member's قسط already says what they owe. No
+  random draw, no default count, no default cut; `payments.is_major`, chosen again every month.
 - **طلب (request):** a member proposes a purchase; enough approvals promote it to planned
   spending.
 - **تصويت (vote):** majority group decision, options or yes/no, with deadline.
