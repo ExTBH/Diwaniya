@@ -213,6 +213,24 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
 
   const isEditing = (): boolean => props.current.length > 0;
 
+  /**
+   * Members the save is about to DROP: they have an unpaid row on this month and
+   * the draft now puts them at zero, so `set_month_composition` deletes it.
+   *
+   * The sheet is a form, so its submit is its own confirmation — but a save that
+   * removes somebody's قسط is not what «احفظ الأقساط» says it does, and القايد
+   * had no way to see it before the board came back short. A claimed or confirmed
+   * row is never dropped (the RPC keeps it and reports `kept_paid`), so those are
+   * deliberately not counted here.
+   */
+  const droppedNames = createMemo<string[]>(() => {
+    if (!isEditing()) return [];
+    const keep = new Set(participating().map((r) => r.member_id));
+    return props.current
+      .filter((row) => row.status === 'unpaid' && !keep.has(row.member_id))
+      .map((row) => row.member.display_name);
+  });
+
   async function onSave(): Promise<void> {
     if (saving() || invalidCount() > 0) return;
 
@@ -374,6 +392,14 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
           <p class="text-danger text-[11.5px] leading-relaxed font-bold">
             فيه <span class="num">{toArabicDigits(invalidCount())}</span> مبلغ ما هو واضح — صلّحه
             عشان نكمل.
+          </p>
+        </Show>
+
+        {/* The one destructive thing a save can do, said before it happens. */}
+        <Show when={droppedNames().length > 0}>
+          <p class="bg-danger-fill border-danger-border text-ink rounded-card border px-3 py-2.5 text-[12px] leading-relaxed">
+            بتشيل قسط <span class="font-bold">{droppedNames().join(' و')}</span> من هالشهر — قسطه
+            بينمسح من اللوح. اللي دفع أو مأكّد يبقى مكانه.
           </p>
         </Show>
 

@@ -20,10 +20,15 @@
  * The member roster is its own resource so the section stays self-contained; the
  * caller supplies nothing. A roster that fails to load degrades to الكل only,
  * which is still the more common send.
+ *
+ * The submit CONFIRMS. Everything else on this screen writes a row القايد can go
+ * back and change; this one leaves the app entirely — it buzzes every subscribed
+ * device the instant it lands and there is no unsend. The sheet states the
+ * recipient count in words, because «أرسل للكل» is easy to read past.
  */
 import { Send, Users } from 'lucide-solid';
 import { For, Show, createMemo, createResource, createSignal, type Component } from 'solid-js';
-import { Button, Card, Chip, Segmented } from '~/components/ui';
+import { Button, Card, Chip, ConfirmSheet, Segmented } from '~/components/ui';
 import { fetchMembers } from '~/features/members/queries';
 import { sendAdminNotification } from '~/features/notifications/queries';
 import { toArabicDigits } from '~/lib/format';
@@ -56,6 +61,13 @@ export const NotifySection: Component = () => {
     () => title().trim().length > 0 && (audience() === 'all' || chosenCount() > 0),
   );
 
+  /** «— يوصل الربع كلهم» / «— يوصل ٣ منهم»: who this send is about to reach. */
+  const audienceLine = createMemo(() =>
+    audience() === 'all'
+      ? ' — يوصل الربع كلهم.'
+      : ` — يوصل ${toArabicDigits(chosenCount())} من الربع.`,
+  );
+
   function toggle(id: string): void {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -65,10 +77,17 @@ export const NotifySection: Component = () => {
     });
   }
 
-  async function onSubmit(e: Event): Promise<void> {
+  // The send confirms first — see the module docstring.
+  const [confirmOpen, setConfirmOpen] = createSignal(false);
+
+  function onSubmit(e: Event): void {
     e.preventDefault();
     if (busy() || !canSend()) return;
+    setConfirmOpen(true);
+  }
 
+  /** Throws on failure so the ConfirmSheet keeps the composed message on screen. */
+  async function send(): Promise<void> {
     setBusy(true);
     try {
       const count = await sendAdminNotification({
@@ -82,8 +101,6 @@ export const NotifySection: Component = () => {
       setBody('');
       setSelected(new Set<string>());
       setAudience('all');
-    } catch {
-      toast.error('ما قدرنا نرسل التنبيه. حاول مرة ثانية.');
     } finally {
       setBusy(false);
     }
@@ -91,7 +108,7 @@ export const NotifySection: Component = () => {
 
   return (
     <Card>
-      <form class="flex flex-col gap-4" onSubmit={(e) => void onSubmit(e)}>
+      <form class="flex flex-col gap-4" onSubmit={onSubmit}>
         <h2 class="text-ink font-heading text-[18px] font-bold">تنبيه من القايد</h2>
         <p class="text-ink-soft text-[12px] leading-relaxed">
           شي تبي توصله للربع وما له مكان بالتنبيهات التلقائية؟ اكتبه هني — يوصلهم بالتطبيق وكـ إشعار
@@ -185,6 +202,27 @@ export const NotifySection: Component = () => {
               : `أرسل لـ ${toArabicDigits(chosenCount())}`}
         </Button>
       </form>
+
+      {/* Send confirm. Nothing is destroyed, so the tone is primary — but it is
+          the only action here that leaves the app, hence the gate. */}
+      <ConfirmSheet
+        open={confirmOpen()}
+        onOpenChange={setConfirmOpen}
+        title="نرسله؟"
+        body={
+          <>
+            <span class="text-ink font-bold">{title().trim()}</span>
+            {audienceLine()}
+          </>
+        }
+        consequence="التنبيه يوصل على أجهزتهم على طول، وما فيه سحب بعد الإرسال."
+        confirmLabel="أرسله"
+        pendingLabel="نرسل…"
+        confirmIcon={Send}
+        tone="primary"
+        errorMessage="ما قدرنا نرسل التنبيه. حاول مرة ثانية."
+        onConfirm={send}
+      />
     </Card>
   );
 };

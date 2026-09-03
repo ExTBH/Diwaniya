@@ -193,12 +193,11 @@ export const InviteSection: Component = () => {
                 دش الديوانية أصلاً، فما بيضيع شي. تقدر تدعوه مرة ثانية بأي وقت.
               </p>
               <Button
-                variant="secondary"
+                variant="danger"
                 fullWidth
                 leadingIcon={MailX}
                 disabled={revoking()}
                 onClick={() => void handleRevoke()}
-                class="!border-danger/30 !text-danger"
               >
                 {revoking() ? 'نلغي…' : 'إي، ألغِ الدعوة'}
               </Button>

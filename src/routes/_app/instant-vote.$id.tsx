@@ -9,6 +9,8 @@
  *   - 'random' → a "اختر لنا عشوائي" button (creator/admin only) that draws a
  *     place client-side (Math.random over the food directory — the locked
  *     design) then persists it via resolveInstantVote, revealing the winner.
+ *     The draw CONFIRMS first: it is one-way — the vote is resolved for the whole
+ *     group, and the only way back is deleting the vote and starting over.
  *
  * When resolved, the winner shows prominently with one-tap call / WhatsApp /
  * maps actions (reused food contact pattern; share-style action gated by
@@ -25,6 +27,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmSheet,
   EmptyState,
   IconTile,
   ProgressBar,
@@ -133,18 +136,22 @@ function InstantVoteDetailScreen() {
     }
   }
 
-  /** Random mode: draw a place CLIENT-SIDE then persist it (the locked design). */
+  // The draw confirms before it runs — see drawRandom.
+  const [drawOpen, setDrawOpen] = createSignal(false);
+
+  /**
+   * Random mode: draw a place CLIENT-SIDE then persist it (the locked design).
+   * Throws so the ConfirmSheet reports a failure and stays open for the retry.
+   */
   async function drawRandom(): Promise<void> {
     const pool = places() ?? [];
-    if (busy() || pool.length === 0) return;
+    if (pool.length === 0) return;
     setBusy(true);
     try {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (!pick) return;
       await resolveInstantVote(params().id, pick.id);
       await refresh();
-    } catch {
-      // Leave as-is; a retry is a tap away.
     } finally {
       setBusy(false);
     }
@@ -182,13 +189,29 @@ function InstantVoteDetailScreen() {
                 canResolve={canResolve()}
                 canManage={canManage()}
                 onVote={(id) => void vote(id)}
-                onDrawRandom={() => void drawRandom()}
+                onDrawRandom={() => setDrawOpen(true)}
                 onDelete={() => setDeleteOpen(true)}
               />
             )}
           </Show>
         </detail.Section>
       </main>
+
+      {/* Draw confirm. Not a delete — hence the primary tone — but one-way:
+          once a winner is drawn the vote is closed for everybody. */}
+      <ConfirmSheet
+        open={drawOpen()}
+        onOpenChange={setDrawOpen}
+        title="نسحب عشوائي؟"
+        body="بنختار مكان من الدليل على بركة الله، وينقفل التصويت على اللي يطلع."
+        consequence="ما فيه سحبة ثانية — لو ما عيبكم، بتحتاجون تصويت يديد."
+        confirmLabel="اسحب"
+        pendingLabel="نسحب…"
+        confirmIcon={Dice5}
+        tone="primary"
+        errorMessage="ما قدرنا نسحب. جرّب مرة ثانية."
+        onConfirm={drawRandom}
+      />
 
       {/* Delete confirm — only meaningful once the vote is loaded. */}
       <Show when={detail.value()}>
@@ -354,12 +377,11 @@ function DetailBody(props: DetailBodyProps) {
       {/* Creator / admin delete control — destructive, so it sits last. */}
       <Show when={props.canManage}>
         <Button
-          variant="secondary"
+          variant="danger"
           fullWidth
           leadingIcon={Trash2}
           disabled={props.busy}
           onClick={() => props.onDelete()}
-          class="!border-danger/30 !text-danger"
         >
           احذف التصويت
         </Button>

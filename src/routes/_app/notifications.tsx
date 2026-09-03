@@ -5,9 +5,11 @@
  * type-based IconTile + title/body + relative time, with a gold unread dot when
  * unread and a small dismiss (X) affordance. Tapping a row marks it read and
  * navigates to its url. A "علّم الكل مقروء" text button appears while anything is
- * unread — and once nothing is unread it gives way to "امسح الكل", which clears
- * the list behind a confirm sheet. When push is supported but not yet granted, a
- * "فعّل التنبيهات" card lets the member enable web push.
+ * unread — and once nothing is unread it gives way to "امسح الكل". BOTH deletes
+ * confirm: clearing the list obviously, but the per-row X too — it is a 44px
+ * target a thumb-width from the row it belongs to, and a dismissed reminder is
+ * gone from the database, not archived. When push is supported but not yet
+ * granted, a "فعّل التنبيهات" card lets the member enable web push.
  *
  * The list is a createListResource keyed on the user id, rendered inside its own
  * `<items.Section>` skeleton + retry. Mutations do NOT refetch: they patch or
@@ -49,7 +51,15 @@ import {
 } from 'lucide-solid';
 import type { LucideIcon } from 'lucide-solid';
 import { For, Show, createEffect, createMemo, createResource, createSignal } from 'solid-js';
-import { Button, Card, EmptyState, IconTile, SaduBand, Sheet, SkeletonCard } from '~/components/ui';
+import {
+  Button,
+  Card,
+  ConfirmSheet,
+  EmptyState,
+  IconTile,
+  SaduBand,
+  SkeletonCard,
+} from '~/components/ui';
 import {
   dismiss,
   dismissAll,
@@ -194,7 +204,7 @@ function EnablePushCard(props: { onDone: () => void }) {
 function NotificationRow(props: {
   item: Notification;
   onOpen: (n: Notification) => void;
-  onDismiss: (id: string) => void;
+  onDismiss: (n: Notification) => void;
 }) {
   const when = createMemo(() => formatRelativeTime(new Date(props.item.created_at)));
 
@@ -228,7 +238,7 @@ function NotificationRow(props: {
         type="button"
         class="text-ink-soft inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center"
         aria-label="احذف التذكير"
-        onClick={() => props.onDismiss(props.item.id)}
+        onClick={() => props.onDismiss(props.item)}
       >
         <X size="1.1em" />
       </button>
@@ -307,10 +317,19 @@ function NotificationsScreen() {
     if (n.url) void navigate({ to: n.url });
   };
 
-  const onDismiss = (id: string): void => {
+  // A dismiss is a delete, so it confirms — see the module docstring.
+  const [dismissTarget, setDismissTarget] = createSignal<Notification | null>(null);
+
+  const onDismiss = (n: Notification): void => {
+    setDismissTarget(n);
+  };
+
+  const onConfirmDismiss = (): void => {
+    const target = dismissTarget();
+    if (!target) return;
     applyLocal(
-      () => items.remove(id),
-      () => dismiss(id),
+      () => items.remove(target.id),
+      () => dismiss(target.id),
     );
   };
 
@@ -332,7 +351,6 @@ function NotificationsScreen() {
   const onDeleteAll = (): void => {
     const id = userId();
     if (!id) return;
-    setConfirmClear(false);
     const all = items.rows().map((row) => row.id);
     applyLocal(
       () => all.forEach((rowId) => items.remove(rowId)),
@@ -421,22 +439,41 @@ function NotificationsScreen() {
         </items.Section>
       </main>
 
+      {/* One reminder. Small, but still a delete — the row's X used to fire it. */}
+      <ConfirmSheet
+        open={dismissTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open) setDismissTarget(null);
+        }}
+        title="نمسح التذكير؟"
+        body={
+          <>
+            <span class="text-ink font-bold">{dismissTarget()?.title}</span> بينمسح من تذكيراتك وما
+            فيه رجعة.
+          </>
+        }
+        confirmLabel="امسحه"
+        confirmIcon={Trash2}
+        onConfirm={onConfirmDismiss}
+      />
+
       {/* Clearing the whole list has no undo, so it gets a confirm — the same
           bottom-sheet shape the other destructive flows use. */}
-      <Sheet open={confirmClear()} onOpenChange={setConfirmClear} title="نمسح كل التذكيرات؟">
-        <div class="flex flex-col gap-4">
-          <p class="text-ink-soft text-[14px] leading-relaxed">
+      <ConfirmSheet
+        open={confirmClear()}
+        onOpenChange={setConfirmClear}
+        title="نمسح كل التذكيرات؟"
+        body={
+          <>
             بتنمسح كل التذكيرات عندك — {toArabicDigits(items.rows().length)} تذكير. ما فيه رجعة، بس
             ما بتفوتك أي شي جاي.
-          </p>
-          <Button variant="primary" fullWidth leadingIcon={Trash2} onClick={onDeleteAll}>
-            امسحها كلها
-          </Button>
-          <Button variant="secondary" fullWidth onClick={() => setConfirmClear(false)}>
-            لا، خلّها
-          </Button>
-        </div>
-      </Sheet>
+          </>
+        }
+        confirmLabel="امسحها كلها"
+        cancelLabel="لا، خلّها"
+        confirmIcon={Trash2}
+        onConfirm={onDeleteAll}
+      />
     </>
   );
 }

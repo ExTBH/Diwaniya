@@ -11,7 +11,9 @@
  * `active: false` is the off switch, NOT delete. Deleting sets `source_recurring_id`
  * to NULL on the occurrences it already produced: history survives, but a
  * re-created definition would regenerate those same dates, because the unique index
- * has nothing left to conflict with. The row says so out loud.
+ * has nothing left to conflict with. The row says so out loud — and, since «شيل»
+ * sits one thumb-width from that off switch and used to delete on the first tap,
+ * it now confirms in a ConfirmSheet that repeats the regeneration catch.
  *
  * «ولّدها الحين» runs the same generator pg_cron runs at 10:05 Bahrain. It is
  * windowed and idempotent, so tapping it twice is free — it exists for the case
@@ -21,7 +23,15 @@
 import { RefreshCw, Trash2 } from 'lucide-solid';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
-import { Button, EmptyState, ListRow, Sheet, Skeleton, Switch } from '~/components/ui';
+import {
+  Button,
+  ConfirmSheet,
+  EmptyState,
+  ListRow,
+  Sheet,
+  Skeleton,
+  Switch,
+} from '~/components/ui';
 import { createListResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
@@ -93,15 +103,19 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
     }
   }
 
-  async function remove(row: RecurringSpending): Promise<void> {
+  // «شيل» confirms — it is a permanent delete sitting beside a reversible switch,
+  // and the two controls are a thumb-width apart.
+  const [removeTarget, setRemoveTarget] = createSignal<RecurringSpending | null>(null);
+
+  /** Delete the pending target. Throws so the ConfirmSheet reports the failure. */
+  async function remove(): Promise<void> {
+    const row = removeTarget();
+    if (!row) return;
     setBusyId(row.id);
     try {
       await deleteRecurringSpending(row.id);
       rows.remove(row.id);
       props.onChanged?.();
-      toast.success('شلناها');
-    } catch {
-      toast.error('ما زبطت، حاول مرة ثانية.');
     } finally {
       setBusyId(null);
     }
@@ -183,7 +197,7 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
                           disabled={busyId() === row.id}
                           aria-label={`شيل ${row.title}`}
                           class="min-h-[36px] px-3 py-2 text-[12px]"
-                          onClick={() => void remove(row)}
+                          onClick={() => setRemoveTarget(row)}
                         >
                           شيل
                         </Button>
@@ -212,6 +226,27 @@ export const RecurringSheet: Component<RecurringSheetProps> = (props) => {
             ولّدها الحين
           </Show>
         </Button>
+
+        {/* Delete confirm. Kept outside the For so one sheet serves every row. */}
+        <ConfirmSheet
+          open={removeTarget() !== null}
+          onOpenChange={(open) => {
+            if (!open) setRemoveTarget(null);
+          }}
+          title="نشيل الفاتورة؟"
+          body={
+            <>
+              <span class="text-ink font-bold">{removeTarget()?.title}</span> بتنمسح نهائياً وما
+              بتطلع مرة ثانية. لو بس تبي توقفها هالشهر، أطفئها بالمفتاح.
+            </>
+          }
+          consequence="اللي طلع منها قبل يبقى بالخطة بدون رابط — ولو رجّعتها بعدين، بتطلّع نفس التواريخ من يديد."
+          confirmLabel="شيلها"
+          pendingLabel="نشيلها…"
+          confirmIcon={Trash2}
+          successMessage="شلناها"
+          onConfirm={remove}
+        />
       </div>
     </Sheet>
   );

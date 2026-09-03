@@ -1,5 +1,5 @@
 /**
- * Button — design-system buttonPrimary / buttonGold / buttonSecondary.
+ * Button — design-system buttonPrimary / buttonGold / buttonSecondary / buttonDanger.
  * Built on Kobalte's unstyled Button for correct semantics + disabled handling.
  */
 import { Button as KButton } from '@kobalte/core/button';
@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-solid';
 import type { Component, JSX } from 'solid-js';
 import { Show, mergeProps, splitProps } from 'solid-js';
 
-export type ButtonVariant = 'primary' | 'gold' | 'secondary';
+export type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'danger';
 
 export interface ButtonProps {
   variant?: ButtonVariant;
@@ -28,6 +28,10 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   gold: 'bg-gold-bright text-ink font-extrabold',
   // transparent / line2 border / maroon text / weight 700
   secondary: 'border-line2 text-maroon border bg-transparent font-bold',
+  // transparent / danger border / danger text / weight 700 — the confirming half
+  // of a destructive flow. Every screen used to hand-override a secondary with
+  // `!border-danger/30 !text-danger`; the variant is that treatment, spelled once.
+  danger: 'border-danger-border text-danger border bg-transparent font-bold',
 };
 
 export const Button: Component<ButtonProps> = (props) => {

@@ -262,13 +262,7 @@ function EventDetail(props: {
 
       {/* Manage — creator or admin */}
       <Show when={props.canManage}>
-        <Button
-          variant="secondary"
-          fullWidth
-          leadingIcon={Trash2}
-          onClick={() => props.onDelete()}
-          class="!border-danger/30 !text-danger"
-        >
+        <Button variant="danger" fullWidth leadingIcon={Trash2} onClick={() => props.onDelete()}>
           ألغِ المناسبة
         </Button>
       </Show>

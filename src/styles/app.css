@@ -49,6 +49,7 @@
   --color-warning-fill: var(--warning-fill);
   --color-danger: var(--danger);
   --color-danger-fill: var(--danger-fill);
+  --color-danger-border: var(--danger-border);
 
   --radius-chip: 11px;
   --radius-button: 14px;
@@ -94,6 +95,7 @@
   --warning-fill: rgba(217, 154, 60, 0.18);
   --danger: #a8331f;
   --danger-fill: rgba(168, 51, 31, 0.1);
+  --danger-border: rgba(168, 51, 31, 0.3);
 }
 
 /* Dark theme (ليلي · مجلس الليل) */

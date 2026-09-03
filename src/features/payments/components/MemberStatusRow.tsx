@@ -6,9 +6,11 @@
  * The amount is on the row because every member's قسط is now their own number,
  * composed per month: a board that showed only who had paid could not answer
  * «paid how much؟» without opening each profile. For القايد it also surfaces the
- * admin controls inline — "أكّد" to confirm an unpaid/claimed row, "تراجع" to set
- * a paid row back to unpaid. Admin actions are async (the route reconciles via
- * refetch); a per-row busy signal disables the buttons while a mutation is open.
+ * admin controls inline — "أكّد" to confirm an unpaid/claimed row, and "تراجع",
+ * which does NOT write: it asks the route to open its confirm sheet, because
+ * taking a confirmation back tells a member who already paid that he hasn't.
+ * أكّد is async (the route reconciles via refetch); a per-row busy signal
+ * disables the buttons while that mutation is open.
  *
  * Pure presentational beyond its own local busy state — emits intents the route
  * fulfils against the queries.
@@ -30,8 +32,11 @@ export interface MemberStatusRowProps {
   isAdmin: boolean;
   /** Confirm this member's payment as paid (admin). Resolves once done. */
   onConfirm: () => Promise<void>;
-  /** Revert this member's payment to unpaid (admin). Resolves once done. */
-  onSetUnpaid: () => Promise<void>;
+  /**
+   * Ask to revert this member's payment to unpaid (admin). Opens the route's
+   * confirm sheet — this row never writes it itself.
+   */
+  onSetUnpaid: () => void;
 }
 
 /** First two-word initials for the avatar fallback. */
@@ -131,7 +136,7 @@ export const MemberStatusRow: Component<MemberStatusRowProps> = (props) => {
                   disabled={busy()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    void run(props.onSetUnpaid);
+                    props.onSetUnpaid();
                   }}
                   aria-label={`تراجع عن تأكيد ${props.payment.member.display_name}`}
                   class="text-maroon border-line2 rounded-pill inline-flex min-h-[44px] items-center gap-1.5 border px-3 text-[11px] font-bold transition-transform active:scale-[0.97] disabled:opacity-50"
