@@ -64,6 +64,10 @@ export default tseslint.config(
         'navigator.clipboard.writeText',
         'navigator.share',
         'navigator.vibrate',
+        // Geolocation — behind can.geolocation() + getCurrentCoords(), which
+        // resolves null on refusal/timeout so manual entry always works.
+        'navigator.geolocation',
+        'navigator.geolocation.getCurrentPosition',
         'navigator.setAppBadge',
         'navigator.clearAppBadge',
         // Web Push (P8) — all reached behind can.webPush()/can.pushBadge() guards.

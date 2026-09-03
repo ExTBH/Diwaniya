@@ -17,6 +17,15 @@ export const diwaniyaSchema = z.object({
   location_address: z.string().nullable(),
   location_lat: z.number().nullable(),
   location_lng: z.number().nullable(),
+  /**
+   * The Bahraini address (مجمع / طريق / منطقة), DERIVED from the coordinates by
+   * reverse geocoding at save time and cached here so «وين الديوانية؟» works
+   * offline. Text, not numbers: a block is an identifier, and any of the three may
+   * be null when the geocoder had nothing (a block with no road is a real case).
+   */
+  location_block: z.string().nullable(),
+  location_road: z.string().nullable(),
+  location_area: z.string().nullable(),
   base_split: z.number(),
   member_target: z.number().int(),
   vote_majority: z.number(),
@@ -43,6 +52,9 @@ export const diwaniyaUpdateSchema = z
     location_address: z.string().trim().max(240).nullable(),
     location_lat: z.number().min(-90).max(90).nullable(),
     location_lng: z.number().min(-180).max(180).nullable(),
+    location_block: z.string().trim().max(12).nullable(),
+    location_road: z.string().trim().max(40).nullable(),
+    location_area: z.string().trim().max(80).nullable(),
     base_split: z.number().positive(),
     member_target: z.number().int().positive(),
     vote_majority: z.number().gt(0).lte(1),

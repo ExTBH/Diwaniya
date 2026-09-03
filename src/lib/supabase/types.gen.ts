@@ -205,9 +205,12 @@ export type Database = {
           created_at: string
           id: string
           location_address: string | null
+          location_area: string | null
+          location_block: string | null
           location_lat: number | null
           location_lng: number | null
           location_name: string | null
+          location_road: string | null
           member_target: number
           name: string
           singleton: boolean
@@ -223,9 +226,12 @@ export type Database = {
           created_at?: string
           id?: string
           location_address?: string | null
+          location_area?: string | null
+          location_block?: string | null
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
+          location_road?: string | null
           member_target?: number
           name?: string
           singleton?: boolean
@@ -241,9 +247,12 @@ export type Database = {
           created_at?: string
           id?: string
           location_address?: string | null
+          location_area?: string | null
+          location_block?: string | null
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
+          location_road?: string | null
           member_target?: number
           name?: string
           singleton?: boolean
