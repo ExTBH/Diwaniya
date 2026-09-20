@@ -18,6 +18,10 @@ export const profileSchema = z.object({
   // is a legacy external url, or when there is no photo.
   avatar_path: z.string().nullable(),
   is_employed: z.boolean(),
+  // الضيف — this member does not pay: excluded from every month's composition
+  // (no قسط row, no كبير mark, nothing in the month's target), a full member
+  // everywhere else. Server-managed via the admin-gated set_member_guest RPC.
+  is_guest: z.boolean(),
   has_entered: z.boolean(),
   // DISPLAY ONLY mirror of the JWT app_metadata claim (قايد badge). Server-managed
   // by auth triggers; authorization always reads the JWT via public.is_admin().
@@ -43,3 +47,18 @@ export const profileUpdateSchema = z
   .partial();
 
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
+
+/**
+ * What `set_member_guest` hands back — the updated profile plus what marking a
+ * ضيف did to the months that were already open: how many UNPAID أقساط it took
+ * off the board (`dropped`), and how many it had to KEEP because they were
+ * already claimed or confirmed (`kept_paid`). القايد is told about the second
+ * one; it is the only case where the board disagrees with the mark he just set.
+ */
+export const setGuestResultSchema = z.object({
+  member: profileSchema,
+  dropped: z.number().int().nonnegative(),
+  kept_paid: z.number().int().nonnegative(),
+});
+
+export type SetGuestResult = z.infer<typeof setGuestResultSchema>;

@@ -1,5 +1,12 @@
 import { supabase } from '~/lib/supabase/client';
-import { profileSchema, profileUpdateSchema, type Profile, type ProfileUpdate } from './schema';
+import {
+  profileSchema,
+  profileUpdateSchema,
+  setGuestResultSchema,
+  type Profile,
+  type ProfileUpdate,
+  type SetGuestResult,
+} from './schema';
 
 /**
  * Members feature data access. Every row that crosses the boundary is parsed
@@ -106,4 +113,26 @@ export async function setMemberEmployed(memberId: string, employed: boolean): Pr
 
   if (error) throw error;
   return profileSchema.parse(data);
+}
+
+/**
+ * Mark a member ضيف — somebody who does not pay — or take the mark off (القايد
+ * only). `profiles.is_guest` is not client-writable by design; the admin-gated
+ * `set_member_guest` RPC is the write path, and it raises for non-admins.
+ *
+ * Turning the mark ON is not only a profile write: it also takes that member's
+ * UNPAID قسط off every month that is still open and re-derives those months'
+ * targets from their rows, so the board can't keep asking a ضيف for money. A
+ * قسط already claimed or confirmed is kept and reported back in `kept_paid` —
+ * the caller has to say so, because that is the one case where the board
+ * disagrees with the mark.
+ */
+export async function setMemberGuest(memberId: string, guest: boolean): Promise<SetGuestResult> {
+  const { data, error } = await supabase.rpc('set_member_guest', {
+    p_member: memberId,
+    p_guest: guest,
+  });
+
+  if (error) throw error;
+  return setGuestResultSchema.parse(data);
 }

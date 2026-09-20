@@ -817,6 +817,7 @@ export type Database = {
           id: string
           is_admin: boolean
           is_employed: boolean
+          is_guest: boolean
           phone: string | null
           updated_at: string
         }
@@ -829,6 +830,7 @@ export type Database = {
           id: string
           is_admin?: boolean
           is_employed?: boolean
+          is_guest?: boolean
           phone?: string | null
           updated_at?: string
         }
@@ -841,6 +843,7 @@ export type Database = {
           id?: string
           is_admin?: boolean
           is_employed?: boolean
+          is_guest?: boolean
           phone?: string | null
           updated_at?: string
         }
@@ -1313,6 +1316,7 @@ export type Database = {
           id: string
           is_admin: boolean
           is_employed: boolean
+          is_guest: boolean
           phone: string | null
           updated_at: string
         }
@@ -1322,6 +1326,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_member_guest: {
+        Args: { p_guest: boolean; p_member: string }
+        Returns: Json
       }
       set_month_composition: {
         Args: { p_entries: Json; p_month: string }

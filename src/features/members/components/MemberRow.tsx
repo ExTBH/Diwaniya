@@ -8,6 +8,13 @@
  * (authorization itself always reads the JWT, never this column). The toggle
  * calls the admin-gated `set_member_employed` RPC.
  *
+ * ضيف (profiles.is_guest) is a BADGE here and nothing else: a ضيف does not pay, so
+ * he never appears in a month's composition — but he is a full member of the
+ * roster, which is exactly what the row says. Marking him is deliberately NOT on
+ * this row: it moves money (it takes his قسط off an open month) and this is a
+ * dense list of tappable rows, so it lives with the rest of أدوات القايد on the
+ * member's own page — the same reasoning that moved «شيله» there.
+ *
  * The row deliberately carries NO remove/شيله affordance. Removing a member is
  * destructive and irreversible, and a small icon button sitting in a dense,
  * tappable list row is far too easy to hit by accident — so that control lives
@@ -88,6 +95,10 @@ export const MemberRow: Component<MemberRowProps> = (props) => {
               <Crown size="1em" aria-hidden="true" />
               قايد
             </span>
+          </Show>
+          {/* ضيف — does not pay, so he is in no month's composition. */}
+          <Show when={props.member.is_guest}>
+            <Badge variant="neutral">ضيف</Badge>
           </Show>
           <Show when={!props.member.has_entered}>
             <Badge variant="warning">معزوم — ما دش بعد</Badge>
