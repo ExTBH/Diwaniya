@@ -50,6 +50,9 @@
   --color-danger: var(--danger);
   --color-danger-fill: var(--danger-fill);
   --color-danger-border: var(--danger-border);
+  --color-danger-on-maroon: var(--danger-on-maroon);
+  --color-danger-on-maroon-fill: var(--danger-on-maroon-fill);
+  --color-danger-on-maroon-border: var(--danger-on-maroon-border);
 
   --radius-chip: 11px;
   --radius-button: 14px;
@@ -96,6 +99,10 @@
   --danger: #a8331f;
   --danger-fill: rgba(168, 51, 31, 0.1);
   --danger-border: rgba(168, 51, 31, 0.3);
+  /* semantic.dangerOnMaroon — negative money on raisedCard; same in both themes. */
+  --danger-on-maroon: #ffb4a2;
+  --danger-on-maroon-fill: rgba(255, 180, 162, 0.16);
+  --danger-on-maroon-border: rgba(255, 180, 162, 0.35);
 }
 
 /* Dark theme (ليلي · مجلس الليل) */

@@ -10,6 +10,7 @@ import {
   spendingInsertSchema,
   spendingRowSchema,
   spendingSchema,
+  spendingUpdateSchema,
   type PlannedSpending,
   type PlannedSpendingInsert,
   type PlannedStatus,
@@ -20,6 +21,7 @@ import {
   type SpendingCategoryTotal,
   type SpendingInsert,
   type SpendingRow,
+  type SpendingUpdate,
 } from './schema';
 
 /**
@@ -37,6 +39,13 @@ import {
  * so `payer` may come back null.
  */
 const PAYER_EMBED = '*, payer:profiles!spending_payer_id_fkey(display_name, avatar_url)';
+
+/**
+ * The spending log also asks whether an electricity reading owns the row
+ * (reverse embed on electricity_readings.spending_id) — such a row is edited
+ * from the meter, not the spending sheet.
+ */
+const LOG_EMBED = `${PAYER_EMBED}, meter:electricity_readings!electricity_readings_spending_id_fkey(id)`;
 
 /**
  * The half-open month range [month, nextMonth) for a `YYYY-MM` or `YYYY-MM-DD`
@@ -60,7 +69,7 @@ function monthRange(month: string): { start: string; end: string } {
  * in that calendar month.
  */
 export async function fetchSpending(opts?: { month?: string }): Promise<SpendingRow[]> {
-  let query = supabase.from('spending').select(PAYER_EMBED);
+  let query = supabase.from('spending').select(LOG_EMBED);
 
   if (opts?.month) {
     const { start, end } = monthRange(opts.month);
@@ -101,8 +110,10 @@ export async function fetchSpendingByCategory(month: string): Promise<SpendingCa
 }
 
 /**
- * Log an expense. Input is validated against the insert schema; `created_by` is
- * the server-side `auth.uid()` default and is never sent from the client.
+ * Log an expense (القايد only via RLS). Input is validated against the insert
+ * schema; `created_by` is the server-side `auth.uid()` default and is never sent
+ * from the client. `paid_from: 'pocket'` (with `payer_id`) logs it as the payer's
+ * own money — the row comes back `reimbursement: 'owed'`, set by the DB.
  */
 export async function logSpending(input: SpendingInsert): Promise<Spending> {
   const values = spendingInsertSchema.parse(input);
@@ -114,15 +125,15 @@ export async function logSpending(input: SpendingInsert): Promise<Spending> {
 }
 
 /**
- * Edit an existing expense. RLS gates this to the creator-or-admin. The patch is
- * validated against the insert schema (all fields optional) so only client-
- * writable columns are ever sent.
+ * Edit an existing expense. RLS gates this to القايد. The patch is validated
+ * against the update schema (every insert field optional) so only client-
+ * writable columns are ever sent — never reimbursement/settled_*, which only
+ * `settle_out_of_pocket()` writes. Switching `paid_from` re-derives the
+ * reimbursement server-side; a row the fund already paid back refuses edits to
+ * its amount, payer and source.
  */
-export async function updateSpending(
-  id: string,
-  patch: Partial<SpendingInsert>,
-): Promise<Spending> {
-  const values = spendingInsertSchema.partial().parse(patch);
+export async function updateSpending(id: string, patch: SpendingUpdate): Promise<Spending> {
+  const values = spendingUpdateSchema.parse(patch);
 
   const { data, error } = await supabase
     .from('spending')

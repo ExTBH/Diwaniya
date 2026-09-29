@@ -1,6 +1,6 @@
 /**
  * Home (البيت) — the landing screen. Header (wordmark + warm greeting + notifications
- * bell), the صندوق الشهر hero pot, four quick actions, the الكبار هالشهر draw, the
+ * bell), the صندوق الشهر hero pot with the كم في الصندوق line under it, four quick actions, the الكبار هالشهر draw, the
  * المناسبة الجاية event section, and the آخر المصاريف recent-spending section.
  *
  * Data: createResource over the fund queries. The month key is fetched first
@@ -41,6 +41,13 @@ import { clearBadge, setBadge } from '~/lib/capabilities';
  * its own async chunk and out of Home's initial chunk.
  */
 const PendingVoteSection = lazy(() => import('~/features/votes/components/PendingVoteSection'));
+
+/**
+ * «في الصندوق …» — the one line under the fund card: the total the diwaniya holds
+ * (and what it owes members), tapping through to /money. Lazily imported so the
+ * fund-balance feature stays in its own chunk; silent (no skeleton, no error).
+ */
+const HomeFundLine = lazy(() => import('~/features/fund-balance/components/HomeFundLine'));
 
 export const Route = createFileRoute('/_app/')({
   component: Home,
@@ -169,6 +176,13 @@ function Home() {
             </Match>
           </Switch>
         </ErrorBoundary>
+
+        {/* كم في الصندوق — independent of the month (the fund carries over), so it
+            shows even before a month is open. A bare <Suspense>: the line renders
+            nothing until it has a number, and never holds Home up. */}
+        <Suspense>
+          <HomeFundLine />
+        </Suspense>
 
         {/* Quick actions — static, no data. */}
         <QuickActions />

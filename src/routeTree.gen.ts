@@ -19,6 +19,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
+import { Route as AppMoneyRouteImport } from './routes/_app/money'
 import { Route as AppFoodRouteImport } from './routes/_app/food'
 import { Route as AppElectricityRouteImport } from './routes/_app/electricity'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
@@ -82,6 +83,11 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
 const AppMoreRoute = AppMoreRouteImport.update({
   id: '/more',
   path: '/more',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoneyRoute = AppMoneyRouteImport.update({
+  id: '/money',
+  path: '/money',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFoodRoute = AppFoodRouteImport.update({
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AppBudgetRoute
   '/electricity': typeof AppElectricityRoute
   '/food': typeof AppFoodRoute
+  '/money': typeof AppMoneyRoute
   '/more': typeof AppMoreRoute
   '/notifications': typeof AppNotificationsRoute
   '/payments': typeof AppPaymentsRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/budget': typeof AppBudgetRoute
   '/electricity': typeof AppElectricityRoute
   '/food': typeof AppFoodRoute
+  '/money': typeof AppMoneyRoute
   '/more': typeof AppMoreRoute
   '/notifications': typeof AppNotificationsRoute
   '/payments': typeof AppPaymentsRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/_app/budget': typeof AppBudgetRoute
   '/_app/electricity': typeof AppElectricityRoute
   '/_app/food': typeof AppFoodRoute
+  '/_app/money': typeof AppMoneyRoute
   '/_app/more': typeof AppMoreRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/payments': typeof AppPaymentsRoute
@@ -251,6 +260,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/electricity'
     | '/food'
+    | '/money'
     | '/more'
     | '/notifications'
     | '/payments'
@@ -276,6 +286,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/electricity'
     | '/food'
+    | '/money'
     | '/more'
     | '/notifications'
     | '/payments'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_app/budget'
     | '/_app/electricity'
     | '/_app/food'
+    | '/_app/money'
     | '/_app/more'
     | '/_app/notifications'
     | '/_app/payments'
@@ -399,6 +411,13 @@ declare module '@tanstack/solid-router' {
       path: '/more'
       fullPath: '/more'
       preLoaderRoute: typeof AppMoreRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/money': {
+      id: '/_app/money'
+      path: '/money'
+      fullPath: '/money'
+      preLoaderRoute: typeof AppMoneyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/food': {
@@ -514,6 +533,7 @@ interface AppRouteChildren {
   AppBudgetRoute: typeof AppBudgetRoute
   AppElectricityRoute: typeof AppElectricityRoute
   AppFoodRoute: typeof AppFoodRoute
+  AppMoneyRoute: typeof AppMoneyRoute
   AppMoreRoute: typeof AppMoreRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
@@ -538,6 +558,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetRoute: AppBudgetRoute,
   AppElectricityRoute: AppElectricityRoute,
   AppFoodRoute: AppFoodRoute,
+  AppMoneyRoute: AppMoneyRoute,
   AppMoreRoute: AppMoreRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPaymentsRoute: AppPaymentsRoute,

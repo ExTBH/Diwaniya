@@ -43,6 +43,29 @@ export const SPENDING_CATEGORY_ICONS: Record<SpendingCategory, string> = {
 export const spendingCategorySchema = z.enum(SPENDING_CATEGORIES);
 
 /**
+ * Where a صرف's money came from (spending.paid_from, DB CHECK). `fund` is the
+ * column default — every row logged before this existed, every electricity bill
+ * and every اشتريته purchase. `pocket` = the payer paid it himself, and the fund
+ * may owe him for it.
+ */
+export const SPENDING_PAID_FROM = ['fund', 'pocket'] as const;
+
+export const spendingPaidFromSchema = z.enum(SPENDING_PAID_FROM);
+
+export type SpendingPaidFrom = z.infer<typeof spendingPaidFromSchema>;
+
+/**
+ * The life of an out-of-pocket صرف (spending.reimbursement, DB CHECK): it starts
+ * `owed` and ends `repaid` (the fund paid him back — money leaves the fund then)
+ * or `gift` (he let it go — never touches the fund). Null on every fund row.
+ */
+export const SPENDING_REIMBURSEMENTS = ['owed', 'repaid', 'gift'] as const;
+
+export const spendingReimbursementSchema = z.enum(SPENDING_REIMBURSEMENTS);
+
+export type SpendingReimbursement = z.infer<typeof spendingReimbursementSchema>;
+
+/**
  * Runtime mirror of public.spending — kept 1:1 with the migration and the
  * generated DB types (types.gen.ts). `category` is `z.string()` (DB allows any
  * text) so unknown categories still parse. Parse Supabase rows through this
@@ -59,6 +82,18 @@ export const spendingSchema = z.object({
   created_by: z.uuid(),
   created_at: z.string(),
   updated_at: z.string(),
+  /** Where the money came from — `fund` (the default) or the payer's own `pocket`. */
+  paid_from: spendingPaidFromSchema,
+  /**
+   * What became of a pocket expense: `owed` → `repaid` | `gift`. Always null for a
+   * fund row (DB CHECK spending_paid_from_consistent). Server-set only — derived at
+   * insert, then written solely by `settle_out_of_pocket()`; no client grant.
+   */
+  reimbursement: spendingReimbursementSchema.nullable(),
+  /** When a pocket row left `owed` (for `repaid`: when the money left the fund). */
+  settled_at: z.string().nullable(),
+  /** Who settled it — القايد, or the payer himself for a gift. */
+  settled_by: z.uuid().nullable(),
 });
 
 export type Spending = z.infer<typeof spendingSchema>;
@@ -69,16 +104,47 @@ export type Spending = z.infer<typeof spendingSchema>;
  * `auth.uid()`, never trusted from the client). `category` is enum-checked here
  * even though the column is free text — the UI only ever logs known categories.
  */
-export const spendingInsertSchema = z.object({
+const spendingInsertBaseSchema = z.object({
   title: z.string().trim().min(1).max(120),
   amount: z.number().nonnegative(),
   category: spendingCategorySchema,
   spent_on: z.string(),
   payer_id: z.uuid().nullable().optional(),
   note: z.string().trim().max(500).nullable().optional(),
+  /**
+   * Omitted = `fund` (the column default). `reimbursement` / `settled_*` are
+   * deliberately ABSENT: a pocket row always starts `owed` (the
+   * spending_derive_reimbursement trigger), and the DB grants refuse the columns.
+   */
+  paid_from: spendingPaidFromSchema.optional(),
+});
+
+/**
+ * The same rule as the DB CHECK spending_paid_from_consistent, surfaced as a form
+ * error instead of a constraint name: out of pocket needs WHO paid — that is who
+ * the fund owes.
+ */
+export const spendingInsertSchema = spendingInsertBaseSchema.superRefine((value, ctx) => {
+  if (value.paid_from === 'pocket' && !value.payer_id) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['payer_id'],
+      message: 'مَن دفع من جيبه؟ اختار الشخص',
+    });
+  }
 });
 
 export type SpendingInsert = z.infer<typeof spendingInsertSchema>;
+
+/**
+ * القايد editing an expense: every insert field optional. Not refined — whether
+ * a pocket row still has its payer depends on the stored row, and the DB (CHECK
+ * + enforce_spending_update) decides that; it also refuses editing the amount,
+ * payer or source of a row the fund already paid back.
+ */
+export const spendingUpdateSchema = spendingInsertBaseSchema.partial();
+
+export type SpendingUpdate = z.infer<typeof spendingUpdateSchema>;
 
 /**
  * The payer sub-shape embedded via the spending_payer_id_fkey relationship
@@ -99,6 +165,14 @@ const spendingPayerSchema = z
  */
 export const spendingRowSchema = spendingSchema.extend({
   payer: spendingPayerSchema,
+  /**
+   * The electricity reading that owns this row, via the reverse embed of
+   * electricity_readings.spending_id (0 or 1 element). Non-empty = an electricity
+   * bill: its amount belongs to the meter and it is always paid from the fund
+   * (enforce_spending_update), so it is edited on /electricity, never here.
+   * Optional — only the spending log selects it.
+   */
+  meter: z.array(z.object({ id: z.uuid() })).optional(),
 });
 
 export type SpendingRow = z.infer<typeof spendingRowSchema>;

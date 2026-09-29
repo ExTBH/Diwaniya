@@ -27,3 +27,6 @@ supabase/.temp
 p[0-9]-*.png
 login-live.png
 .playwright-mcp/
+
+# TanStack Router plugin temp dir
+.tanstack/

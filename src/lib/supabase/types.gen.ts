@@ -485,6 +485,44 @@ export type Database = {
         }
         Relationships: []
       }
+      fund_adjustments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          direction: string
+          happened_on: string
+          id: string
+          note: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string
+          direction: string
+          happened_on?: string
+          id?: string
+          note: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          direction?: string
+          happened_on?: string
+          id?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fund_adjustments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fund_months: {
         Row: {
           closed_at: string | null
@@ -1050,7 +1088,11 @@ export type Database = {
           created_by: string
           id: string
           note: string | null
+          paid_from: string
           payer_id: string | null
+          reimbursement: string | null
+          settled_at: string | null
+          settled_by: string | null
           spent_on: string
           title: string
           updated_at: string
@@ -1062,7 +1104,11 @@ export type Database = {
           created_by?: string
           id?: string
           note?: string | null
+          paid_from?: string
           payer_id?: string | null
+          reimbursement?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
           spent_on?: string
           title: string
           updated_at?: string
@@ -1074,7 +1120,11 @@ export type Database = {
           created_by?: string
           id?: string
           note?: string | null
+          paid_from?: string
           payer_id?: string | null
+          reimbursement?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
           spent_on?: string
           title?: string
           updated_at?: string
@@ -1090,6 +1140,13 @@ export type Database = {
           {
             foreignKeyName: "spending_payer_id_fkey"
             columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spending_settled_by_fkey"
+            columns: ["settled_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1230,7 +1287,17 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      fund_movements: {
+        Row: {
+          amount: number | null
+          kind: string | null
+          label: string | null
+          member_id: string | null
+          occurred_at: string | null
+          ref_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_notify: {
@@ -1243,6 +1310,7 @@ export type Database = {
       ar_month_year: { Args: { d: string }; Returns: string }
       ar_when: { Args: { ts: string }; Returns: string }
       close_month: { Args: { p_month: string }; Returns: Json }
+      fund_balance: { Args: never; Returns: Json }
       generate_chore_occurrences: { Args: never; Returns: number }
       generate_planned_spending: { Args: never; Returns: number }
       get_app_config: { Args: { p_key: string }; Returns: string }
@@ -1337,6 +1405,10 @@ export type Database = {
       }
       set_month_composition: {
         Args: { p_entries: Json; p_month: string }
+        Returns: Json
+      }
+      settle_out_of_pocket: {
+        Args: { p_outcome: string; p_spending_id: string }
         Returns: Json
       }
       upsert_push_subscription: {

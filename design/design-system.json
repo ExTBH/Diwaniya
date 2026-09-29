@@ -93,6 +93,12 @@
       "border": "rgba(168,51,31,0.30)",
       "usage": "overdue / destructive / logout"
     },
+    "dangerOnMaroon": {
+      "text": "#ffb4a2",
+      "fill": "rgba(255,180,162,0.16)",
+      "border": "rgba(255,180,162,0.35)",
+      "usage": "negative money on maroon surfaces (raisedCard): fund balance below zero, over budget. danger.text is unreadable on maroon (1.3-1.7:1); this is 5.1-6.5:1. Same value in both themes (the maroon surface does not change)."
+    },
     "whatsapp": { "value": "#25d366", "usage": "WhatsApp share action only" }
   },
 
