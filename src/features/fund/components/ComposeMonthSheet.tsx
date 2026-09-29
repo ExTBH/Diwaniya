@@ -18,6 +18,12 @@
  * confirmed is never deleted — the RPC keeps it and reports it, and the toast
  * says so, because deleting it would delete money the group has collected.
  *
+ * الضيوف are not on the sheet at all. A ضيف (profiles.is_guest) does not pay, so
+ * he has no row to type an amount into — the roster is filtered before it is
+ * seeded, and `set_month_composition` REFUSES an entry for one, so a sheet left
+ * open while somebody was marked ضيف fails loudly instead of quietly re-opening
+ * a قسط the mark just removed.
+ *
  * The whole thing lands in one transaction (`setMonthComposition` →
  * `set_month_composition`), including `fund_months.target`, which is the sum of
  * the rows and is never typed by hand.
@@ -120,6 +126,17 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
   const members = createListResource(fetchMembers);
   const [saving, setSaving] = createSignal(false);
 
+  /**
+   * Who the month is composed OF. الضيوف are excluded here, once, and everything
+   * downstream (the seed, the draft, the rows, the total, the payload) reads
+   * THIS instead of the roster — a ضيف that reaches any of them is a قسط nobody
+   * meant to charge.
+   */
+  const payingMembers = createMemo(() => members.rows().filter((m) => !m.is_guest));
+
+  /** How many members are sitting this out as ضيوف — said, not silently omitted. */
+  const guestCount = createMemo(() => members.rows().length - payingMembers().length);
+
   const [draft, setDraft] = createStore<Draft>({});
 
   /**
@@ -147,7 +164,7 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
    * clobber what القايد is typing. Only missing rows are filled.
    */
   createComputed(() => {
-    for (const member of members.rows()) {
+    for (const member of payingMembers()) {
       if (draft[member.id] === undefined) setDraft(member.id, seedRow(member.id));
     }
   });
@@ -159,7 +176,7 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
   function handleOpenChange(open: boolean): void {
     if (open) {
       const next: Draft = {};
-      for (const member of untrack(() => members.rows())) next[member.id] = seedRow(member.id);
+      for (const member of untrack(() => payingMembers())) next[member.id] = seedRow(member.id);
       setDraft(reconcile(next));
     }
     props.onOpenChange(open);
@@ -187,7 +204,7 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
    * the store is read in one place and each total is a plain array pass.
    */
   const resolved = createMemo(() =>
-    members.rows().map((member) => {
+    payingMembers().map((member) => {
       const row = rowFor(member.id);
       return {
         member_id: member.id,
@@ -304,17 +321,21 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
           )}
         >
           <Show
-            when={members.rows().length > 0}
+            when={payingMembers().length > 0}
             fallback={
               <EmptyState
                 icon={Users}
-                title="ما في أعضاء بعد"
-                description="ادعُ الربع أول، وبعدها افتح الشهر."
+                title={members.rows().length > 0 ? 'كلهم ضيوف' : 'ما في أعضاء بعد'}
+                description={
+                  members.rows().length > 0
+                    ? 'ما في أحد عليه قسط هالشهر — شيل علامة الضيف عن أحد من صفحته.'
+                    : 'ادعُ الربع أول، وبعدها افتح الشهر.'
+                }
               />
             }
           >
             <div class="flex flex-col gap-2">
-              <For each={members.rows()}>
+              <For each={payingMembers()}>
                 {(member: Profile) => (
                   <ListRow
                     leading={
@@ -414,6 +435,13 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
             {isEditing() ? 'احفظ الأقساط' : 'افتح الشهر'}
           </Show>
         </Button>
+
+        <Show when={guestCount() > 0}>
+          <p class="text-ink-soft text-[11px] leading-relaxed">
+            <span class="num font-bold">{toArabicDigits(guestCount())}</span> من الربع ضيوف — ما
+            عليهم قسط، وما يطلعون بهالقائمة.
+          </p>
+        </Show>
 
         <p class="text-ink-soft text-[11px] leading-relaxed">
           هدف الشهر يطلع من مجموع الأقساط اللي فوق — ما يتكتب بيدك. تقدر تعدّل أي قسط بعدين، واللي

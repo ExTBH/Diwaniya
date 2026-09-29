@@ -499,6 +499,14 @@
       "carriesMoney": false,
       "note": "No random draw, no default count, no default cut. Until 2026-09 this was a separate rotation carrying its own extra amount per member; the extra was folded into the قسط and the rotation dropped — two numbers for one debt is what made a member's own dues unreadable («قسطك ٤٠» above «الأساسي ١٥» and «الكبار ٥٠»)."
     },
+    "guest": {
+      "ar": "ضيف",
+      "desc": "A member of the diwaniya who does NOT pay. Marked by القايد on the member's page (profiles.is_guest) — on the member, not per month — and excluded from the month's composition entirely: no قسط row, no كبير mark, nothing added to the month's target. A ضيف stays a full member everywhere else: تصويت, مناسبات, مهام, الأكل.",
+      "markedBy": "القايد, on the member (not per month)",
+      "paysSplit": false,
+      "badge": "neutral",
+      "note": "Marking somebody a ضيف while a month is OPEN also takes their UNPAID قسط off that month, and the target follows it down. A قسط already claimed or confirmed is KEPT — money the group collected is never deleted."
+    },
     "request": {
       "ar": "طلب",
       "desc": "A member proposes something to buy; if enough members approve it is promoted to planned spending."

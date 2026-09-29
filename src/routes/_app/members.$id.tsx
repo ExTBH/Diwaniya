@@ -8,8 +8,16 @@
  * server-managed DISPLAY mirror of the JWT admin claim (authorization itself
  * always reads the JWT via public.is_admin(), never this column).
  *
- * القايد tools (never on self): employment toggle, edit details, promote/demote
- * قايد, and remove the member — the role change confirms in a bottom sheet then
+ * الضيف (profiles.is_guest) — somebody who sits with the group but does not pay —
+ * is marked HERE and nowhere else. It is not a display flag: marking it takes
+ * that member's UNPAID قسط off every open month and pulls the month's target
+ * down with it (set_member_guest), so it belongs with the rest of أدوات القايد
+ * rather than on a roster row you can hit with a thumb. A قسط already claimed or
+ * confirmed is kept by the RPC and reported back — the toast says so, because
+ * that is the one case where the board still shows a قسط for a ضيف.
+ *
+ * القايد tools (never on self): employment toggle, the ضيف mark, edit details,
+ * promote/demote قايد, and remove the member — the role change confirms in a bottom sheet then
  * calls the service-role `set-admin` Edge Function; the target's own JWT only
  * picks the change up on their next token refresh or re-login, so the copy says so.
  *
@@ -35,6 +43,7 @@ import { createFileRoute } from '@tanstack/solid-router';
 import {
   Briefcase,
   ChevronRight,
+  Coffee,
   Crown,
   MessageCircle,
   Phone,
@@ -50,7 +59,12 @@ import type { ProfileEditData } from '~/features/profile/components/EditProfileS
 import { removeMember, setMemberAdmin } from '~/features/admin/queries';
 import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { memberNameOf } from '~/features/members/components/MemberRow';
-import { adminUpdateMember, fetchMember, setMemberEmployed } from '~/features/members/queries';
+import {
+  adminUpdateMember,
+  fetchMember,
+  setMemberEmployed,
+  setMemberGuest,
+} from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
 import { fetchMyStats } from '~/features/profile/queries';
 import { fetchMonthMajors } from '~/features/payments/queries';
@@ -133,6 +147,43 @@ function MemberProfileScreen() {
       void member.refresh();
     } finally {
       setEmployPending(false);
+    }
+  }
+
+  // Admin: the ضيف mark. Unlike employment this MOVES MONEY — the RPC takes the
+  // member's unpaid قسط off every open month and re-derives those targets — so
+  // the patch is optimistic on the one field, and anything the server had to
+  // keep (a قسط already paid) is said out loud instead of left to contradict
+  // the mark on the board.
+  const [guestPending, setGuestPending] = createSignal(false);
+
+  async function toggleGuest(target: Profile): Promise<void> {
+    if (guestPending()) return;
+    const next = !target.is_guest;
+    setGuestPending(true);
+    member.patch({ is_guest: next });
+    try {
+      const result = await setMemberGuest(target.id, next);
+      toast.success(
+        next
+          ? `${memberNameOf(target)} صار ضيف — ما عليه قسط.`
+          : `${memberNameOf(target)} رجع يدفع مثل الربع.`,
+        next && result.dropped > 0
+          ? `شلنا قسطه من ${toArabicDigits(result.dropped)} شهر مفتوح وهدف الشهر نزل معاه.`
+          : undefined,
+      );
+      if (next && result.kept_paid > 0) {
+        toast.show(
+          'خلّينا قسط واصل',
+          'info',
+          `قسطه بـ${toArabicDigits(result.kept_paid)} شهر مدفوع أو مأكّد — ما نمسح فلوس واصلة.`,
+        );
+      }
+    } catch {
+      toast.error('ما زبط التغيير، حاول مرة ثانية.');
+      void member.refresh();
+    } finally {
+      setGuestPending(false);
     }
   }
 
@@ -270,7 +321,9 @@ function MemberProfileScreen() {
                   isMajor={isMajorThisMonth()}
                   stats={stats()}
                   employPending={employPending()}
+                  guestPending={guestPending()}
                   onToggleEmployed={() => void toggleEmployed(m())}
+                  onToggleGuest={() => void toggleGuest(m())}
                   onEditDetails={() => setEditOpen(true)}
                   onChangeRole={() => setRoleTarget(m())}
                   onRemove={() => setRemoveTarget(m())}
@@ -418,8 +471,12 @@ function MemberProfile(props: {
   stats: { paidMonths: number; totalPaid: number; eventsAttending: number } | undefined;
   /** True while the employment toggle is awaiting the server (disables it). */
   employPending: boolean;
+  /** True while the ضيف toggle is awaiting the server (disables it). */
+  guestPending: boolean;
   /** القايد flipped employment — caller does the optimistic update + rollback. */
   onToggleEmployed: () => void;
+  /** القايد flipped the ضيف mark — caller does the optimistic update + rollback. */
+  onToggleGuest: () => void;
   /** القايد tapped "عدّل التفاصيل" — caller opens the edit sheet. */
   onEditDetails: () => void;
   /** القايد tapped promote/demote — caller opens the confirmation sheet. */
@@ -470,6 +527,10 @@ function MemberProfile(props: {
               <Show when={props.isMajor}>
                 <Badge variant="warning">من الكبار هالشهر</Badge>
               </Show>
+              {/* ضيف — ما عليه قسط، ومو داخل بتوزيع أي شهر. */}
+              <Show when={props.member.is_guest}>
+                <Badge variant="neutral">ضيف — ما عليه قسط</Badge>
+              </Show>
               {/* Invited but never signed in yet. */}
               <Show when={!props.member.has_entered}>
                 <Badge variant="warning">معزوم — ما دش بعد</Badge>
@@ -496,6 +557,18 @@ function MemberProfile(props: {
               >
                 <Show when={props.member.is_employed} fallback="خلّه موظف">
                   شيله من الموظفين
+                </Show>
+              </Button>
+              {/* الضيف — the one tool here that moves money: marking it takes
+                  his unpaid قسط off every open month and the target follows. */}
+              <Button
+                variant={props.member.is_guest ? 'secondary' : 'gold'}
+                leadingIcon={Coffee}
+                disabled={props.guestPending}
+                onClick={() => props.onToggleGuest()}
+              >
+                <Show when={props.member.is_guest} fallback="خلّه ضيف">
+                  شيله من الضيوف
                 </Show>
               </Button>
               <Button
