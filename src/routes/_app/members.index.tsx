@@ -20,17 +20,18 @@
  * «معزوم — ما دش بعد» here.
  *
  * Data: fetchMembers as a createListResource (rendered inside its own
- * `<members.Section>` skeleton + retry) plus the current month's rotation.
+ * `<members.Section>` skeleton + retry) plus the OPEN month's كبار
+ * (fetchOpenMonthMajors — not the calendar month) in a silent Section of its own.
  * Numbers via lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import { Users } from 'lucide-solid';
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import { Button, EmptyState, SaduBand, SkeletonCard } from '~/components/ui';
 import { MemberRow } from '~/features/members/components/MemberRow';
 import { fetchMembers, setMemberEmployed } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
-import { fetchMonthMajors } from '~/features/payments/queries';
+import { fetchOpenMonthMajors } from '~/features/payments/queries';
 import { useAuth } from '~/lib/auth';
 import { createListResource } from '~/lib/data';
 import { toast } from '~/lib/toast';
@@ -40,22 +41,19 @@ export const Route = createFileRoute('/_app/members/')({
   component: MembersScreen,
 });
 
-/** First-of-month key 'YYYY-MM-01' for the current month, for the rotation lookup. */
-function currentMonthKey(now: Date = new Date()): string {
-  const year = String(now.getFullYear());
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  return `${year}-${month}-01`;
-}
-
 function MembersScreen() {
   const auth = useAuth();
-  const monthKey = currentMonthKey();
 
   const members = createListResource(fetchMembers);
-  const [majors] = createResource(() => monthKey, fetchMonthMajors);
+  // الكبار of the OPEN month (not the calendar one — after an early close they
+  // differ); none while no month is open. A list resource: its rows are a store,
+  // readable from every MemberRow without suspending the list. It syncs in its
+  // own silent Section below — the badge is decoration, so it neither holds the
+  // list's skeleton nor takes the list down if it fails.
+  const majors = createListResource(fetchOpenMonthMajors);
 
-  // The members marked كبار on this month's composition (كبار هالشهر).
-  const majorIds = createMemo(() => new Set((majors() ?? []).map((row) => row.member_id)));
+  // The members marked كبار on the open month's composition (كبار هالشهر).
+  const majorIds = createMemo(() => new Set(majors.rows().map((row) => row.member_id)));
 
   // Members whose employment toggle is mid-flight (disabled while pending).
   const [pendingIds, setPendingIds] = createSignal<ReadonlySet<string>>(new Set());
@@ -151,6 +149,11 @@ function MembersScreen() {
             </ul>
           </Show>
         </members.Section>
+        {/* الكبار badges — synced here, silently: no skeleton, and a failure just
+            leaves the badges off. Renders nothing itself. */}
+        <majors.Section skeleton={null} error={() => null}>
+          {null}
+        </majors.Section>
       </main>
     </>
   );

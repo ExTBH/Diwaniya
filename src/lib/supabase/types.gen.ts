@@ -487,18 +487,21 @@ export type Database = {
       }
       fund_months: {
         Row: {
+          closed_at: string | null
           created_at: string
           month: string
           status: string
           target: number
         }
         Insert: {
+          closed_at?: string | null
           created_at?: string
           month: string
           status?: string
           target: number
         }
         Update: {
+          closed_at?: string | null
           created_at?: string
           month?: string
           status?: string
@@ -1239,6 +1242,7 @@ export type Database = {
       ar_digits: { Args: { input: string }; Returns: string }
       ar_month_year: { Args: { d: string }; Returns: string }
       ar_when: { Args: { ts: string }; Returns: string }
+      close_month: { Args: { p_month: string }; Returns: Json }
       generate_chore_occurrences: { Args: never; Returns: number }
       generate_planned_spending: { Args: never; Returns: number }
       get_app_config: { Args: { p_key: string }; Returns: string }

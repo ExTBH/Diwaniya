@@ -84,9 +84,33 @@ export const fundMonthSchema = z.object({
   target: z.number(),
   status: fundMonthStatusSchema,
   created_at: z.string(),
+  /**
+   * When القايد closed the month (`close_month`). Null while it is open, and for
+   * months closed before the column existed — so history can tell an EARLY close
+   * from one that simply ran out the calendar.
+   */
+  closed_at: z.string().nullable(),
 });
 
 export type FundMonth = z.infer<typeof fundMonthSchema>;
+
+/**
+ * Runtime mirror of what `close_month` RETURNS — jsonb, typed only as `Json` by
+ * supabase-js, so Zod gives it its shape. Kept 1:1 with the `jsonb_build_object`
+ * at the end of the function.
+ *
+ * `unpaid` and `claimed` are the month's payment rows still outstanding at the
+ * moment it closed. Closing does not forgive them — a member can still claim and
+ * القايد still confirm in a closed month — but the UI has to SAY they are there
+ * rather than present the month as balanced.
+ */
+export const closeMonthResultSchema = z.object({
+  month: z.string(),
+  unpaid: z.number().int().nonnegative(),
+  claimed: z.number().int().nonnegative(),
+});
+
+export type CloseMonthResult = z.infer<typeof closeMonthResultSchema>;
 
 /** numeric(10,3) upper bound on payments.amount. */
 const MAX_AMOUNT = 9_999_999.999;

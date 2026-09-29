@@ -18,14 +18,15 @@
  * instead of floating between the stats and the settings.
  *
  * The stats read through a record resource with its own `<Section>` (skeleton +
- * retry); the كبير badge keys off the current month. The edit flow saves via
+ * retry); the كبير badge keys off the current OPEN month — not the calendar
+ * month, which after an early close is not the month anyone is paying. The edit flow saves via
  * updateOwnProfile then refreshProfile so the hero updates in place. All
  * counts/amounts route through lib/format; push is gated via lib/push.
  */
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { AtSign, Crown, LogOut, Moon, Phone, Sun, UserPen } from 'lucide-solid';
 import type { JSX } from 'solid-js';
-import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { Show, createMemo, createSignal } from 'solid-js';
 import {
   Badge,
   Button,
@@ -42,9 +43,9 @@ import { AvatarPhoto } from '~/features/members/components/AvatarPhoto';
 import { EditProfileSheet } from '~/features/profile/components/EditProfileSheet';
 import { PushSettingsRow } from '~/features/profile/components/PushSettingsRow';
 import { fetchMyStats } from '~/features/profile/queries';
-import { fetchMonthMajors } from '~/features/payments/queries';
+import { fetchOpenMonthMajors } from '~/features/payments/queries';
 import { signOut, useAuth } from '~/lib/auth';
-import { createRecordResource } from '~/lib/data';
+import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { useTheme } from '~/lib/theme';
 
@@ -55,20 +56,10 @@ export const Route = createFileRoute('/_app/profile')({
   component: ProfileScreen,
 });
 
-/** Current month as a first-of-month `YYYY-MM-01` key — fund_months/payments
- * store `month` as a date, so the key must be a full date, not just `YYYY-MM`. */
-function currentMonth(): string {
-  const now = new Date();
-  const y = now.getFullYear().toString().padStart(4, '0');
-  const m = (now.getMonth() + 1).toString().padStart(2, '0');
-  return `${y}-${m}-01`;
-}
-
 function ProfileScreen() {
   const auth = useAuth();
   const theme = useTheme();
   const navigate = useNavigate();
-  const month = currentMonth();
 
   const [editOpen, setEditOpen] = createSignal(false);
 
@@ -86,14 +77,14 @@ function ProfileScreen() {
     return name ? name.slice(0, 1) : '؟';
   };
 
-  // --- كبير هالشهر — is the signed-in member marked كبير on this month? ---
-  const [majors] = createResource(
-    () => month,
-    (m) => fetchMonthMajors(m),
-  );
+  // --- كبير هالشهر — is the signed-in member marked كبير on the OPEN month? ---
+  // A list resource: `rows()` is a store, so the avatar ring can read it from
+  // outside the badge's Section without ever suspending the route. The read
+  // itself happens in `<majors.Section>` around the badge.
+  const majors = createListResource(fetchOpenMonthMajors);
   const isMajorThisMonth = createMemo<boolean>(() => {
     const me = auth.user()?.id;
-    return !!me && (majors() ?? []).some((row) => row.member_id === me);
+    return !!me && majors.rows().some((row) => row.member_id === me);
   });
 
   // --- my roll-up stats — keyed off the user id. A record resource, so saving
@@ -145,12 +136,13 @@ function ProfileScreen() {
                     القايد
                   </span>
                 </Show>
-                {/* كبير-هالشهر — its own Suspense so the hero never blocks on it. */}
-                <Suspense>
+                {/* كبير-هالشهر — its own Section so the hero never blocks on it. A
+                    badge is decoration: no skeleton, and a failure just omits it. */}
+                <majors.Section skeleton={null} error={() => null}>
                   <Show when={isMajorThisMonth()}>
                     <Badge variant="warning">من الكبار هالشهر</Badge>
                   </Show>
-                </Suspense>
+                </majors.Section>
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { fetchCurrentFundMonth } from '~/features/fund/queries';
 import { supabase } from '~/lib/supabase/client';
 import { memberPaymentSchema, paymentSchema, type MemberPayment, type Payment } from './schema';
 
@@ -53,6 +54,18 @@ export async function fetchMonthMajors(month: string): Promise<MemberPayment[]> 
 
   if (error) throw error;
   return memberPaymentSchema.array().parse(data);
+}
+
+/**
+ * الكبار of the current OPEN month, or none while no month is open.
+ *
+ * What every «كبير هالشهر» badge (profile, members list, a member's page) keys
+ * off — NOT the calendar month: after an early close the calendar month is not
+ * the month anyone is paying, and the next one may already be open.
+ */
+export async function fetchOpenMonthMajors(): Promise<MemberPayment[]> {
+  const month = await fetchCurrentFundMonth();
+  return month ? fetchMonthMajors(month.month) : [];
 }
 
 /** The signed-in member's own payment row for the month, or null if none. */
@@ -130,4 +143,38 @@ export async function adminSetUnpaid(paymentId: string): Promise<Payment> {
 
   if (error) throw error;
   return paymentSchema.parse(data);
+}
+
+/**
+ * متأخرات — every payment row still unpaid or claimed on a CLOSED month, joined
+ * to its member, oldest month first (then by name within a month).
+ *
+ * Closing a month early leaves its outstanding rows as debt, and the payment
+ * trigger lets a member claim / القايد confirm them regardless of month status —
+ * this is the read that surfaces them. The month's status is filtered through an
+ * INNER embed of fund_months (payments.month → fund_months.month), so rows of an
+ * open month are dropped server-side rather than filtered here. RLS decides whose
+ * rows come back; the screen's own-rows filter for members is UX only.
+ *
+ * The `fund_months` embed exists only to filter on — the Zod parse strips it.
+ */
+export async function fetchArrears(): Promise<MemberPayment[]> {
+  const { data, error } = await supabase
+    .from('payments')
+    .select(`${MEMBER_EMBED}, fund_months!inner(status)`)
+    .in('status', ['unpaid', 'claimed'])
+    .eq('fund_months.status', 'closed')
+    .order('month', { ascending: true });
+
+  if (error) throw error;
+  // Within a month, by name. PostgREST can't order PARENT rows by an embedded
+  // column (a referencedTable order only sorts the embed itself), so it's here.
+  return memberPaymentSchema
+    .array()
+    .parse(data)
+    .sort(
+      (a, b) =>
+        a.month.localeCompare(b.month) ||
+        a.member.display_name.localeCompare(b.member.display_name, 'ar'),
+    );
 }
