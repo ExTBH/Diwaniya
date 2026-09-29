@@ -33,6 +33,23 @@ export function formatBHD(amount: number): string {
   return bhdFormatter.format(amount);
 }
 
+const signedBhdFormatter = new Intl.NumberFormat('ar-BH', {
+  style: 'currency',
+  currency: 'BHD',
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+  signDisplay: 'exceptZero',
+});
+
+/**
+ * A signed BHD amount — «+٥٠٫٠٠٠ د.ب» / «-١٢٫٥٠٠ د.ب» — for a line that moved
+ * money in or out (the fund history). Intl places the sign for the locale, so it
+ * lands correctly in RTL instead of being glued on by hand.
+ */
+export function formatSignedBHD(amount: number): string {
+  return signedBhdFormatter.format(amount);
+}
+
 const decimalFormatter = new Intl.NumberFormat('ar-BH', { maximumFractionDigits: 5 });
 
 /**
@@ -106,6 +123,26 @@ export function todayDateOnly(now: Date = new Date()): string {
   const m = (now.getMonth() + 1).toString().padStart(2, '0');
   const d = now.getDate().toString().padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+const bahrainDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bahrain',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Today as a `YYYY-MM-DD` string in BAHRAIN — the group's calendar, whatever the
+ * device's timezone says. This is the day the server calls
+ * `(now() at time zone 'Asia/Bahrain')::date` (e.g. the latest day a
+ * fund_adjustments.happened_on may be), so a form's `max` and the DB agree.
+ */
+export function todayInBahrain(now: Date = new Date()): string {
+  const parts = bahrainDayFormatter.formatToParts(now);
+  const part = (type: 'year' | 'month' | 'day'): string =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 const relativeFormatter = new Intl.RelativeTimeFormat('ar-BH', { numeric: 'auto' });

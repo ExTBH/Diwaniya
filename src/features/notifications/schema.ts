@@ -43,6 +43,8 @@ export const notificationTypeSchema = z.enum([
   // only member who can act on either (spending inserts are admin-locked).
   'planned_due',
   'planned_overdue',
+  // The fund paid a member back for a صرف he covered out of pocket. To the payer only.
+  'spending_repaid',
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

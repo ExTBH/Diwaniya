@@ -3,7 +3,10 @@
  *
  * A صرف / مخطط segmented toggle switches the body between:
  *   • صرف (actual) — this month's total, per-category tiles, and the transactions
- *     log (newest first). A "سجّل مصروف" CTA opens the LogSpendingSheet.
+ *     log (newest first). A "سجّل مصروف" CTA opens the LogSpendingSheet; القايد
+ *     taps a row to edit it in the same sheet (an electricity bill goes to
+ *     /electricity instead — the meter owns its amount). An out-of-pocket row says whose
+ *     pocket and carries its reimbursement badge (على الصندوق / ترجّعت / هدية).
  *   • مخطط (planned) — the plan, grouped مستحق / المخطط / تم شراؤه. Each open item
  *     gets an "اشتريته" button that opens the MarkPurchasedSheet (planned →
  *     purchased). القايد can add an item directly (PlannedItemSheet) or define a
@@ -25,7 +28,7 @@
  * can be stepped backwards (spending is filtered on `spent_on`); amounts/dates
  * always route through lib/format.
  */
-import { createFileRoute } from '@tanstack/solid-router';
+import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import {
   CalendarPlus,
   ChevronLeft,
@@ -62,9 +65,12 @@ import {
   SPENDING_CATEGORY_LABELS,
   plannedUrgency,
   type PlannedSpending,
+  type SpendingReimbursement,
+  type SpendingRow,
 } from '~/features/spending/schema';
 import { logSpendingSheet } from '~/features/spending/logSheet.store';
 import { useAuth } from '~/lib/auth';
+import { toast } from '~/lib/toast';
 import { createListResource } from '~/lib/data';
 import {
   formatBHD,
@@ -80,6 +86,21 @@ export const Route = createFileRoute('/_app/spending')({
 });
 
 type Tab = 'actual' | 'planned';
+
+/** What became of an out-of-pocket صرف, as a Badge (existing variants only). */
+const REIMBURSEMENT_BADGE: Record<
+  SpendingReimbursement,
+  { label: string; variant: 'warning' | 'success' | 'neutral' }
+> = {
+  owed: { label: 'على الصندوق', variant: 'warning' },
+  repaid: { label: 'ترجّعت له', variant: 'success' },
+  gift: { label: 'هدية منه', variant: 'neutral' },
+};
+
+/** A row an electricity reading owns (the reverse embed came back non-empty). */
+function isMeterBill(row: SpendingRow): boolean {
+  return (row.meter?.length ?? 0) > 0;
+}
 
 /** Arabic label for a category, falling back to the raw value if unknown. */
 function categoryLabel(category: string): string {
@@ -193,6 +214,20 @@ function SpendingScreen() {
 
   // --- sheets ---
   const [logOpen, setLogOpen] = createSignal(false);
+  const [editTarget, setEditTarget] = createSignal<SpendingRow | null>(null);
+  const navigate = useNavigate();
+
+  // An electricity bill is the meter's: its amount is recomputed from the reading
+  // and it is always paid from the fund, so it is not edited here — القايد goes
+  // to the meter screen instead, told why in one line.
+  const openRow = (row: SpendingRow): void => {
+    if (isMeterBill(row)) {
+      toast.show('فاتورة الكهرباء تتعدّل من قراءة الميتر');
+      void navigate({ to: '/electricity' });
+      return;
+    }
+    setEditTarget(row);
+  };
   const [purchaseTarget, setPurchaseTarget] = createSignal<PlannedSpending | null>(null);
   const [addPlannedOpen, setAddPlannedOpen] = createSignal(false);
   const [recurringOpen, setRecurringOpen] = createSignal(false);
@@ -235,6 +270,16 @@ function SpendingScreen() {
       <LogSpendingSheet
         open={logOpen()}
         onOpenChange={setLogOpen}
+        onLogged={() => void handleLogged()}
+      />
+
+      {/* The same sheet, editing a logged row — القايد only (row tap). */}
+      <LogSpendingSheet
+        open={editTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditTarget(null);
+        }}
+        editing={editTarget()}
         onLogged={() => void handleLogged()}
       />
 
@@ -368,15 +413,41 @@ function SpendingScreen() {
                       <ListRow
                         leading={<IconTile icon={categoryIcon(row.category)} />}
                         title={row.title}
+                        onClick={auth.isAdmin() ? () => openRow(row) : undefined}
+                        ariaLabel={
+                          auth.isAdmin()
+                            ? isMeterBill(row)
+                              ? `افتح الكهرباء — ${row.title}`
+                              : `عدّل ${row.title}`
+                            : undefined
+                        }
                         subtitle={
                           <>
-                            <Show when={row.payer}>{(p) => <>{p().display_name} · </>}</Show>
+                            <Show when={row.payer}>
+                              {(p) => (
+                                <>
+                                  {row.paid_from === 'pocket'
+                                    ? `من جيب ${p().display_name}`
+                                    : p().display_name}
+                                  {' · '}
+                                </>
+                              )}
+                            </Show>
                             {formatDate(new Date(row.spent_on))}
                           </>
                         }
                         trailing={
-                          <span class="num text-maroon text-[14px] font-bold">
-                            {formatBHD(row.amount)}
+                          <span class="flex flex-col items-end gap-1">
+                            <span class="num text-maroon text-[14px] font-bold">
+                              {formatBHD(row.amount)}
+                            </span>
+                            <Show when={row.reimbursement}>
+                              {(r) => (
+                                <Badge variant={REIMBURSEMENT_BADGE[r()].variant}>
+                                  {REIMBURSEMENT_BADGE[r()].label}
+                                </Badge>
+                              )}
+                            </Show>
                           </span>
                         }
                       />

@@ -29,6 +29,7 @@ import {
   CalendarX,
   CheckCircle,
   ClipboardCheck,
+  Coins,
   ClipboardX,
   Crown,
   Dices,
@@ -126,6 +127,8 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   // design-system iconography.map → plannedDue / plannedOverdue.
   planned_due: CalendarClock,
   planned_overdue: CalendarX,
+  // Money back INTO a member's hand from the صندوق — design-system iconography.map → fund.
+  spending_repaid: Coins,
 };
 
 /** Small inline retry surface for the list when it fails to load. */

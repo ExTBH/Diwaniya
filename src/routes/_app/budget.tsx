@@ -41,9 +41,6 @@ export const Route = createFileRoute('/_app/budget')({
   component: BudgetScreen,
 });
 
-// design-system: colors.danger.text — overspent / negative-remaining tone.
-const DANGER_TEXT = '#a8331f';
-
 /** The current calendar month as a normalized 'YYYY-MM-01' key. */
 function currentMonthKey(): string {
   const now = new Date();
@@ -132,7 +129,7 @@ function BudgetScreen() {
                     <Show
                       when={s().remaining >= 0}
                       fallback={
-                        <span class="num" style={{ color: DANGER_TEXT }}>
+                        <span class="num text-danger-on-maroon">
                           تجاوزنا {formatBHD(Math.abs(s().remaining))}
                         </span>
                       }

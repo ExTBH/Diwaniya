@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/solid-router';
 import {
+  Coins,
   Wallet,
   ClipboardList,
   PartyPopper,
@@ -53,6 +54,7 @@ const SECTIONS: HubSection[] = [
       // No 'دوران الكبار' row either: it pointed at /admin, which 'لوحة القايد'
       // above already is, and for a non-admin it was a link into a guard that
       // bounces them straight back home.
+      { id: 'money', ar: 'كم في الصندوق', icon: Coins, to: '/money' },
       { id: 'spending', ar: 'المصاريف', icon: Wallet, to: '/spending' },
       { id: 'budget', ar: 'الميزانية', icon: PieChart, to: '/budget' },
     ],
