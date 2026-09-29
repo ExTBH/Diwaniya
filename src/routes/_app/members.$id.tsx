@@ -37,7 +37,9 @@
  *
  * The member is read through createResource (keyed on the route id, so it refetches
  * on navigation) wrapped in its own <Suspense> skeleton + <ErrorBoundary> retry; a
- * <Show> handles the not-found (null) case. All numbers route through lib/format.
+ * <Show> handles the not-found (null) case. The كبير badge keys off the OPEN
+ * month's كبار (fetchOpenMonthMajors), not the calendar month. All numbers route
+ * through lib/format.
  */
 import { createFileRoute } from '@tanstack/solid-router';
 import {
@@ -67,23 +69,16 @@ import {
 } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
 import { fetchMyStats } from '~/features/profile/queries';
-import { fetchMonthMajors } from '~/features/payments/queries';
+import { fetchOpenMonthMajors } from '~/features/payments/queries';
 import { useAuth } from '~/lib/auth';
 import { useGoBack } from '~/lib/navigation';
-import { createRecordResource } from '~/lib/data';
+import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD, toArabicDigits } from '~/lib/format';
 import { toast } from '~/lib/toast';
 
 export const Route = createFileRoute('/_app/members/$id')({
   component: MemberProfileScreen,
 });
-
-/** First-of-month key 'YYYY-MM-01' for the current month, for the rotation lookup. */
-function currentMonthKey(now: Date = new Date()): string {
-  const year = String(now.getFullYear()).padStart(4, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  return `${year}-${month}-01`;
-}
 
 /** First grapheme of a display name, for the avatar fallback initials. */
 function initialOf(name: string): string {
@@ -101,7 +96,6 @@ const WHATSAPP_GREEN = '#25d366';
 function MemberProfileScreen() {
   const params = Route.useParams();
   const auth = useAuth();
-  const monthKey = currentMonthKey();
 
   // The member record reconciles field by field (see lib/data), so an admin
   // toggle updates the one tag it changes instead of re-mounting the profile.
@@ -116,15 +110,15 @@ function MemberProfileScreen() {
     (id) => fetchMyStats(id),
   );
 
-  // This month's كبار — to badge the member as كبير هالشهر.
-  const [majors] = createResource(
-    () => monthKey,
-    (m) => fetchMonthMajors(m),
-  );
+  // The OPEN month's كبار — to badge the member as كبير هالشهر (not the calendar
+  // month: after an early close they differ; no badge while no month is open).
+  // Synced in its own silent Section below, so the badge never holds or breaks
+  // the profile's.
+  const majors = createListResource(fetchOpenMonthMajors);
 
   const isMe = createMemo<boolean>(() => params().id === auth.user()?.id);
   const isMajorThisMonth = createMemo<boolean>(() =>
-    (majors() ?? []).some((row) => row.member_id === params().id),
+    majors.rows().some((row) => row.member_id === params().id),
   );
 
   // Admin: editing this member's details (the generalized EditProfileSheet).
@@ -344,6 +338,11 @@ function MemberProfileScreen() {
             )}
           </Show>
         </member.Section>
+        {/* الكبار badges — synced here, silently: no skeleton, and a failure just
+            leaves the badges off. Renders nothing itself. */}
+        <majors.Section skeleton={null} error={() => null}>
+          {null}
+        </majors.Section>
       </main>
 
       {/* Promote/demote confirmation — iOS-style bottom sheet. The copy carries

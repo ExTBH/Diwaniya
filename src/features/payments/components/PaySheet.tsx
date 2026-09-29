@@ -19,7 +19,7 @@ import type { Component } from 'solid-js';
 import { Show, Suspense, createSignal, lazy } from 'solid-js';
 import { Button, CopyRow, EmptyState, IconTile, Sheet, Skeleton } from '~/components/ui';
 import type { Diwaniya } from '~/features/fund/schema';
-import { formatBHD } from '~/lib/format';
+import { formatBHD, formatMonthYear, parseDateOnly } from '~/lib/format';
 
 // The QR generator (and its qrcode dep) load on demand, off the initial chunk.
 const BenefitQr = lazy(() => import('./BenefitQr').then((m) => ({ default: m.BenefitQr })));
@@ -35,6 +35,13 @@ export interface PaySheetProps {
   paymentId: string | null;
   /** Self-claim action — resolves once the row is advanced to 'claimed'. */
   onClaim: () => Promise<void>;
+  /**
+   * The month this قسط belongs to (`YYYY-MM-01`), when it is NOT the open month's
+   * own — the متأخرات card passes it so the sheet says «ادفع قسط يونيو ٢٠٢٦»
+   * instead of a bare «ادفع قسطك» that reads as this month's. Omitted for the
+   * dues hero.
+   */
+  month?: string;
 }
 
 export const PaySheet: Component<PaySheetProps> = (props) => {
@@ -67,9 +74,12 @@ export const PaySheet: Component<PaySheetProps> = (props) => {
     }
   }
 
+  const title = (): string =>
+    props.month ? `ادفع قسط ${formatMonthYear(parseDateOnly(props.month))}` : 'ادفع قسطك';
+
   return (
     <>
-      <Sheet open={props.open} onOpenChange={props.onOpenChange} title="ادفع قسطك">
+      <Sheet open={props.open} onOpenChange={props.onOpenChange} title={title()}>
         <Show
           when={props.paymentId}
           fallback={

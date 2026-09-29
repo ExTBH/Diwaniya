@@ -16,6 +16,12 @@
  *      re-doable in one tap, but taking a confirmation BACK tells a member who
  *      already paid that he hasn't — and it was a 44px pill in a list of ten.
  *
+ *   3) متأخرات — rows still unpaid/claimed on CLOSED months (a month can be
+ *      closed with debt standing). Above the month gate, since it stands whether
+ *      or not a month is open; renders only when non-empty. A member settles his
+ *      own through the same PaySheet → claim; القايد confirms anyone's with the
+ *      board's own row. Claim/unclaim patch the row, a confirm removes it.
+ *
  * THE «القسط» BREAKDOWN CARD IS GONE, on purpose. It showed three numbers from
  * three different places — your snapshotted base, the CURRENT config's
  * base_split, and the whole group's الكبار total — under a heading that reads
@@ -40,6 +46,7 @@ import {
   createMemo,
   createResource,
   createSignal,
+  lazy,
 } from 'solid-js';
 import {
   Button,
@@ -58,6 +65,7 @@ import {
   adminConfirmPayment,
   adminSetUnpaid,
   claimPayment,
+  fetchArrears,
   fetchMonthPayments,
   fetchMyPayment,
   unclaimPayment,
@@ -67,6 +75,14 @@ import { useAuth } from '~/lib/auth';
 import { createListResource, createRecordResource } from '~/lib/data';
 import { formatBHD } from '~/lib/format';
 import { toast } from '~/lib/toast';
+
+/**
+ * «متأخرات» — rows left unpaid on closed months. Lazily imported: most months
+ * nobody is in arrears, and then its chunk never loads.
+ */
+const ArrearsCard = lazy(() =>
+  import('~/features/payments/components/ArrearsCard').then((m) => ({ default: m.ArrearsCard })),
+);
 
 export const Route = createFileRoute('/_app/payments')({
   component: PaymentsScreen,
@@ -126,11 +142,31 @@ function PaymentsScreen() {
   // 4) The whole-month status board.
   const board = createListResource(month, (m: string) => fetchMonthPayments(m));
 
+  // 5) متأخرات — unpaid/claimed rows on CLOSED months. Not month-keyed: arrears
+  //    outlive the month they came from, and show even while no month is open.
+  const arrears = createListResource(fetchArrears);
+  // A member works his own debt; القايد works everyone's. UX only — RLS decides
+  // what came back.
+  const visibleArrears = createMemo(() =>
+    isAdmin() ? arrears.rows() : arrears.rows().filter((r) => r.member_id === memberId()),
+  );
+
   // --- PaySheet open state ---
   const [paySheetOpen, setPaySheetOpen] = createSignal(false);
+  // The arrears row the sheet is paying, or null for this month's own قسط.
+  const [payArrear, setPayArrear] = createSignal<MemberPayment | null>(null);
 
   // What the current member owes this month — one number, off their own row.
   const myExpected = createMemo<number>(() => myPayment.value()?.amount ?? 0);
+
+  /** The sheet's amount / row: the arrears row it was opened for, else my month's. */
+  const payExpected = (): number => payArrear()?.amount ?? myExpected();
+  const payPaymentId = (): string | null => payArrear()?.id ?? myPayment.value()?.id ?? null;
+
+  function openPaySheet(row: MemberPayment | null): void {
+    setPayArrear(row);
+    setPaySheetOpen(true);
+  }
 
   /**
    * Optimistically set a member's status on the board. One field on one row, so
@@ -192,6 +228,34 @@ function PaymentsScreen() {
     await runOptimistic(() => unclaimPayment(p.id));
   }
 
+  // --- arrears: the same claim / unclaim / confirm, on a closed month's row ---
+  // A claim or unclaim changes one field → patch. A confirm takes the row out of
+  // arrears → remove. A failure re-reads the list to snap back.
+  async function runArrear(mutation: () => Promise<unknown>): Promise<void> {
+    try {
+      await mutation();
+    } catch {
+      toast.error('ما زبطت العملية، حاول مرة ثانية.');
+      await arrears.refresh();
+    }
+  }
+
+  async function handleArrearClaim(row: MemberPayment): Promise<void> {
+    setPaySheetOpen(false);
+    arrears.patch(row.id, { status: 'claimed' });
+    await runArrear(() => claimPayment(row.id));
+  }
+
+  async function handleArrearUnclaim(row: MemberPayment): Promise<void> {
+    arrears.patch(row.id, { status: 'unpaid' });
+    await runArrear(() => unclaimPayment(row.id));
+  }
+
+  async function handleArrearConfirm(row: MemberPayment): Promise<void> {
+    arrears.remove(row.id);
+    await runArrear(() => adminConfirmPayment(row.id));
+  }
+
   // --- admin: confirm / set-unpaid (optimistic) ---
   async function handleConfirm(paymentId: string): Promise<void> {
     patchBoardStatus(paymentId, 'paid');
@@ -226,6 +290,22 @@ function PaymentsScreen() {
       <SaduBand />
       <main class="flex flex-col gap-[18px] px-[18px] py-6">
         <h1 class="font-heading text-maroon text-3xl font-bold">الدفعات</h1>
+
+        {/* متأخرات — older debt first, and outside the month gate: it stands
+            whether or not a month is open. Renders nothing (no skeleton, either)
+            unless there is something to settle. */}
+        <arrears.Section skeleton={null} error={(retry) => <SectionError retry={retry} />}>
+          <Show when={visibleArrears().length > 0}>
+            <ArrearsCard
+              rows={visibleArrears()}
+              isAdmin={isAdmin()}
+              memberId={memberId()}
+              onPay={(row) => openPaySheet(row)}
+              onUnclaim={handleArrearUnclaim}
+              onConfirm={handleArrearConfirm}
+            />
+          </Show>
+        </arrears.Section>
 
         {/* The month gate is driven entirely off monthData.state (reading .state
             never suspends or throws): errored → retry surface, still loading →
@@ -276,7 +356,7 @@ function PaymentsScreen() {
                       status={p().status}
                       expected={myExpected()}
                       isMajor={p().is_major}
-                      onPay={() => setPaySheetOpen(true)}
+                      onPay={() => openPaySheet(null)}
                       onUnclaim={handleUnclaim}
                     />
                   )}
@@ -362,9 +442,13 @@ function PaymentsScreen() {
               open={paySheetOpen()}
               onOpenChange={setPaySheetOpen}
               diwaniya={d()}
-              expected={myExpected()}
-              paymentId={myPayment.value()?.id ?? null}
-              onClaim={handleClaim}
+              expected={payExpected()}
+              paymentId={payPaymentId()}
+              month={payArrear()?.month}
+              onClaim={() => {
+                const row = payArrear();
+                return row ? handleArrearClaim(row) : handleClaim();
+              }}
             />
           )}
         </Show>

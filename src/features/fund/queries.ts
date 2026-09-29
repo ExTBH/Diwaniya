@@ -1,11 +1,14 @@
+import { z } from 'zod';
 import { supabase } from '~/lib/supabase/client';
 import {
+  closeMonthResultSchema,
   diwaniyaSchema,
   diwaniyaUpdateSchema,
   fundMonthSchema,
   fundSummarySchema,
   monthCompositionInputSchema,
   monthCompositionResultSchema,
+  type CloseMonthResult,
   type Diwaniya,
   type DiwaniyaUpdate,
   type FundMonth,
@@ -42,6 +45,27 @@ export async function fetchCurrentFundMonth(): Promise<FundMonth | null> {
     .from('fund_months')
     .select('*')
     .eq('status', 'open')
+    .order('month', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? fundMonthSchema.parse(data) : null;
+}
+
+/**
+ * The latest CLOSED fund month, or null if no month has ever been closed.
+ *
+ * Read by القايد's month card to work out which month comes NEXT when nothing is
+ * open: after an early close the next month is the one after this, not whatever
+ * the calendar says — so a group that closed September on the 20th opens October
+ * on the 20th, instead of being pointed back at the September it just closed.
+ */
+export async function fetchLatestClosedFundMonth(): Promise<FundMonth | null> {
+  const { data, error } = await supabase
+    .from('fund_months')
+    .select('*')
+    .eq('status', 'closed')
     .order('month', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -171,4 +195,85 @@ export async function setMonthComposition(
 
   // The RPC returns jsonb — typed only as `Json`, so Zod is what gives it a shape.
   return monthCompositionResultSchema.parse(data);
+}
+
+/**
+ * Close a month — early or on time. The ONE call that moves a month from open to
+ * closed: it stamps `closed_at`, and the status trigger tells everyone
+ * «سكّرنا الشهر». Closing is what lets القايد open the next month
+ * (`setMonthComposition` refuses a new month while another is still open, and
+ * never further ahead than next calendar month).
+ *
+ * Admin-only (the RPC raises otherwise). It raises too if the month was never
+ * opened or is already closed — the row is locked first, so a double tap closes
+ * once and the second call errors instead of notifying twice.
+ *
+ * `unpaid`/`claimed` in the result are the rows left outstanding. They stay
+ * collectable — closing is not forgiving — and the caller should say so.
+ */
+export async function closeMonth(month: string): Promise<CloseMonthResult> {
+  const p_month = z.string().min(1).parse(month);
+
+  const { data, error } = await supabase.rpc('close_month', { p_month });
+
+  if (error) throw error;
+
+  // jsonb comes back as `Json`; Zod is what gives it a shape.
+  return closeMonthResultSchema.parse(data);
+}
+
+/** The `message` of a thrown PostgREST/JS error, or '' when there isn't one. */
+function errorText(error: unknown): string {
+  return error !== null && typeof error === 'object' && 'message' in error
+    ? String(error.message)
+    : '';
+}
+
+/**
+ * `close_month` refused because the month is ALREADY closed — somebody closed it
+ * from another phone while this sheet sat open. Not a failure to retry: the
+ * caller should move on to the next month, not keep a dead sheet up.
+ */
+export function isMonthAlreadyClosedError(error: unknown): boolean {
+  return errorText(error).includes('already closed');
+}
+
+/**
+ * The friendly, Bahraini line for a failed month write (`close_month` or
+ * `set_month_composition`).
+ *
+ * The RPCs raise in English on purpose — they are read in logs and by whoever
+ * debugs them — so the words القايد sees are chosen HERE, by matching the one
+ * clause of each message that says what went wrong. Anything unrecognised
+ * (the network, a lost session) falls back to the house «ما زبطت». Keep these in
+ * step with the `raise exception` lines in the close_month_early migration.
+ */
+export function monthErrorMessage(error: unknown): string {
+  const message = errorText(error);
+
+  if (message.includes('Another month is still open')) {
+    return 'فيه شهر ثاني لسا مفتوح — سكّره أول وبعدين افتح الجديد.';
+  }
+  if (message.includes('next month at the most')) {
+    return 'ما تقدر تفتح أبعد من الشهر الجاي — اصبر لين يدخل الشهر.';
+  }
+  if (message.includes('behind the last closed')) {
+    return 'هالشهر قبل آخر شهر سكّرناه — الشهور تمشي لقدّام بس، افتح اللي بعده.';
+  }
+  if (message.includes('already closed')) {
+    return 'الشهر متسكّر من قبل — حدّث الصفحة.';
+  }
+  if (message.includes('never opened')) {
+    return 'هالشهر ما انفتح أصلاً، فما فيه شي نسكّره.';
+  }
+  if (message.includes('That month is closed')) {
+    return 'الشهر متسكّر — ما تقدر تعدّل أقساطه.';
+  }
+  if (message.includes('Only القايد')) {
+    return 'هذي بس للقايد.';
+  }
+  if (message.includes('ضيف has no قسط')) {
+    return 'واحد من اللي بالقائمة صار ضيف — سكّر الورقة وافتحها من جديد.';
+  }
+  return 'ما زبطت، حاول مرة ثانية.';
 }

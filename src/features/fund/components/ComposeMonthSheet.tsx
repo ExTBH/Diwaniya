@@ -38,6 +38,7 @@ import {
   createComputed,
   createMemo,
   createSignal,
+  on,
   untrack,
   type Component,
 } from 'solid-js';
@@ -55,7 +56,7 @@ import {
 import { EmployedTag } from '~/features/members/components/EmployedTag';
 import { fetchMembers } from '~/features/members/queries';
 import type { Profile } from '~/features/members/schema';
-import { setMonthComposition } from '~/features/fund/queries';
+import { monthErrorMessage, setMonthComposition } from '~/features/fund/queries';
 import type { MonthCompositionEntry } from '~/features/fund/schema';
 import type { MemberPayment } from '~/features/payments/schema';
 import { createListResource } from '~/lib/data';
@@ -170,17 +171,30 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
   });
 
   /**
-   * Re-seed from server truth on OPEN, so a cancelled edit is discarded and the
-   * sheet always starts from what the month actually says.
+   * Re-seed from server truth on every OPEN, so a cancelled edit is discarded and
+   * the sheet always starts from what the month actually says.
+   *
+   * Driven off `props.open`, NOT the Sheet's onOpenChange: the parent opens the
+   * sheet by flipping the prop, and Kobalte only calls onOpenChange for its OWN
+   * dismissals — so a re-seed hung there never ran, and a second open showed the
+   * last session's draft. Deferred: the first open is the mount itself, where
+   * the draft is empty and the additive seed above fills it as the roster lands.
+   * A computed (not an effect) so the fresh draft is in place before the sheet
+   * paints. `on` leaves the body untracked — `props.current` / the roster are
+   * read, not subscribed to.
    */
-  function handleOpenChange(open: boolean): void {
-    if (open) {
-      const next: Draft = {};
-      for (const member of untrack(() => payingMembers())) next[member.id] = seedRow(member.id);
-      setDraft(reconcile(next));
-    }
-    props.onOpenChange(open);
-  }
+  createComputed(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return;
+        const next: Draft = {};
+        for (const member of payingMembers()) next[member.id] = seedRow(member.id);
+        setDraft(reconcile(next));
+      },
+      { defer: true },
+    ),
+  );
 
   const rowFor = (memberId: string): DraftRow => draft[memberId] ?? seedRow(memberId);
 
@@ -286,8 +300,10 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
           `${toArabicDigits(result.kept_paid)} عضو شلتهم من التوزيع بس قسطهم واصل — ما نمسح فلوس واصلة.`,
         );
       }
-    } catch {
-      toast.error('ما زبطت، حاول مرة ثانية.');
+    } catch (error) {
+      // The RPC's guards (another month still open, too far ahead, a closed
+      // month) each get their own line — «ما زبطت» would hide what to do next.
+      toast.error(monthErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -296,7 +312,7 @@ const ComposeMonthSheet: Component<ComposeMonthSheetProps> = (props) => {
   return (
     <Sheet
       open={props.open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={props.onOpenChange}
       title={isEditing() ? 'عدّل أقساط الشهر' : 'افتح شهر جديد'}
     >
       <div class="flex flex-col gap-4">
