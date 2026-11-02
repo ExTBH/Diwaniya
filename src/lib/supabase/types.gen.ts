@@ -1300,6 +1300,15 @@ export type Database = {
       }
     }
     Functions: {
+      add_past_payment: {
+        Args: {
+          p_amount: number
+          p_member_id: string
+          p_month: string
+          p_paid?: boolean
+        }
+        Returns: Json
+      }
       admin_notify: {
         Args: { p_body?: string; p_member_ids?: string[]; p_title: string }
         Returns: number

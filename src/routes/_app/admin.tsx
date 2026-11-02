@@ -3,8 +3,8 @@
  * `beforeLoad` by requireAdmin() (redirects non-admins to home before the route
  * ever renders). Sections, each a Card: الشهر (compose the month — every
  * member's قسط and who is a كبير, which is also where a month is opened),
- * الإعدادات (split & fund settings), تفاصيل الدفع (benefit details), موقع
- * الديوانية (where it is, with the مجمع/طريق inferred from the coordinates),
+ * قسط قديم (back-fill a member's قسط for a past month), الإعدادات (split &
+ * fund settings), تفاصيل الدفع (benefit details), موقع الديوانية (where it is, with the مجمع/طريق inferred from the coordinates),
  * الدعوات (invite a member), تنبيه من القايد (send a manual notification).
  *
  * دوران الكبار has no card of its own any more: كبير is a mark on the month's
@@ -26,6 +26,7 @@ import { InviteSection } from '~/features/admin/components/InviteSection';
 import { LocationSection } from '~/features/admin/components/LocationSection';
 import { MonthSection } from '~/features/admin/components/MonthSection';
 import { NotifySection } from '~/features/admin/components/NotifySection';
+import { PastPaymentSection } from '~/features/admin/components/PastPaymentSection';
 import { SectionRetry } from '~/features/admin/components/SectionRetry';
 import { SettingsSection } from '~/features/admin/components/SettingsSection';
 import { fetchDiwaniya } from '~/features/fund/queries';
@@ -82,6 +83,8 @@ function AdminScreen() {
               <>
                 {/* الشهر first: composing it is the month's opening act. */}
                 <MonthSection config={cfg()} />
+                {/* Back-fill a قسط for a month already behind us. */}
+                <PastPaymentSection prefill={cfg().base_split} />
                 <SettingsSection
                   config={cfg()}
                   onSaved={() => {

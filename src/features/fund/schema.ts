@@ -179,6 +179,34 @@ export const monthCompositionResultSchema = z.object({
 export type MonthCompositionResult = z.infer<typeof monthCompositionResultSchema>;
 
 /**
+ * Payload of `add_past_payment` — one member's قسط for a month already behind us
+ * (القايد back-fills it). `paid` false = owed (shows in متأخرات), true = already
+ * paid (confirmed now, counts toward the fund balance from now).
+ */
+export const pastPaymentInputSchema = z.object({
+  month: z.iso.date(),
+  member_id: z.uuid(),
+  amount: z
+    .number()
+    .positive('المبلغ لازم يكون أكثر من صفر')
+    .max(MAX_AMOUNT)
+    .transform((v) => Math.round(v * 1000) / 1000),
+  paid: z.boolean(),
+});
+
+export type PastPaymentInput = z.infer<typeof pastPaymentInputSchema>;
+
+/** Runtime mirror of the `jsonb_build_object` that `add_past_payment` returns. */
+export const pastPaymentResultSchema = z.object({
+  id: z.uuid(),
+  month: z.string(),
+  target: z.number(),
+  paid: z.boolean(),
+});
+
+export type PastPaymentResult = z.infer<typeof pastPaymentResultSchema>;
+
+/**
  * Derived (not a table) — the home-screen fund summary for a given month.
  * Assembled client-side from fund_months + payments + profiles, then parsed
  * through this schema before entering app state.
