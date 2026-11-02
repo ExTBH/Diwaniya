@@ -8,6 +8,8 @@ import {
   fundSummarySchema,
   monthCompositionInputSchema,
   monthCompositionResultSchema,
+  pastPaymentInputSchema,
+  pastPaymentResultSchema,
   type CloseMonthResult,
   type Diwaniya,
   type DiwaniyaUpdate,
@@ -15,6 +17,8 @@ import {
   type FundSummary,
   type MonthCompositionInput,
   type MonthCompositionResult,
+  type PastPaymentInput,
+  type PastPaymentResult,
 } from './schema';
 
 /**
@@ -222,6 +226,25 @@ export async function closeMonth(month: string): Promise<CloseMonthResult> {
   return closeMonthResultSchema.parse(data);
 }
 
+/**
+ * Back-fill one member's قسط for a month before this one (`add_past_payment`).
+ * The month is created closed if it never existed; the row is never كبير and
+ * nothing notifies. Admin-only (the RPC raises otherwise).
+ */
+export async function addPastPayment(input: PastPaymentInput): Promise<PastPaymentResult> {
+  const { month, member_id, amount, paid } = pastPaymentInputSchema.parse(input);
+
+  const { data, error } = await supabase.rpc('add_past_payment', {
+    p_month: month,
+    p_member_id: member_id,
+    p_amount: amount,
+    p_paid: paid,
+  });
+
+  if (error) throw error;
+  return pastPaymentResultSchema.parse(data);
+}
+
 /** The `message` of a thrown PostgREST/JS error, or '' when there isn't one. */
 function errorText(error: unknown): string {
   return error !== null && typeof error === 'object' && 'message' in error
@@ -271,6 +294,24 @@ export function monthErrorMessage(error: unknown): string {
   }
   if (message.includes('Only القايد')) {
     return 'هذي بس للقايد.';
+  }
+  if (message.includes('already has a قسط') || message.includes('payments_month_member_unique')) {
+    return 'هالعضو عليه قسط لهالشهر من قبل.';
+  }
+  if (message.includes('nothing comes after it')) {
+    return 'هالشهر ما انفتح ولا بعده شي — افتحه من «افتح شهر» عشان تحط أقساط الكل.';
+  }
+  if (message.includes('Guests (ضيف)')) {
+    return 'هالعضو ضيف — ما عليه قسط.';
+  }
+  if (message.includes('A past قسط needs')) {
+    return 'اختار الشهر والعضو، والمبلغ لازم يكون أكثر من صفر.';
+  }
+  if (message.includes('Only months before the open one')) {
+    return 'بس الشهور اللي قبل الشهر المفتوح — المفتوح من «عدّل أقساط الشهر».';
+  }
+  if (message.includes('Only months before this one')) {
+    return 'بس الشهور اللي طافت — الشهر الحالي من «عدّل أقساط الشهر».';
   }
   if (message.includes('ضيف has no قسط')) {
     return 'واحد من اللي بالقائمة صار ضيف — سكّر الورقة وافتحها من جديد.';
